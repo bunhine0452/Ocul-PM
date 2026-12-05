@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, type CSSProperties, type UIEvent } from "react";
 import { safeUnlistenPromise } from "@/lib/unlisten";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ToolbarSlotContext } from "@/components/toolbarSlot";
@@ -22,6 +22,9 @@ import { KNOWN_VIEWS, useShellNav } from "./useShellNav";
 import { useNavBadges } from "./useNavBadges";
 import { useTodayExceptions } from "@/features/today/useTodayExceptions";
 import { splitExceptions } from "@/features/today/todayModel";
+import { TodaySky } from "@/features/today/sky/TodaySky";
+import { skyStateOf } from "@/features/today/sky/skyModel";
+import { useMinuteTick } from "@/hooks/useSecondTick";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { events, type JournalEntrySummary, type Project } from "@/lib/bindings";
 import { isMac as isMacPlatform } from "@/lib/platform";
@@ -91,8 +94,20 @@ export default function ShellV2({
   // 터미널 탭의 점 — 이 창의 세션이 내 손을 기다린다. 세션 목록을 직접 센다: 오늘 목록은 `.oculpm` 이 준비된
   // 창에서만 돌아서, 거기서 얻으면 준비 전 창에서는 세션이 기다려도 점이 서지 않았다.
   const terms = useWindowTerms(projectId != null);
+  const firstRows = useMemo(() => (exceptions ? splitExceptions(exceptions).first : null), [exceptions]);
+  // 오늘 화면의 하늘(12-06) — 탭의 수와 같은 행으로 날씨를 정하고, 낮밤은 이 기기의 시계다. 값을 읽기 전에는 세우지 않는다.
+  const skyOn = view === "today" && projectId != null && oculpmReady && firstRows != null;
+  const skyNow = useMinuteTick(skyOn);
+  const sky = useMemo(() => skyStateOf(firstRows, new Date(skyNow).getHours()), [firstRows, skyNow]);
+  // 내용이 스크롤되면 하늘은 물러난다 — 글이 하늘 위를 지나가지 않게. 화면의 스크롤 칸이 어디 있든 여기서 받는다.
+  const [skyAway, setSkyAway] = useState(false);
+  const onScrollCapture = (e: UIEvent<HTMLDivElement>) => {
+    if (!skyOn || !(e.target instanceof HTMLElement) || !e.target.classList.contains("scroll")) return;
+    setSkyAway(e.target.scrollTop > 24);
+  };
+  useEffect(() => setSkyAway(false), [view]);
   const badges = useNavBadges(projectId, workday, oculpmReady, todayCheck.count, {
-    todayRows: exceptions ? splitExceptions(exceptions).first : null,
+    todayRows: firstRows,
     termWaiting: terms.some((s) => s.alive && needsMe(s.status)),
   });
 
@@ -189,7 +204,13 @@ export default function ShellV2({
   };
 
   return (
-    <div className={"app" + (isMac ? " is-mac" : "")}>
+    <div
+      className={"app" + (isMac ? " is-mac" : "")}
+      data-sky={skyOn ? "" : undefined}
+      style={skyOn && skyAway ? ({ "--sky-show": 0 } as CSSProperties) : undefined}
+      onScrollCapture={onScrollCapture}
+    >
+      {skyOn ? <TodaySky state={sky} /> : null}
       <TopBar
         view={view}
         onNavigate={setUiV2View}

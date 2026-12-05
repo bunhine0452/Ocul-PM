@@ -549,6 +549,13 @@ export const en: Record<keyof typeof ko, string> = {
   "terminal.peek.revealFailed__linux": "Could not show the image in the file manager — {error}",
   // ── Today 4.0 — show only the exceptions (features/today) ──────────────
   "today.kbd.hint": "j k move · v read · r run next",
+  "today.hero.line": "to check · {weather}",
+  "today.sky.rain": "Rain",
+  "today.sky.cloud": "Cloudy",
+  "today.sky.clear": "Clear",
+  "today.sky.rainSub": "A check command failed or an item is blocked",
+  "today.sky.cloudSub": "Nothing failed. Some things still need an answer or a look",
+  "today.sky.clearSub": "Nothing to check right now",
   "today.check.title": "Needs your eyes",
   "today.check.emptyTitle": "Nothing to look at right now",
   "today.check.emptyBody": "Nothing missing in today's {n} {n|entry|entries}: every one has its verification, and no change is missing a journal entry. A missing verification or a failing check command shows up here first.",

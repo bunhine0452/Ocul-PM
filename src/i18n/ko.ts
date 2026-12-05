@@ -544,6 +544,13 @@ export const ko = {
   "terminal.peek.revealFailed__linux": "그림을 파일 관리자에서 열지 못했어요 — {error}",
   // ── 오늘 4.0 — 예외만 보여 준다 (features/today) ─────────────────────────
   "today.kbd.hint": "j k 이동 · v 읽음 · r 다음 실행",
+  "today.hero.line": "볼 것 · {weather}",
+  "today.sky.rain": "비",
+  "today.sky.cloud": "구름",
+  "today.sky.clear": "맑음",
+  "today.sky.rainSub": "실패한 확인 명령이나 막힌 항목이 있어요",
+  "today.sky.cloudSub": "실패한 것은 없고, 답하거나 볼 것이 남았어요",
+  "today.sky.clearSub": "지금 볼 것이 없어요",
   "today.check.title": "먼저 볼 것",
   "today.check.emptyTitle": "지금은 볼 것이 없어요",
   "today.check.emptyBody": "오늘 일지 {n}건에 빠진 검증이 없고, 일지 없는 변경도 없어요. 검증이 빠지거나 확인 명령이 실패하면 여기에 먼저 떠요.",

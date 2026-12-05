@@ -1,0 +1,50 @@
+---
+oculpm_plan: v1
+id: sky-redesign-20261206
+title: "화면을 시안대로 다시 그린다"
+status: active
+created: 2026-12-06
+updated: 2026-12-06
+owner: claude-code
+---
+
+12-06 사용자가 고른 시안(「예보」 + 오른쪽 구석의 하늘)을 앱에 옮긴다. 시안: claude.ai/artifact/7czVfCEKBbjhPJwnHYQSbf · 전 화면 3ezsnYCQWabaGZhk48ffHB
+
+**완료 조건:** 오늘 화면이 시안과 같은 구성(하늘 · 볼 것 수 · 편 볼 것 하나 · 지난 7일 · 계획 선)으로 서고, 나머지 네 화면과 설정이 같은 글자 · 색 · 간격을 쓰며, 사용자가 설치본에서 보고 좋다고 한다
+**확인 명령:** pnpm typecheck && pnpm test && pnpm lint && pnpm build
+
+## 오늘 화면 {#today}
+- [x] 오른쪽 구석 하늘과 볼 것 수 머리 {#sky-hero}
+- [ ] 볼 것 하나를 근거와 함께 크게 편다 {#focus-one}
+- [ ] 지난 7일을 날짜 칸으로 세운다 {#week-strip}
+- [ ] 오늘 화면에 계획을 역이 있는 선으로 {#plan-lines}
+
+## 글자 · 색 · 간격 {#system}
+- [ ] 바탕 · 글자색 · 본문 15px 을 시안 값으로 {#tokens}
+- [ ] 기계 글씨 글꼴을 앱에 싣는다 {#mono-face}
+
+## 나머지 화면 {#screens}
+- [ ] 계획: 단계별로 끊긴 선과 색 {#plan-screen}
+- [ ] 일지: 검증 칸을 화면의 중심으로 {#journal-screen}
+- [ ] 변경 · 터미널 · 설정을 시안대로 {#diff-terminal-settings}
+
+## 사람 몫 {#human}
+- [ ] 설치본에서 하늘과 머리 눈 확인 {#eyes-sky}
+- [ ] 실제 날씨를 넣을지 결정 (첫 인터넷 예외) {#decide-weather}
+
+## 결정
+
+### Decision 1 — 하늘은 프로젝트 상태를 따르고 오른쪽 구석에만 선다 {#sky-is-project-state}
+
+잠금 2026-12-06 · claude-code
+
+사용자 말(12-06): 「아이폰의 날씨 앱처럼」 → 「너무 뒤덮혀다, 상단에만」 → 「부가기능이니까 너무 부각하지 않고 3분의1만 그라데이션」 → 「상단 그라데이션 말고 오른쪽」 → 「이 시연대로 만들어보자」. 이 결정으로 9~10월의 「움직이는 상태 장식 금지」 는 하늘 한 구석에 한해 풀렸다(내 해석 — 사용자가 그 규칙을 집어 말하지는 않았다). 유리 효과는 쓰지 않는다. 실제 날씨는 앱의 첫 인터넷 예외라 묻고 답을 받지 못했다 — 만들지 않았고 #decide-weather 로 남긴다. 버린 대안: 창 전체 하늘(사용자 거부), 윗줄 뒤까지 하늘(밝은 테마에서 윗줄 단추가 안 읽혀 내가 내림).
+
+영향: #sky-hero #decide-weather
+
+<!-- oculpm:plan-log begin v1 -->
+| 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
+|---|---|---|---|---|---|
+| 2026-12-06T01:01:14+09:00 | #sky-hero | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0100_feature_today-sky-corner-and-count-hero.md | typecheck · lint · build exit 0, 하네스 4장 문제 0 — 전체 판정은 PR CI 에서 |
+| 2026-12-06T01:01:14+09:00 | #sky-is-project-state | claude-code |  |  | 결정: 하늘은 프로젝트 상태를 따르고 오른쪽 구석에만 선다 |
+<!-- oculpm:plan-log end -->

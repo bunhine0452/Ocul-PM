@@ -38,6 +38,18 @@
   .tdy-side:empty { display: none; }
 }
 
+/* ── 머리 (12-06) — 볼 것의 수 하나가 크게, 그 옆에 날씨 낱말과 한 문장 ───────────────
+   숫자는 얇고 크다(가는 굵기는 큰 글자에서만 읽힌다). 오른쪽 위 하늘과 겹치지 않게 왼쪽에만 선다. */
+.tdy-hero { display: flex; align-items: center; gap: var(--space-5); padding: 0 var(--card-pad-x); min-height: 64px; }
+.tdy-hero-n {
+  min-width: 0.6em;
+  font-family: var(--font); font-size: 64px; font-weight: var(--fw-thin); line-height: 1;
+  letter-spacing: var(--track-display); font-variant-numeric: tabular-nums; color: var(--text);
+}
+.tdy-hero-t { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.tdy-hero-t b { font-size: var(--fs-7); font-weight: var(--fw-bold); letter-spacing: var(--track-tight); color: var(--text); }
+.tdy-hero-t span { font-size: var(--fs-4); color: var(--text-2); }
+
 /* ── 날짜 줄 — 날짜 · 오른쪽에 수 한 줄 ─────────────────────── */
 .tdy-day {
   display: flex; flex-wrap: wrap; align-items: baseline;
@@ -48,7 +60,8 @@
 /* 이 화면에서 눈이 처음 앉는 자리 하나 — 크롬(윗줄 · 단추)은 그대로 두고 내용의 첫 줄만 한 단 크다(12-05). */
 .tdy-date { color: var(--text); font-size: var(--fs-6); font-weight: var(--fw-bold); letter-spacing: var(--track-tight); }
 .tdy-day b { color: var(--text); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
-.tdy-nums { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-left: auto; }
+/* 수 줄은 날짜 바로 뒤에 선다(12-06) — 오른쪽 끝으로 밀면 하늘 아랫단에 걸렸다. */
+.tdy-nums { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
 /* 수는 누르면 화면을 옮기는 집계 — 앱의 글자 링크 한 벌에 잉크만 회색인 `.text-link.is-quiet`(screens-overflow.css)다.
    여기 따로 두던 「가리킬 때만 밑줄」 은 누르기 전에는 그냥 글자로 보였다(RC-21 검수). */
 .tdy-num-sep { color: var(--text-2); }

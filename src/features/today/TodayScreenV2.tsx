@@ -61,6 +61,7 @@ import { InitReceipt } from "./InitReceipt";
 import { LiveCard, TodayNumbers, liveTerm } from "./TodaySide";
 import { TodayWork } from "./TodayWork";
 import { UNREAD_LIMIT, firstNext, osLabel, splitExceptions, type TodayException } from "./todayModel";
+import { skyStateOf } from "./sky/skyModel";
 import { useTodayExceptions } from "./useTodayExceptions";
 import { liveSessionsOf, useLiveSessions } from "./useLiveSessions";
 import "./today.css";
@@ -125,6 +126,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
   const split = useMemo(() => (exceptions ? splitExceptions(exceptions) : null), [exceptions]);
   const { sessions } = useLiveSessions(projectId, workday, oculpmReady);
   const now = useMinuteTick(oculpmReady);
+  const sky = useMemo(() => skyStateOf(split?.first, new Date(now).getHours()), [split, now]);
   const busy = useBusy();
   const [sent, setSent] = useState<Record<string, string>>({});
 
@@ -626,6 +628,15 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
           ) : (
             <div className="tdy-body">
               <div className="tdy-col">
+                {/* 머리(12-06) — 볼 것의 수가 이 화면에서 가장 큰 글자다. 낱말(비 · 구름 · 맑음)은 오른쪽 위 하늘과 같은
+                    판정이고, 값을 읽기 전에는 수 자리를 비워 둔다(0 은 「없다」 는 말이다). */}
+                <div className="tdy-hero" data-weather={split ? sky.weather : undefined}>
+                  <span className="tdy-hero-n">{split ? sky.count : ""}</span>
+                  <p className="tdy-hero-t">
+                    <b>{split ? t("today.hero.line", { weather: t(`today.sky.${sky.weather}`) }) : t("nav.today")}</b>
+                    <span>{split ? t(`today.sky.${sky.weather}Sub`) : ""}</span>
+                  </p>
+                </div>
                 <div className="tdy-day">
                   <span className="tdy-date">{dateLabel}</span>
                   <TodayNumbers
