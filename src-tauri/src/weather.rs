@@ -49,7 +49,11 @@ pub fn parse_place(raw: &str) -> Option<(String, f64, f64)> {
     if parts.next().is_some() || name.is_empty() || name.chars().count() > 40 {
         return None;
     }
-    if !lat.is_finite() || !lon.is_finite() || !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
+    if !lat.is_finite()
+        || !lon.is_finite()
+        || !(-90.0..=90.0).contains(&lat)
+        || !(-180.0..=180.0).contains(&lon)
+    {
         return None;
     }
     let round = |v: f64| (v * 100.0).round() / 100.0;
@@ -86,7 +90,8 @@ struct ApiBody {
 }
 
 fn read_body(place: String, body: &str) -> Result<WeatherNow, String> {
-    let api: ApiBody = serde_json::from_str(body).map_err(|e| format!("날씨 응답을 읽지 못했어요: {e}"))?;
+    let api: ApiBody =
+        serde_json::from_str(body).map_err(|e| format!("날씨 응답을 읽지 못했어요: {e}"))?;
     Ok(WeatherNow {
         place,
         temperature_c: api.current.temperature_2m,
@@ -101,11 +106,17 @@ fn read_body(place: String, body: &str) -> Result<WeatherNow, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn weather_now(db: State<'_, Db>) -> Result<Option<WeatherNow>, String> {
-    let on = db.settings_get(KEY.to_string()).await.map_err(|e| e.to_string())?;
+    let on = db
+        .settings_get(KEY.to_string())
+        .await
+        .map_err(|e| e.to_string())?;
     if !enabled_from(on.as_deref()) {
         return Ok(None);
     }
-    let place = db.settings_get(PLACE_KEY.to_string()).await.map_err(|e| e.to_string())?;
+    let place = db
+        .settings_get(PLACE_KEY.to_string())
+        .await
+        .map_err(|e| e.to_string())?;
     let Some((name, lat, lon)) = place.as_deref().and_then(parse_place) else {
         return Ok(None);
     };
@@ -118,7 +129,11 @@ pub async fn weather_now(db: State<'_, Db>) -> Result<Option<WeatherNow>, String
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| e.to_string())?;
-    let res = client.get(request_url(lat, lon)).send().await.map_err(|e| e.to_string())?;
+    let res = client
+        .get(request_url(lat, lon))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
     if !res.status().is_success() {
         return Err(format!("날씨 서버가 {} 로 답했어요", res.status().as_u16()));
     }
@@ -141,8 +156,21 @@ mod tests {
 
     #[test]
     fn a_place_is_a_name_and_two_bounded_numbers_rounded_to_about_a_kilometre() {
-        assert_eq!(parse_place("서울|37.5665|126.9780"), Some(("서울".into(), 37.57, 126.98)));
-        for bad in ["", "서울", "서울|37.5", "|37.5|126.9", "서울|91|10", "서울|10|181", "서울|x|y", "서울|1|2|3", "서울|NaN|1"] {
+        assert_eq!(
+            parse_place("서울|37.5665|126.9780"),
+            Some(("서울".into(), 37.57, 126.98))
+        );
+        for bad in [
+            "",
+            "서울",
+            "서울|37.5",
+            "|37.5|126.9",
+            "서울|91|10",
+            "서울|10|181",
+            "서울|x|y",
+            "서울|1|2|3",
+            "서울|NaN|1",
+        ] {
             assert_eq!(parse_place(bad), None, "{bad}");
         }
     }
@@ -150,7 +178,9 @@ mod tests {
     #[test]
     fn the_request_carries_only_coordinates_to_the_one_host() {
         let url = request_url(37.57, 126.98);
-        assert!(url.starts_with("https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&"));
+        assert!(url.starts_with(
+            "https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&"
+        ));
         assert!(!url.contains("서울"));
     }
 
@@ -158,7 +188,16 @@ mod tests {
     fn reads_the_current_weather_and_tolerates_a_missing_daily_block() {
         let full = r#"{"current":{"temperature_2m":3.2,"weather_code":2,"is_day":0},"daily":{"temperature_2m_max":[6.1],"temperature_2m_min":[-1.4]}}"#;
         let now = read_body("서울".into(), full).unwrap();
-        assert_eq!((now.temperature_c, now.code, now.is_day, now.high_c, now.low_c), (3.2, 2, false, Some(6.1), Some(-1.4)));
+        assert_eq!(
+            (
+                now.temperature_c,
+                now.code,
+                now.is_day,
+                now.high_c,
+                now.low_c
+            ),
+            (3.2, 2, false, Some(6.1), Some(-1.4))
+        );
         let bare = r#"{"current":{"temperature_2m":10.0,"weather_code":0,"is_day":1}}"#;
         let now = read_body("x".into(), bare).unwrap();
         assert_eq!((now.is_day, now.high_c), (true, None));
