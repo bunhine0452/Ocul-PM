@@ -1,0 +1,28 @@
+/* ============================================================
+   오늘 화면의 계획 선 (12-06) — 닫은 항목은 지나온 역, 굵은 고리가 다음 할 일.
+   today.css 는 강조색을 쓰지 않는다(색은 예외에만). 계획의 선만 계획마다 제 색을 갖는다 — 사용자가 시안에서 고른
+   것이고, 그래서 이 파일이 따로다.
+   ============================================================ */
+.tdy-plan {
+  display: grid; gap: var(--space-2); width: 100%; padding: var(--space-4) var(--card-pad-x);
+  border: 0; border-bottom: 1px solid var(--border-card); background: transparent; color: var(--text);
+  font: inherit; font-size: var(--fs-4); text-align: left; cursor: pointer;
+}
+.tdy-plan > * { min-width: 0; }
+.tdy-plans li:last-child .tdy-plan { border-bottom: 0; }
+.tdy-plan:hover { background: var(--bg-hover); }
+.tdy-plan:focus-visible { outline-offset: var(--focus-offset-inset); }
+.tdy-plan-h { display: flex; align-items: baseline; gap: var(--space-4); }
+.tdy-plan-h b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-label); }
+.tdy-plan-n { flex: none; font-size: var(--fs-3); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tdy-plan-bad { color: var(--danger-text); font-weight: var(--fw-strong); }
+.tdy-plan-next { font-size: var(--fs-3); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdy-track {
+  display: flex; align-items: center; justify-content: space-between; height: 13px; margin-inline: 3px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left center / var(--p) 3px no-repeat,
+    linear-gradient(var(--sep-strong), var(--sep-strong)) center / 100% 3px no-repeat;
+}
+.tdy-track i { box-sizing: border-box; width: 7px; height: 7px; border-radius: 50%; background: var(--bg-content); border: 2px solid var(--sep-strong); }
+.tdy-track i.is-done { border-color: var(--accent); background: var(--accent); }
+.tdy-track i.is-here { width: 13px; height: 13px; border: 4px solid var(--text); }

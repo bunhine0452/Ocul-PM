@@ -17,11 +17,12 @@ owner: claude-code
 - [x] 오른쪽 구석 하늘과 볼 것 수 머리 {#sky-hero}
 - [ ] 볼 것 하나를 근거와 함께 크게 편다 {#focus-one}
 - [x] 지난 7일을 날짜 칸으로 세운다 {#week-strip}
-- [ ] 오늘 화면에 계획을 역이 있는 선으로 {#plan-lines}
+- [x] 오늘 화면에 계획을 역이 있는 선으로 {#plan-lines}
 
 ## 글자 · 색 · 간격 {#system}
 - [ ] 바탕 · 글자색 · 본문 15px 을 시안 값으로 {#tokens}
 - [ ] 기계 글씨 글꼴을 앱에 싣는다 {#mono-face}
+- [ ] 실제 날씨: 설정에서 켤 때만 (기본 꺼짐) {#weather-opt-in}
 
 ## 나머지 화면 {#screens}
 - [ ] 계획: 단계별로 끊긴 선과 색 {#plan-screen}
@@ -44,6 +45,14 @@ owner: claude-code
 
 영향: #sky-hero #decide-weather
 
+### Decision 2 — 옛 결정 둘을 시안대로 뒤집고, 실제 날씨는 꺼진 설정으로 넣는다 {#reverse-two-and-weather-opt-in}
+
+잠금 2026-12-06 · claude-code
+
+사용자 말(12-06): 「1번 넣고 날씨는 설정에서 끈 상태로 있고 유저가 키면 활성화 되게 해줘.」 1번 = 「오늘 화면에 계획 카드 없음」(11-15)과 「채운 단추는 터미널에서 실행 하나」(11-15 TD-04)를 시안대로 뒤집는 것. 채운 단추는 여전히 화면에 하나다 — 볼 것이 있으면 맨 위 볼 것의 첫 동작, 없으면 「터미널에서 실행」. 실제 날씨는 앱이 인터넷에 닿는 첫 예외라는 것을 알리고 받은 답이다: 기본 꺼짐, 켜야 나간다. 범위 동결의 예외로 적는다.
+
+영향: #decide-plan-lines-on-today #decide-filled-button #decide-weather #plan-lines #focus-one
+
 <!-- oculpm:plan-log begin v1 -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
 |---|---|---|---|---|---|
@@ -53,4 +62,7 @@ owner: claude-code
 | 2026-12-06T01:56:02+09:00 | #week-strip | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0155_feature_today-week-strip-and-first-row.md | 판정 ✓ Test Files 246 passed (246) · Tests 2291 passed (2291) · typecheck · lint · build exit 0 — focus-one 은 제목 크기만 — 채운 단추 옮기기 · 계획 선은 지난 결정과 부딪혀 사람 몫으로 남김 · mac |
 | 2026-12-06T01:56:02+09:00 | #decide-plan-lines-on-today | claude-code | →☐ |  | 추가 |
 | 2026-12-06T01:56:02+09:00 | #decide-filled-button | claude-code | →☐ |  | 추가 |
+| 2026-12-06T02:01:00+09:00 | #weather-opt-in | claude-code | →☐ |  | 추가 |
+| 2026-12-06T02:01:00+09:00 | #reverse-two-and-weather-opt-in | claude-code |  |  | 결정: 옛 결정 둘을 시안대로 뒤집고, 실제 날씨는 꺼진 설정으로 넣는다 |
+| 2026-12-06T02:05:27+09:00 | #plan-lines | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0205_feature_today-plan-lines-and-lead-button.md | 판정 ✓ Test Files 246 passed (246) · Tests 2293 passed (2293) · typecheck · lint · build exit 0 · mac |
 <!-- oculpm:plan-log end -->

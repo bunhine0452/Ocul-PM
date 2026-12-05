@@ -40,3 +40,11 @@ export function weekDays(workdays: readonly string[], buckets: readonly Bucket[]
     return { workday, entries: entries.length, judged, confirmed, weather, today: isToday };
   });
 }
+
+/** 계획 선의 역 — 항목이 많으면 `max` 칸으로 줄인다(비율은 지킨다). 시작한 계획은 0 칸이 되지 않고, 덜 끝난 계획은 다 찬 칸이 되지 않는다. */
+export function planStops(done: number, total: number, max = 24): { done: number; total: number } {
+  if (total <= max) return { done: Math.min(done, total), total };
+  if (done <= 0) return { done: 0, total: max };
+  if (done >= total) return { done: max, total: max };
+  return { done: Math.max(1, Math.min(Math.round((done / total) * max), max - 1)), total: max };
+}

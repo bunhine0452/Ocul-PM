@@ -635,7 +635,8 @@ describe("오늘 한 일 — 같은 화면, 모드 없음", () => {
 });
 
 describe("한 칼럼과 첫 기록 전", () => {
-  it("계획 카드는 없고(계획 탭 몫), 오래 조용한 세션은 경고 한 줄을 갖는다", async () => {
+  // 12-06 사용자 결정으로 오늘에도 계획이 선다(역이 있는 선) — 예전엔 「계획 카드는 없다(계획 탭 몫)」 였다.
+  it("계획은 오른쪽 칸에 선으로 서고, 오래 조용한 세션은 경고 한 줄을 갖는다", async () => {
     fx.entries = [entry(1)];
     fx.digest = digest({
       plans: [
@@ -662,8 +663,9 @@ describe("한 칼럼과 첫 기록 전", () => {
     ];
     renderToday();
     const live = await screen.findByRole("region", { name: t("today.live.title") });
-    // 통과한 판정은 예외가 아니다 — 오늘에는 서지 않고 계획 탭에 있다.
-    expect(screen.queryByText("통과한 계획")).toBeNull();
+    // 통과한 판정은 예외가 아니다 — 「먼저 볼 것」 에는 서지 않고, 오른쪽 칸의 계획 선에만 이름이 있다.
+    expect(within(screen.getByRole("region", { name: t("today.check.title") })).queryByText("통과한 계획")).toBeNull();
+    expect(within(screen.getByRole("region", { name: t("nav.planner") })).getByText("통과한 계획")).toBeInTheDocument();
     expect(within(live).getByText(t("today.live.quiet", { n: 50 }))).toBeInTheDocument();
   });
   // 일지가 0건인 첫 기록 전 화면은 today_narrow_empty.test.tsx 가 문다(세 걸음 · 채운 단추 하나 · 같은 틀).

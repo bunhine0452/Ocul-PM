@@ -549,6 +549,9 @@ export const en: Record<keyof typeof ko, string> = {
   "terminal.peek.revealFailed__linux": "Could not show the image in the file manager — {error}",
   // ── Today 4.0 — show only the exceptions (features/today) ──────────────
   "today.kbd.hint": "j k move · v read · r run next",
+  "today.plans.all": "See all",
+  "today.plans.failed": "Failed",
+  "today.plans.next": "Next {title}",
   "today.week.title": "Last 7 days",
   "today.week.today": "Today",
   "today.week.none": "{day} · no entries",

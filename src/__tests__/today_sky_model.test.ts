@@ -68,3 +68,18 @@ describe("today week strip", () => {
     expect(weekDays(["20261203"], [], "20261206", "clear")[0].weather).toBeNull();
   });
 });
+
+import { planStops } from "@/features/today/sky/weekModel";
+
+describe("plan line stops", () => {
+  it("keeps small plans as they are and scales big ones to the cap", () => {
+    expect(planStops(3, 11)).toEqual({ done: 3, total: 11 });
+    expect(planStops(55, 110)).toEqual({ done: 12, total: 24 });
+  });
+
+  it("never rounds a started plan to zero or an unfinished one to full", () => {
+    expect(planStops(1, 200).done).toBe(1);
+    expect(planStops(199, 200).done).toBe(23);
+    expect(planStops(200, 200).done).toBe(24);
+  });
+});
