@@ -20,6 +20,7 @@ import type {
   ClaudeWaiting,
   TermInfo,
   TodayDigest,
+  UnseenClaimSignal,
 } from "@/lib/bindings";
 
 // 일지 하나의 검증 상태는 일지 화면과 한 정의다(`oculpm/evidenceState` — 영수증 규칙 4). 예전엔 여기에
@@ -34,7 +35,7 @@ export type TodayException =
   | { kind: "stale"; key: string; plan: DigestPlan; verdict: PlanVerdict; files: string[] }
   | { kind: "elsewhere"; key: string; plan: DigestPlan; verdict: PlanVerdict; os: string }
   | { kind: "autoBlocked"; key: string; items: ClaudeBlocked[] }
-  | { kind: "evidence"; key: string; entry: JournalEntrySummary }
+  | { kind: "evidence"; key: string; entry: JournalEntrySummary; /** 검증 칸에 적혔는데 그 대화의 실행 기록에 없는 명령 (훅의 증거 대조). */ unseen?: readonly string[] }
   | { kind: "unrecorded"; key: string; files: string[] }
   | { kind: "silent"; key: string; signals: JournalMissingSignal[] }
   | { kind: "blocked"; key: string; planId: string; planTitle: string; items: DigestItem[] }
@@ -81,6 +82,8 @@ export interface ExceptionInput {
   questions?: readonly ClaudeQuestion[];
   /** 자동 모드가 막은 행동 (플러그인 PermissionDenied 훅), 최근 것부터 — 몇 건이든 한 줄이다. */
   autoBlocked?: readonly ClaudeBlocked[];
+  /** 검증 칸에 적힌 명령을 그 대화의 실행 기록에서 못 찾은 일지 (Stop 훅의 증거 대조). */
+  unseenClaims?: readonly UnseenClaimSignal[];
 }
 
 /** 같은 계획의 항목끼리 — 사람 몫이 열 개여도 계획마다 한 행이다. 순서는 처음 본 순서. */
@@ -137,10 +140,14 @@ export function buildExceptions(input: ExceptionInput): TodayException[] {
   if (input.autoBlocked && input.autoBlocked.length > 0) {
     out.push({ kind: "autoBlocked", key: "auto-blocked", items: [...input.autoBlocked] });
   }
+  // 명령이 적혀 있어 「증거 있음」 으로 접힐 일지라도, 그 명령이 대화의 실행 기록에 없으면 펼친다 —
+  // 적힌 것과 돈 것이 다르다는 것은 사람이 볼 일이다. 사람이 「확인함」 을 누르면 내려간다.
+  const unseen = new Map((input.unseenClaims ?? []).map((s) => [s.journal, s.commands] as const));
   for (const entry of input.entries) {
     if (input.verifiedLocally?.has(entry.relative_path)) continue;
-    if (evidenceStateOf(entry) === "missing") {
-      out.push({ kind: "evidence", key: `evidence:${entry.relative_path}`, entry });
+    const commands = entry.verified_by_user ? undefined : unseen.get(entry.relative_path);
+    if (evidenceStateOf(entry) === "missing" || commands) {
+      out.push({ kind: "evidence", key: `evidence:${entry.relative_path}`, entry, ...(commands ? { unseen: commands } : {}) });
     }
   }
   if (input.unrecorded && input.unrecorded.length > 0) {

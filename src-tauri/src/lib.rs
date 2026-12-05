@@ -157,6 +157,7 @@ use crate::commands::{
     agent_mcp_unregister,
     app_info,
     apply_menu_language,
+    claims_unseen,
     // v3-surface — 브랜치 축 (파생 전용, 로컬 git 만 읽는다)
     // 자동 모드가 막은 행동 (PermissionDenied 훅, 11-22 #auto-blocked)
     claude_blocked,
@@ -472,6 +473,7 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             claude_question_answer,
             // H3b — "일지 없이 끝난 세션" 신호 (Today 카드)
             journal_missing_signals,
+            claims_unseen,
             // first-record-loop — 첫 기록 원장 (Today 첫 기록 카드)
             // first-record-loop Phase 2 — 이어하기 자료
             // PR-CI2 — oculpm-mcp 서버 등록

@@ -158,6 +158,11 @@ pub fn run_gate(args: &[String]) -> i32 {
         _ => None,
     };
 
+    // 짚은 일지는 원장에도 적는다 — 사람이 오늘 화면에서 본다 (`claims::unseen_signals`).
+    if let Some(c) = &claims {
+        super::claims::append_unseen(&root, conversation, c, now);
+    }
+
     let mut blocks: Vec<String> = Vec::new();
     if let Some(Verdict::Objection(o)) = &journal {
         blocks.push(o.message());

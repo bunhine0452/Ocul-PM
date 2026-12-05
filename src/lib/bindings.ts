@@ -827,6 +827,11 @@ export const commands = {
 	/**  사람이 앱에서 답했다 — 기다리던 `ask_user` 가 그 답을 Claude 에게 돌려준다. 모든 창이 다시 읽는다. */
 	claudeQuestionAnswer: (projectId: number, id: string, answer: string) => typedError<null, string>(__TAURI_INVOKE("claude_question_answer", { projectId, id, answer })),
 	/**
+	 *  검증 칸에 적힌 명령을 그 대화의 실행 기록에서 못 찾은 일지 — Stop 훅의 증거 대조가 짚은 것 가운데
+	 *  아직 고쳐지지 않은 것 (`verdict::claims`, 읽기 전용 · 새것이 위). 원장이 없으면 빈 배열.
+	 */
+	claimsUnseen: (projectId: number, days: number) => typedError<UnseenClaimSignal[], string>(__TAURI_INVOKE("claims_unseen", { projectId, days })),
+	/**
 	 *  H3b — 플러그인 SessionEnd 훅이 남긴 "일지 없이 끝난 세션" 신호를 최근
 	 *  `days`일 범위로 반환한다 (읽기 전용, 최신 우선). 신호 파일이 없으면 빈
 	 *  배열 — 플러그인 미설치 프로젝트에서 에러 경로를 만들지 않는다.
@@ -2682,6 +2687,19 @@ export type TypeCounts = {
 	error: number,
 	refactor: number,
 	chore: number,
+};
+
+/**  원장의 한 줄이자 화면에 넘기는 한 건 — 검증 칸에 적힌 명령을 실행 기록에서 못 찾은 일지. */
+export type UnseenClaimSignal = {
+	/**  게이트가 짚은 시각 (UTC ISO). */
+	ts: string,
+	/**  그 일지를 쓴 대화 id. */
+	session_id: string,
+	/**  일지 폴더 기준 경로 (`20261205/Bugs/1000_bug_x.md`). */
+	journal: string,
+	title: string,
+	/**  적혔는데 못 찾은 명령 묶음의 이름. */
+	commands: string[],
 };
 
 export type Velocity = {
