@@ -150,7 +150,7 @@ Ocul 은 그 말 대신 영수증을 남깁니다. 프로젝트 폴더에 규칙
 | **Codex** | 3 세션 관측 | Codex 플러그인(훅 · `~/.codex/config.toml` MCP 등록 안내) · `AGENTS.md`(네이티브, 전용 파일 없음) | v2.37.0 · 2026-09-03 |
 | **Gemini CLI** | 2 구조화 기록 | `AGENTS.md` + `GEMINI.md` 블록 · 설정에서 기록 도구(MCP)를 `.gemini/settings.json` 에 등록 | — (이번 판에 더함) |
 | **Cursor** | 2 구조화 기록 | `.cursor/rules/ocul-pm.mdc` · 설정에서 기록 도구(MCP)를 `.cursor/mcp.json` 에 등록 | — (이번 판에 더함) |
-| **GitHub Copilot** | 1 규칙 호환 | `.github/copilot-instructions.md` 블록 | — (v2.0.0 출시) |
+| **GitHub Copilot** | 1 규칙 호환 | `.github/copilot-instructions.md` 블록 · 설정의 「MCP 직접 등록」이 적는 `.mcp.json` 을 Copilot 도 읽는다(VS Code 문서 기준, Ocul 에서 실측 전) | — (v2.0.0 출시) |
 | **Windsurf** | 1 규칙 호환 | `.windsurf/rules/ocul-pm.md` | — (v2.0.0 출시) |
 | **Cline** | 1 규칙 호환 | `.clinerules/ocul-pm.md` | — (v2.0.0 출시) |
 | **aider** | 1 규칙 호환 | `CONVENTIONS.md` 블록 | — (v2.0.0 출시) |

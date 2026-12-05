@@ -150,7 +150,7 @@ One window is one project. ⌘1–⌘5 or ⌃Tab · ⌃⇧Tab switch screens, �
 | **Codex** | 3 Session observation | the Codex plugin (hooks · guidance for the `~/.codex/config.toml` MCP registration) · `AGENTS.md` (native, no dedicated file) | v2.37.0 · 2026-09-03 |
 | **Gemini CLI** | 2 Structured recording | `AGENTS.md` + `GEMINI.md` block · Settings registers the recording tool (MCP) in `.gemini/settings.json` | — (added this release) |
 | **Cursor** | 2 Structured recording | `.cursor/rules/ocul-pm.mdc` · Settings registers the recording tool (MCP) in `.cursor/mcp.json` | — (added this release) |
-| **GitHub Copilot** | 1 Rules-compatible | `.github/copilot-instructions.md` block | — (shipped v2.0.0) |
+| **GitHub Copilot** | 1 Rules-compatible | `.github/copilot-instructions.md` block · Copilot also reads the `.mcp.json` that Settings → “Direct MCP registration” writes (per the VS Code docs; not yet measured with Ocul) | — (shipped v2.0.0) |
 | **Windsurf** | 1 Rules-compatible | `.windsurf/rules/ocul-pm.md` | — (shipped v2.0.0) |
 | **Cline** | 1 Rules-compatible | `.clinerules/ocul-pm.md` | — (shipped v2.0.0) |
 | **aider** | 1 Rules-compatible | `CONVENTIONS.md` block | — (shipped v2.0.0) |
