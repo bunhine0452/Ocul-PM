@@ -36,7 +36,7 @@ import { followsSystem, type ThemeFamily } from "./apply";
 const NAME = "Ocul";
 
 /** 물들이기 전 터미널 바탕 — tokens.css 의 `--bg-content`(`--term-bg` 가 가리키는 값). */
-const TERM_BG: Record<ThemeFamily, string> = { light: "#faf9f5", dark: "#1b1f1d" };
+const TERM_BG: Record<ThemeFamily, string> = { light: "#f4f7f5", dark: "#1b1f1d" };
 
 /** 앱 기본 강조색 — tokens.css 의 `--accent`(`[data-accent]` 블록), 설정의 강조색 여섯 × 가족. */
 const APP_ACCENT: Record<ThemeFamily, Record<ColorTheme, string>> = {
