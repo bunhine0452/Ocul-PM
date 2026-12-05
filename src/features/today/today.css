@@ -144,7 +144,8 @@
 /* ── 먼저 볼 것 ─────────────────────────────────────────────── */
 .tdy-row {
   display: flex; align-items: center; gap: var(--space-4);
-  padding: 9px var(--card-pad-x);
+  /* 12-06: 줄 사이를 넓혔다(위아래 9 → 12) — 「빽빽하고 답답하다」. 윗줄 · 단추 크기는 그대로다. */
+  padding: var(--space-5) var(--card-pad-x);
   border-bottom: 1px solid var(--border-card);
   transition: background-color var(--dur-1) var(--ease-out);
 }
@@ -162,7 +163,8 @@
 .tdy-row:is(:focus-visible, :has(:focus-visible)) { background: var(--bg-hover); }
 .tdy-row:focus-visible { outline-offset: var(--focus-offset-inset); }
 .tdy-row-t { flex: 1; min-width: 0; }
-.tdy-row-title { font-size: var(--fs-4); font-weight: var(--fw-label); }
+/* 줄의 제목은 본문보다 한 단 크다(13 → 14, 12-06). 맨 위 볼 것은 그보다 한 단 더(15). */
+.tdy-row-title { font-size: var(--fs-5); font-weight: var(--fw-label); }
 .tdy-row-title,
 .tdy-row .tdy-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdy-row .tdy-wrap { white-space: normal; text-wrap: pretty; overflow: visible; }
@@ -215,7 +217,7 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto minmax(3ch, auto);
   align-items: center; gap: var(--space-3);
-  width: 100%; padding: 7px var(--card-pad-x);
+  width: 100%; padding: var(--space-3) var(--card-pad-x);
   border: 0; border-bottom: 1px solid var(--border-card);
   background: transparent; color: var(--text);
   font: inherit; font-size: var(--fs-4); text-align: left;
