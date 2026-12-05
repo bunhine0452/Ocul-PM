@@ -33,6 +33,19 @@ pub async fn journal_missing_signals(
     Ok(claude_hooks::journal_missing_signals(&root, days))
 }
 
+/// 검증 칸에 적힌 명령을 그 대화의 실행 기록에서 못 찾은 일지 — Stop 훅의 증거 대조가 짚은 것 가운데
+/// 아직 고쳐지지 않은 것 (`verdict::claims`, 읽기 전용 · 새것이 위). 원장이 없으면 빈 배열.
+#[tauri::command]
+#[specta::specta]
+pub async fn claims_unseen(
+    db: State<'_, Db>,
+    project_id: u32,
+    days: u32,
+) -> Result<Vec<crate::oculpm::verdict::claims::UnseenClaimSignal>, String> {
+    let root = project_root(&db, project_id).await?;
+    super::blocking(move || Ok(crate::oculpm::verdict::claims::unseen_signals(&root, days))).await
+}
+
 /// 에이전트와 이어졌는가 — 이 기기의 Claude Code 흔적과 이 프로젝트의 마지막 훅 신호 시각 (11-23).
 /// 시작 창은 프로젝트 없이(`None`), 설정의 「일지가 안 와요」 진단은 프로젝트와 함께 묻는다. 파일만 본다.
 #[tauri::command]

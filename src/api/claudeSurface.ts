@@ -21,6 +21,7 @@ import type {
   ClaudePluginStatus,
   ClaudeTheme,
   ClaudeThemeOutcome,
+  UnseenClaimSignal,
 } from "@/lib/bindings";
 
 const unwrap = <T,>(command: string, p: Promise<Envelope<T>>) => call<T>(command, p);
@@ -36,6 +37,19 @@ export const hooksApi = {
       "journal_missing_signals",
       commands.journalMissingSignals(projectId, days),
     ),
+
+  /**
+   * 검증 칸에 적힌 명령을 그 대화의 실행 기록에서 못 찾은 일지 — Stop 훅의 증거 대조가 짚었고 아직
+   * 고쳐지지 않은 것(`verdict::claims`). 못 읽으면 빈 목록 — 이 줄 하나가 오늘 화면을 막지 않는다.
+   */
+  claimsUnseen: async (projectId: number, days: number): Promise<UnseenClaimSignal[]> => {
+    try {
+      const list = await unwrap<UnseenClaimSignal[]>("claims_unseen", commands.claimsUnseen(projectId, days));
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  },
 
   /**
    * 바깥(앱 밖) 터미널의 Claude 가 사람을 기다린다 — 플러그인 Notification 훅이 인박스에 남긴 것을

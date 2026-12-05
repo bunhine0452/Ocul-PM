@@ -176,7 +176,10 @@ impl Transcript {
                         match call {
                             Call::Edit(path) => out.edits.push(path),
                             Call::PlanUpdate(update) => out.plan_updates.push(update),
-                            Call::Journal(claim) => out.unseen_claims.push(claim),
+                            Call::Journal(mut claim) => {
+                                claim.journal = journal_path(block);
+                                out.unseen_claims.push(claim);
+                            }
                         }
                     }
                     _ => {}
@@ -198,6 +201,31 @@ enum Call {
 
 /// 다른 기록 파일에서 명령을 돌리는 도구 — 서브에이전트의 트랜스크립트는 이 파일이 아니다.
 const SUBAGENT_TOOLS: [&str; 3] = ["Agent", "Task", "Workflow"];
+
+/// 성공한 `journal_write` 결과에서 그 일지의 자리 — 일지 폴더 기준 (`20261205/Bugs/1000_bug_x.md`).
+/// 결과는 글 하나이거나 글 블록의 배열이고, 그 글이 서버가 낸 JSON 이다. 못 읽으면 `None`.
+fn journal_path(result: &Value) -> Option<String> {
+    let content = result.get("content")?;
+    let texts: Vec<&str> = match content {
+        Value::String(s) => vec![s.as_str()],
+        Value::Array(blocks) => blocks
+            .iter()
+            .filter_map(|b| b.get("text").and_then(Value::as_str))
+            .collect(),
+        _ => return None,
+    };
+    texts.into_iter().find_map(|text| {
+        let v: Value = serde_json::from_str(text.trim()).ok()?;
+        let path = v.get("path")?.as_str()?.replace('\\', "/");
+        let rel = path.strip_prefix(".oculpm/journal/")?;
+        let plain = !rel.is_empty()
+            && rel.ends_with(".md")
+            && rel
+                .split('/')
+                .all(|part| !part.is_empty() && part != "." && part != "..");
+        plain.then(|| rel.to_string())
+    })
+}
 
 /// 이 `tool_use` 가 셸 명령이면 그 명령 글. 도구 이름을 가리지 않고 `command` 글 인자를 본다 —
 /// `Bash` · `PowerShell` · 셸을 내주는 MCP 도구까지 넓게 세는 쪽이 덜 붙잡는다.
@@ -232,6 +260,7 @@ fn call_of(block: &Value, ran: u32) -> Option<Call> {
         return Some(Call::Journal(UnseenClaim {
             title: title.trim().to_string(),
             commands,
+            journal: None,
         }));
     }
     if EDIT_TOOLS.contains(&name) {
@@ -534,9 +563,41 @@ mod tests {
             [UnseenClaim {
                 title: "판정: 하나를 고친다".into(),
                 commands: vec!["pnpm lint"],
+                journal: None,
             }]
         );
         assert!(!got.used_subagent);
+    }
+
+    /// 결과에 실린 일지 자리를 일지 폴더 기준으로 읽는다 — 글 하나든 글 블록이든, 밖을 가리키면 버린다.
+    #[test]
+    fn the_journal_path_is_read_from_the_tool_result() {
+        let result = |content: serde_json::Value| {
+            serde_json::json!({"type":"user","message":{"content":[
+                {"type":"tool_result","tool_use_id":"j1","content":content}
+            ]}})
+            .to_string()
+        };
+        let read = |content: serde_json::Value| {
+            let lines = [
+                journal("j1", "판정: 고친다", "## 검증\ncargo test 통과\n"),
+                result(content),
+            ];
+            Transcript::scan(lines.join("\n").as_bytes()).unseen_claims[0]
+                .journal
+                .clone()
+        };
+        let ok = r#"{"path":".oculpm/journal/20261205/Bugs/1000_bug_x.md","slug":"x"}"#;
+        let want = Some("20261205/Bugs/1000_bug_x.md".to_string());
+        assert_eq!(read(serde_json::json!(ok)), want);
+        assert_eq!(read(serde_json::json!([{"type":"text","text":ok}])), want);
+        assert_eq!(read(serde_json::json!("기록했습니다")), None);
+        assert_eq!(
+            read(serde_json::json!(
+                r#"{"path":".oculpm/journal/../../etc/x.md"}"#
+            )),
+            None
+        );
     }
 
     /// 실패한 `journal_write` 는 일지가 아니고, 서브에이전트를 부른 대화는 표시가 남는다.

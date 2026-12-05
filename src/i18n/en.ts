@@ -661,6 +661,7 @@ export const en: Record<keyof typeof ko, string> = {
   "today.check.recheckPrompt": "Re-run the check command `{check}` of plan {plan} on the current code and record its last output line in that plan's plan-log, in the AGENTS.md format. Files changed since the last ✓: {files}",
   "today.check.noSummary": "no result line",
   "today.check.evidenceSection": "No command was run under Verification",
+  "today.check.evidenceUnseen": "Commands written here were not seen running in that conversation · {commands}",
   "today.check.evidenceNone": "No Verification section",
   "today.check.evidenceStale": "Changed after you read it",
   "today.check.unrecordedTitle": "{n} {n|file isn't|files aren't} in any journal entry",

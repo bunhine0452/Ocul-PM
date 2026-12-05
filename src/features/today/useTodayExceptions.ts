@@ -49,6 +49,7 @@ import type {
   JournalMissingSignal,
   LocalOnly,
   TodayDigest,
+  UnseenClaimSignal,
 } from "@/lib/bindings";
 import { buildExceptions, splitExceptions, workdayStartMs, type TodayException } from "./todayModel";
 
@@ -70,6 +71,8 @@ interface Values {
   questions: ClaudeQuestion[];
   /** 자동 모드가 막은 행동 (11-22). */
   blocked: ClaudeBlocked[];
+  /** 검증 칸에 적힌 명령이 실행 기록에 없는 일지 (12-05). */
+  unseen: UnseenClaimSignal[];
 }
 
 type Key = keyof Values;
@@ -89,10 +92,10 @@ type TodayState = { [K in Key]: Slot<Values[K]> } & {
   verified: ReadonlyMap<string, number>;
 };
 
-const ALL_KEYS: readonly Key[] = ["brief", "digest", "unrecorded", "silent", "team", "local", "arrived", "plugin", "waiting", "questions", "blocked"];
+const ALL_KEYS: readonly Key[] = ["brief", "digest", "unrecorded", "silent", "team", "local", "arrived", "plugin", "waiting", "questions", "blocked", "unseen"];
 /** 날이 바뀌면 비우고 다시 읽는 것. */
 const DAY_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "arrived"];
-const JOURNAL_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "local", "arrived"];
+const JOURNAL_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "local", "arrived", "unseen"];
 const PLAN_KEYS: readonly Key[] = ["digest", "local"];
 /** 「다시 시도」 — 다 다시 읽는다(플러그인도: 설치하고 와서 누르는 단추다). */
 const REFRESH_KEYS: readonly Key[] = ALL_KEYS;
@@ -102,7 +105,7 @@ const EMPTY_SLOT: Slot<never> = { value: undefined, settled: false, error: null,
 
 function emptyState(): TodayState {
   const e = EMPTY_SLOT;
-  return { brief: e, digest: e, unrecorded: e, silent: e, team: e, local: e, arrived: e, plugin: e, waiting: e, questions: e, blocked: e, verified: new Map() };
+  return { brief: e, digest: e, unrecorded: e, silent: e, team: e, local: e, arrived: e, plugin: e, waiting: e, questions: e, blocked: e, unseen: e, verified: new Map() };
 }
 
 type Loader<T> = (projectId: number, workday: string | null) => (() => Promise<T>) | null;
@@ -154,6 +157,7 @@ const LOADERS: { [K in Key]: Loader<Values[K]> } = {
     if (s == null && ENTRIES.get(pid)?.store.get().plugin.value) throw new Error("plugin status unavailable");
     return s;
   },
+  unseen: (pid) => () => hooksApi.claimsUnseen(pid, 2),
   waiting: (pid) => () => hooksApi.waiting(pid),
   questions: (pid) => async () => {
     const list = await hooksApi.questions(pid);
@@ -265,7 +269,7 @@ function listen(projectId: number): () => void {
       .catch(() => {});
   // 세션이 끝나면 「일지 없이 끝난 대화」가 새로 생길 수 있고, 일지 없는 파일(그 세션의 파일 사건)도 다시 센다 —
   // 일지 없이 끝난 세션 뒤에는 일지 사건이 오지 않아, 앱 안 터미널에서 일했다면 창 복귀도 없이 늦었다.
-  keep(oculpmApi.onSessionEnded((p) => p.project_id === projectId && request(projectId, ["silent", "unrecorded"])));
+  keep(oculpmApi.onSessionEnded((p) => p.project_id === projectId && request(projectId, ["silent", "unrecorded", "unseen"])));
   keep(hooksApi.onWaitingChanged((pid) => pid === projectId && request(projectId, ["waiting"])));
   keep(hooksApi.onQuestionsChanged((pid) => pid === projectId && request(projectId, ["questions"])));
   keep(hooksApi.onBlockedChanged((pid) => pid === projectId && request(projectId, ["blocked"])));
@@ -431,8 +435,9 @@ export function useTodayExceptions(
       hookWaiting: s.waiting.value ?? [],
       questions: s.questions.value ?? [],
       autoBlocked: s.blocked.value ?? [],
+      unseenClaims: s.unseen.value ?? [],
     });
-  }, [enabled, brief, digest, sideSettled, s.unrecorded.value, s.silent.value, pluginDrift, verifiedLocally, terms, s.waiting.value, s.questions.value, s.blocked.value]);
+  }, [enabled, brief, digest, sideSettled, s.unrecorded.value, s.silent.value, pluginDrift, verifiedLocally, terms, s.waiting.value, s.questions.value, s.blocked.value, s.unseen.value]);
 
   const on = enabled;
   const data: TodayData = {

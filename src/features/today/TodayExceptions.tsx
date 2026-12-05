@@ -485,10 +485,11 @@ function UnreadRow({
   const { t } = useT();
   const e = ex.entry;
   const stale = e.verified_by_user && e.verified_stale;
-  const why = stale ? t("today.check.evidenceStale") : e.evidence > 0 ? t("today.check.evidenceSection") : t("today.check.evidenceNone");
+  const unseen = !stale && ex.unseen ? t("today.check.evidenceUnseen", { commands: ex.unseen.join(" · ") }) : null;
+  const why = stale ? t("today.check.evidenceStale") : (unseen ?? (e.evidence > 0 ? t("today.check.evidenceSection") : t("today.check.evidenceNone")));
   const meta = [
     teammate ? t("today.check.teammate", { name: teammate }) : null,
-    stale ? why : null,
+    stale || unseen ? why : null,
     showAgent ? agentLabel(e.agent_id) : null,
   ]
     .filter(Boolean)

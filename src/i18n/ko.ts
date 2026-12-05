@@ -659,6 +659,7 @@ export const ko = {
   "today.check.recheckPrompt": "계획 {plan} 의 확인 명령 `{check}` 을 지금 코드에서 다시 돌리고, 결과 끝 줄을 AGENTS.md 의 형식대로 그 계획의 plan-log 에 남겨 주세요. 지난 ✓ 뒤에 바뀐 파일: {files}",
   "today.check.noSummary": "결과 끝 줄 없음",
   "today.check.evidenceSection": "검증에 돌린 명령이 없어요",
+  "today.check.evidenceUnseen": "적힌 명령이 그 대화의 실행 기록에 없어요 · {commands}",
   "today.check.evidenceNone": "검증을 적지 않았어요",
   "today.check.evidenceStale": "읽은 뒤 내용이 바뀌었어요",
   "today.check.unrecordedTitle": "{n}개 파일이 어느 일지에도 없어요",

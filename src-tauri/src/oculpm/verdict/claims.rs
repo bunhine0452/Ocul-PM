@@ -27,12 +27,14 @@
 //! 못 잡는 것도 있다: 감싸는 스크립트(`make check`)로 돌린 명령은 이름이 안 보여 한 번 짚인다.
 //! 그때는 검증 칸에 어디서 돌았는지 한 줄 적고 지나가면 된다 — 막지 않는다.
 
+use std::path::Path;
 use std::sync::OnceLock;
 
 use regex::Regex;
 
 use super::transcript::Transcript;
 use crate::oculpm::evidence;
+use crate::oculpm::file_guard::{FileGuard, GuardPolicy};
 
 /// 명령 묶음 하나 — (보여 줄 이름, 검증 칸에서 찾는 말, 실행한 명령에서 찾는 말).
 ///
@@ -140,6 +142,8 @@ pub struct UnseenClaim {
     pub title: String,
     /// 적혔는데 못 찾은 명령 묶음의 이름.
     pub commands: Vec<&'static str>,
+    /// 그 일지의 자리 — 일지 폴더 기준. 도구 결과에서 못 읽었으면 `None`(오늘 화면에 세우지 못한다).
+    pub journal: Option<String>,
 }
 
 /// 이의 — 이 대화가 쓴 일지 가운데 검증 칸의 명령을 실행 기록에서 못 찾은 것들.
@@ -184,6 +188,116 @@ impl ClaimObjection {
         );
         lines.join("\n")
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 원장 — 게이트가 짚은 일지를 사람이 보는 자리(오늘 화면)로 넘긴다 ({#claims-today})
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// 게이트가 짚은 일지를 한 줄씩 적는 파일 (프로젝트 루트 기준, git 이 무시하는 훅 폴더).
+pub const UNSEEN_REL: &str = ".oculpm/hooks/claims-unseen.jsonl";
+/// 이 줄 수를 넘으면 최근 절반만 남긴다 (`ledger::append` 와 같은 규칙).
+const LEDGER_MAX_LINES: usize = 200;
+
+/// 원장의 한 줄이자 화면에 넘기는 한 건 — 검증 칸에 적힌 명령을 실행 기록에서 못 찾은 일지.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+pub struct UnseenClaimSignal {
+    /// 게이트가 짚은 시각 (UTC ISO).
+    pub ts: String,
+    /// 그 일지를 쓴 대화 id.
+    pub session_id: String,
+    /// 일지 폴더 기준 경로 (`20261205/Bugs/1000_bug_x.md`).
+    pub journal: String,
+    pub title: String,
+    /// 적혔는데 못 찾은 명령 묶음의 이름.
+    pub commands: Vec<String>,
+}
+
+/// 이의에 든 일지를 원장에 더한다. 자리를 모르는 일지는 적지 않는다 — 화면이 가리킬 곳이 없다.
+/// 모든 실패는 무해하다(그 줄을 버린다).
+pub fn append_unseen(
+    root: &Path,
+    conversation: &str,
+    objection: &ClaimObjection,
+    now: crate::clock::Timestamp,
+) {
+    let ts = crate::clock::rfc3339_z(now);
+    let lines: Vec<String> = objection
+        .journals
+        .iter()
+        .filter_map(|j| {
+            serde_json::to_string(&UnseenClaimSignal {
+                ts: ts.clone(),
+                session_id: conversation.to_string(),
+                journal: j.journal.clone()?,
+                title: j.title.clone(),
+                commands: j.commands.iter().map(|c| c.to_string()).collect(),
+            })
+            .ok()
+        })
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    let path = root.join(UNSEEN_REL);
+    let Some(dir) = path.parent() else { return };
+    if dir.is_symlink() || path.is_symlink() || std::fs::create_dir_all(dir).is_err() {
+        return;
+    }
+    let lock = dir.join(".claims-unseen.lock");
+    let Ok(_guard) = FileGuard::acquire(&lock, now, GuardPolicy::waiting(300)) else {
+        return;
+    };
+    let existing = std::fs::read_to_string(&path).unwrap_or_default();
+    let mut kept: Vec<&str> = existing.lines().filter(|l| !l.trim().is_empty()).collect();
+    if kept.len() >= LEDGER_MAX_LINES {
+        kept = kept[kept.len() - LEDGER_MAX_LINES / 2..].to_vec();
+    }
+    let mut out = String::new();
+    for line in kept.into_iter().chain(lines.iter().map(String::as_str)) {
+        out.push_str(line);
+        out.push('\n');
+    }
+    let _ = crate::oculpm::atomic_io::write_atomic(&path, out.as_bytes());
+}
+
+/// 최근 `days` 일 안에 짚인 일지 가운데 **아직 그대로인** 것 — 일지마다 가장 새 줄 하나, 새것이 위.
+///
+/// 해소는 파일이 말한다: 짚인 뒤에 그 일지가 고쳐졌으면(mtime 이 더 새롭다) 검증 칸을 다시 쓴 것으로
+/// 보고 내린다. 일지가 지워졌어도 내린다. 고쳐 적은 내용이 맞는지는 보지 않는다 — 그것은 사람의 몫이다.
+pub fn unseen_signals(root: &Path, days: u32) -> Vec<UnseenClaimSignal> {
+    let Ok(content) = std::fs::read_to_string(root.join(UNSEEN_REL)) else {
+        return Vec::new();
+    };
+    let days = i64::from(days.clamp(1, 365));
+    let cutoff = crate::clock::now() - crate::clock::SignedDuration::from_hours(24 * days);
+    let journal_root = root.join(".oculpm").join("journal");
+    let mut rows: Vec<(crate::clock::Timestamp, UnseenClaimSignal)> = content
+        .lines()
+        .filter_map(|line| {
+            let signal: UnseenClaimSignal = serde_json::from_str(line.trim()).ok()?;
+            let at = crate::clock::parse_rfc3339(&signal.ts)?;
+            let plain = signal
+                .journal
+                .split('/')
+                .all(|part| !part.is_empty() && part != "." && part != "..");
+            (at >= cutoff && plain && !signal.commands.is_empty()).then_some((at, signal))
+        })
+        .collect();
+    rows.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
+    let mut seen = std::collections::BTreeSet::new();
+    rows.into_iter()
+        .filter(|(_, s)| seen.insert(s.journal.clone()))
+        .filter(|(at, s)| {
+            let modified = std::fs::metadata(journal_root.join(&s.journal))
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok());
+            // 없는 일지는 내린다. 짚인 뒤에 고쳐진 일지도 내린다.
+            modified.is_some_and(|m| (m.as_secs() as i64) <= at.as_second())
+        })
+        .map(|(_, s)| s)
+        .collect()
 }
 
 #[cfg(test)]
@@ -252,12 +366,83 @@ mod tests {
         assert!(unseen("## 검증\n화면을 눈으로 봤다\n", 0).is_empty());
     }
 
+    fn claim(journal: Option<&str>) -> ClaimObjection {
+        ClaimObjection {
+            journals: vec![UnseenClaim {
+                title: "판정: 고친다".into(),
+                commands: vec!["cargo test"],
+                journal: journal.map(Into::into),
+            }],
+        }
+    }
+
+    fn backdate(path: &Path, secs: u64) {
+        let f = std::fs::OpenOptions::new().append(true).open(path).unwrap();
+        f.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(secs))
+            .unwrap();
+    }
+
+    /// 짚인 일지는 원장을 거쳐 화면 쪽으로 가고, 그 뒤에 일지를 고치거나 지우면 내려간다.
+    #[test]
+    fn a_flagged_journal_stays_until_it_is_rewritten_or_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let rel = "20261205/Bugs/1000_bug_x.md";
+        let file = root.join(".oculpm/journal").join(rel);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "## 검증\ncargo test 통과\n").unwrap();
+        backdate(&file, 60);
+
+        append_unseen(root, "c1", &claim(Some(rel)), crate::clock::now());
+        // 같은 일지가 또 짚여도 한 건이다. 자리를 모르는 일지는 적지 않는다.
+        append_unseen(root, "c2", &claim(Some(rel)), crate::clock::now());
+        append_unseen(root, "c3", &claim(None), crate::clock::now());
+        let got = unseen_signals(root, 1);
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(got[0].journal, rel);
+        assert_eq!(got[0].commands, ["cargo test"]);
+
+        // 검증 칸을 고쳐 적었다 — 짚인 뒤의 mtime.
+        std::fs::write(&file, "## 검증\ncargo test 12 passed\n").unwrap();
+        let f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&file)
+            .unwrap();
+        f.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(5))
+            .unwrap();
+        assert!(unseen_signals(root, 1).is_empty());
+        std::fs::remove_file(&file).unwrap();
+        assert!(unseen_signals(root, 1).is_empty());
+    }
+
+    /// 깨진 줄 · 밖을 가리키는 경로 · 오래된 줄은 조용히 건너뛴다. 원장이 없으면 빈 목록.
+    #[test]
+    fn broken_escaping_and_old_lines_are_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        assert!(unseen_signals(root, 1).is_empty());
+        std::fs::create_dir_all(root.join(".oculpm/hooks")).unwrap();
+        std::fs::write(
+            root.join(UNSEEN_REL),
+            concat!(
+                "{ not json\n",
+                r#"{"ts":"2099-01-01T00:00:00Z","session_id":"c","journal":"../../etc/passwd","title":"t","commands":["cargo test"]}"#,
+                "\n",
+                r#"{"ts":"2020-01-01T00:00:00Z","session_id":"c","journal":"20200101/Bugs/a.md","title":"t","commands":["cargo test"]}"#,
+                "\n",
+            ),
+        )
+        .unwrap();
+        assert!(unseen_signals(root, 1).is_empty());
+    }
+
     #[test]
     fn the_message_names_the_journal_and_the_way_out() {
         let msg = ClaimObjection {
             journals: vec![UnseenClaim {
                 title: "터미널: 붙여넣기를 고친다".into(),
                 commands: vec!["cargo test", "pnpm lint"],
+                journal: None,
             }],
         }
         .message();
