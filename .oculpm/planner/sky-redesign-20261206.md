@@ -47,4 +47,5 @@ owner: claude-code
 |---|---|---|---|---|---|
 | 2026-12-06T01:01:14+09:00 | #sky-hero | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0100_feature_today-sky-corner-and-count-hero.md | typecheck · lint · build exit 0, 하네스 4장 문제 0 — 전체 판정은 PR CI 에서 |
 | 2026-12-06T01:01:14+09:00 | #sky-is-project-state | claude-code |  |  | 결정: 하늘은 프로젝트 상태를 따르고 오른쪽 구석에만 선다 |
+| 2026-12-06T01:03:05+09:00 | — | claude-code |  |  | 판정 ✓ Test Files 246 passed (246) · Tests 2288 passed (2288) · typecheck · lint · build exit 0 · mac |
 <!-- oculpm:plan-log end -->
