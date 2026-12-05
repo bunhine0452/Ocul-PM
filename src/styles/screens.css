@@ -47,11 +47,16 @@
    다시 시작한다. 코드 칸은 그 줄의 들여쓰기(`--ind`)만큼 들어가 매달린다: 첫 줄은 음의 들여쓰기로
    제자리, 꺾인 줄은 패딩 자리에서. */
 .dl-x { display: grid; grid-template-columns: 1ch minmax(0, 1fr); column-gap: var(--space-2); padding: 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* 줄 색은 숫자 · 표식까지 한 단(--diff-*-text) — 거터 숫자가 --diff-*-line 이던 때 라이트에서 3.2:1 이었다. */
+/* 줄 색은 숫자 · 표식까지 한 단(--diff-*-text) — 거터 숫자가 --diff-*-line 이던 때 라이트에서 3.2:1 이었다.
+   12-05: 줄 바탕은 옅게 깔고 종류는 번호 칸이 한 단 진하게 말한다(바뀐 단어와 같은 단, --diff-*-word). 줄 바탕이
+   진하던 때는 더한 줄이 많은 파일이 초록 벽이 되고 그 위의 문법 색이 묻혔다. */
 .dl.add .dl-x, .dl-x.add { background: var(--diff-add-bg); color: var(--diff-add-text); }
-.dl.add .dl-gut, .dl-gut.add { background: color-mix(in srgb, var(--diff-add-bg) 80%, transparent); color: var(--diff-add-text); }
+.dl.add .dl-gut, .dl-gut.add { background: var(--diff-add-word); color: var(--diff-add-text); }
 .dl.del .dl-x, .dl-x.del { background: var(--diff-del-bg); color: var(--diff-del-text); }
-.dl.del .dl-gut, .dl-gut.del { background: color-mix(in srgb, var(--diff-del-bg) 80%, transparent); color: var(--diff-del-text); }
+.dl.del .dl-gut, .dl-gut.del { background: var(--diff-del-word); color: var(--diff-del-text); }
+/* 통째로 새 파일 · 통째로 지운 파일 — 모든 줄이 같은 종류라 줄 바탕이 말해 주는 것이 없다. 바탕을 깔지 않고
+   글은 보통 잉크로 읽는다. 종류는 번호 칸과 표식(+ · -)이 그대로 말한다. */
+.diff-content.is-whole .dl .dl-x { background: transparent; color: inherit; }
 .dl.split .dl-x.empty { background: var(--bg-inset); opacity: 0.4; }
 /* 표식 줄 — git 의 `\ No newline at end of file` 을 「파일 끝 줄바꿈 없음」 으로. 번호 · 메모 단추 없음. */
 .dl.meta .dl-x { color: var(--text-2); font-family: var(--font); }

@@ -265,8 +265,8 @@ describe("좌측 목록 열", () => {
 // 걷어낸다" 는 하지 않았다 — 없는 문제였다.
 describe("Today 세로 리듬", () => {
   it("부모가 gap 을 소유한다", () => {
-    // 4.0 — 두 칼럼(`.tdy-col`)이 리듬을 쥔다 (features/today/today.css).
-    expect(read("features/today/today.css")).toMatch(/\.tdy-col \{[^}]*gap: var\(--space-5\)/);
+    // 4.0 — 두 칼럼(`.tdy-col`)이 리듬을 쥔다 (features/today/today.css). 12-05 원장: 상자를 걷어 한 단 넓다(--space-6).
+    expect(read("features/today/today.css")).toMatch(/\.tdy-col \{[^}]*gap: var\(--space-6\)/);
   });
 
   it("자식이 세로 간격을 인라인으로 들지 않는다", () => {

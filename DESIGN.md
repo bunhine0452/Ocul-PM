@@ -279,6 +279,17 @@ Decided 2026-11-04 by the user. It covers every desktop-app surface: Today, Jour
 5. **접힌 것은 숫자로 말한다 (Folded things speak in numbers).** Progress shows as `3/5` in tabular figures, not as bars. Collapsed groups show their count. The planner's progress bars are gone.
 6. **움직임은 응답일 때만 (Motion only as a response).** A screen fades in 4px when you switch to it, menus open with a short transition, and the project tint eases when it changes. Nothing loops, pulses or animates on its own, and every motion drops to zero under reduced motion. One-shot entrances must not start invisible while the window is unfocused (`data-app-inactive` exempts them).
 
+### 원장 (Ledger) — 2026-12-05
+
+Decided by the user after a 44-screenshot critique (plan `trend-gap-20261205`, decision `ledger-not-cards`). The six rules stand; these say how they are drawn.
+
+- **면은 예외에만 (Surface only for exceptions).** Rule 1, extended from colour to surface. On Today a section is a name on a strong hairline with hairline-ruled rows under it: no box, no fill, no shadow. Only a section that holds a row a person must look at (and the first-run steps) rises onto a sheet (`--bg-card`, radius, shadow). On a calm day the screen has no boxes at all. The sheet grows outward, so its text stays on the same vertical line as the flat sections.
+- **오늘 한 일 is a ledger.** Time · title · ✓ · file count in fixed columns, closed by a total line on a strong hairline (`proven/judged` and the file sum, tabular). Rule 5: the day speaks in numbers.
+- **The plan is an outline, not a board.** One column, top to bottom. A phase is its name and `n/m` on a strong hairline; items are hairline-ruled rows. The two-column grid of boxed phases with tinted header strips is gone.
+- **A diff line is tinted lightly; the number column says the kind.** Line grounds are faint (`--diff-add-bg` · `--diff-del-bg`), the gutter carries the stronger step (`--diff-*-word`). A file that is wholly added or wholly removed gets no line ground at all: every line would say the same thing.
+- **One content anchor per screen, chrome unchanged.** The toolbar stays 44px and its title 14px. The first line of the content is one step larger (Today's date at `--fs-6`, bold); the journal and plan titles already were.
+- **Key hints are keys.** `components/KeyHints` draws the i18n hint line with each key as a `.kbd` and its meaning in grey, pinned to the bottom of the window on Today. Hit areas are at least 24px (segment items, text links, plan boxes) without changing how large they look.
+
 ### Refuse (in the app as well)
 
 - Coloured left stripes on rows, cards or callouts. The verdict line's 2px rule was removed for this reason.

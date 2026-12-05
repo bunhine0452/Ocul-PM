@@ -163,6 +163,40 @@ export function TodayWork({ entries, digest, onOpenEntry }: TodayWorkProps) {
           );
         })
       )}
+      {entries.length > 1 ? <WorkTotal entries={entries} /> : null}
     </section>
+  );
+}
+
+/**
+ * 원장의 끝 줄 — 합계 (12-05). 줄과 같은 칸에 선다: 검증 칸에는 명령을 돌린 일지 수 / 검증이 필요한 일지 수,
+ * 끝 칸에는 일지들이 적은 파일 수의 합. 접힌 묶음이 몇이든 하루 전체를 센다(영수증 규칙 5 — 숫자로 말한다).
+ */
+function WorkTotal({ entries }: { entries: JournalEntrySummary[] }) {
+  const { t } = useT();
+  let proven = 0;
+  let judged = 0;
+  let files = 0;
+  for (const e of entries) {
+    const state = evidenceStateOf(e);
+    if (state !== "none") judged += 1;
+    if (state === "command" || state === "confirmed") proven += 1;
+    files += e.files_count;
+  }
+  const provenLabel = t("today.work.totalProven", { n: proven, of: judged });
+  const filesLabel = t("today.work.totalFiles", { n: files });
+  return (
+    <p className="tdy-total">
+      <span />
+      <span>{t("today.work.total")}</span>
+      <span className="mono" title={provenLabel}>
+        <span className="tdy-sr">{provenLabel}</span>
+        <span aria-hidden="true">{judged > 0 ? `${proven}/${judged}` : ""}</span>
+      </span>
+      <span className="tdy-ent-ln mono" title={filesLabel}>
+        <span className="tdy-sr">{filesLabel}</span>
+        <span aria-hidden="true">{files}</span>
+      </span>
+    </p>
   );
 }

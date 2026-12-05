@@ -93,7 +93,7 @@ export const PatchView = memo(function PatchView({
   }, [notes, state]);
   const shownCut = cut ?? model.cut;
   return (
-    <div className={"diff-content" + (ctx ? " has-notes" : "")}>
+    <div className={"diff-content" + (ctx ? " has-notes" : "") + (isWhole(model.hunks) ? " is-whole" : "")}>
       {model.hunks.map((h, hi) => (
         <Hunk key={hi} hunk={h} mode={mode} notes={ctx} onOpenLine={onOpenLine} />
       ))}
@@ -101,6 +101,19 @@ export const PatchView = memo(function PatchView({
     </div>
   );
 });
+
+/** 통째로 더했거나 통째로 지운 파일인가 — 줄이 전부 한 종류(표식 줄은 빼고)다. 그런 diff 는 줄 바탕을 깔지 않는다. */
+function isWhole(hunks: readonly ModelHunk[]): boolean {
+  let kind: "addition" | "deletion" | null = null;
+  for (const h of hunks) {
+    for (const l of h.lines) {
+      if (l.kind === "meta") continue;
+      if (l.kind === "context" || (kind !== null && l.kind !== kind)) return false;
+      kind = l.kind;
+    }
+  }
+  return kind !== null;
+}
 
 function Hunk({ hunk, mode, notes, onOpenLine }: { hunk: ModelHunk; mode: DiffMode; notes: NoteCtx | null; onOpenLine: OpenLine }) {
   const { t } = useT();
