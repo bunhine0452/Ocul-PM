@@ -15,3 +15,17 @@ await esbuild.build({
   external: ["vscode"],
   logLevel: "warning",
 });
+
+// PR 영수증 Action(`action/`) — 같은 모델 코드를 한 파일로. 러너가 저장소에서 바로 읽으므로 번들을
+// 커밋한다(`action/index.cjs`). 읽을 수 있게 줄이지 않고, CI 가 원본과 어긋났는지 본다.
+await esbuild.build({
+  entryPoints: ["../action/src/main.ts"],
+  bundle: true,
+  format: "cjs",
+  platform: "node",
+  target: "node20",
+  minify: false,
+  sourcemap: false,
+  outfile: "../action/index.cjs",
+  logLevel: "warning",
+});

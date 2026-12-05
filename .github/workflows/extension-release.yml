@@ -26,6 +26,8 @@ on:
   pull_request:
     paths:
       - 'extension/**'
+      # PR 영수증 Action 은 확장의 모델 코드를 번들한다 — 같은 테스트 · 같은 번들 단계가 지킨다.
+      - 'action/**'
       # 앱과 확장이 같이 읽는 사례표 — 앱 쪽 규칙을 고치면 확장 테스트도 돈다.
       - 'src-tauri/src/git/receipt_cases.json'
       - '.github/workflows/extension-release.yml'
@@ -114,6 +116,15 @@ jobs:
       - name: Bundle
         run: pnpm package
         working-directory: extension
+
+      # Action 의 번들은 커밋돼 있다(러너가 저장소에서 바로 읽는다). 원본만 고치고 번들을 안 올리면
+      # 쓰는 쪽은 옛 코드를 돈다 — 방금 만든 것과 커밋된 것이 같아야 한다.
+      - name: Action bundle is fresh
+        run: |
+          if ! git diff --exit-code -- action/index.cjs; then
+            echo "::error::action/index.cjs 가 원본과 다릅니다 — extension/ 에서 pnpm package 를 돌려 함께 커밋하세요."
+            exit 1
+          fi
 
       - name: vsce package
         id: pack

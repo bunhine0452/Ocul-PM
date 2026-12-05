@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { build, failures, inert, MARKER, type Branch } from "./core";
+
+const journal = (title: string, files: string[], verification: string) =>
+  [
+    "---",
+    "type: bug",
+    "created_at: 2026-12-05T10:00:00+09:00",
+    "files_touched:",
+    ...files.map((f) => `  - path: ${f}\n    op: update`),
+    "---",
+    `# ${title}`,
+    "",
+    "## 검증",
+    verification,
+    "",
+  ].join("\n");
+
+const plan = (status: string, note: string, journalRef: string) =>
+  [
+    "---",
+    "oculpm_plan: v1",
+    "id: round",
+    'title: "라운드"',
+    `status: ${status}`,
+    "---",
+    "",
+    "**확인 명령:** pnpm test",
+    "",
+    "## 단계 {#p}",
+    "- [x] 하나 {#a}",
+    "",
+    "<!-- oculpm:plan-log begin v1 -->",
+    "| 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |",
+    "|---|---|---|---|---|---|",
+    `| 2026-12-05T10:05:00+09:00 | #a | claude-code | ~→x | ${journalRef} | ${note} |`,
+    "<!-- oculpm:plan-log end -->",
+    "",
+  ].join("\n");
+
+function branch(files: Record<string, string>, changed: string[]): Branch {
+  return {
+    branch: "feat/x",
+    baseLabel: "main",
+    commits: 2,
+    changed,
+    planFiles: Object.keys(files)
+      .filter((f) => f.startsWith(".oculpm/planner/"))
+      .map((f) => f.slice(".oculpm/planner/".length)),
+    read: (p) => files[p] ?? null,
+  };
+}
+
+const J1 = ".oculpm/journal/20261205/Bugs/1000_bug_a.md";
+const J2 = ".oculpm/journal/20261205/Bugs/1010_bug_b.md";
+
+describe("PR receipt", () => {
+  it("lists journals, their proof, the plan's last check and changes in no journal", () => {
+    const files = {
+      [J1]: journal("터미널: 붙여넣기를 고친다", ["src/a.ts"], "`pnpm test` 12 passed"),
+      [J2]: journal("오늘: 줄을 접는다", ["src/b.ts"], "눈으로 봤다"),
+      ".oculpm/planner/round.md": plan("active", "판정 ✗ 2 failed", `journal/20261205/Bugs/1000_bug_a.md`),
+    };
+    const r = build(branch(files, [J1, J2, "src/a.ts", "src/b.ts", "src/c.ts", ".oculpm/planner/round.md"]), "ko");
+    expect(r.markdown.startsWith(MARKER)).toBe(true);
+    expect(r).toMatchObject({ journals: 2, proven: 1, unrecorded: ["src/c.ts"], failing: ["라운드"] });
+    expect(r.markdown).toContain("커밋 2개 · 바뀐 파일 3개");
+    expect(r.markdown).toContain("- ✓ 터미널: 붙여넣기를 고친다 — pnpm test 12 passed");
+    expect(r.markdown).toContain("- · 오늘: 줄을 접는다 — 검증 칸에 돌린 명령 없음");
+    expect(r.markdown).toContain("- ✗ 「라운드」 — `pnpm test` → 2 failed");
+    expect(r.markdown).toContain("**어느 일지에도 없는 변경 1개**\n- `src/c.ts`");
+  });
+
+  it("skips a journal this branch deleted, a closed plan, and a plan no journal here is tied to", () => {
+    const files = {
+      [J1]: journal("터미널: 붙여넣기를 고친다", ["src/a.ts"], "`pnpm test` 12 passed"),
+      ".oculpm/planner/round.md": plan("done", "판정 ✗ 2 failed", "journal/20261205/Bugs/1000_bug_a.md"),
+      ".oculpm/planner/other.md": plan("active", "판정 ✗ 9 failed", "journal/20261101/Bugs/0900_bug_z.md"),
+    };
+    const r = build(branch(files, [J1, J2, "src/a.ts"]), "en");
+    expect(r).toMatchObject({ journals: 1, proven: 1, unrecorded: [], failing: [] });
+    expect(r.markdown).toContain("1 journal entries (1 with a command run)");
+    expect(r.markdown).not.toContain("Plan check commands");
+  });
+
+  it("keeps text from the repository inert in a comment", () => {
+    expect(inert("@team <img src=x>")).toBe("@​team &lt;img src=x>");
+    const files = { [J1]: journal("판정: @everyone <b>고친다</b>", ["src/a.ts"], "`pnpm test` 통과 @owner") };
+    const md = build(branch(files, [J1, "src/a.ts"]), "en").markdown;
+    expect(md).not.toMatch(/@(everyone|owner)/);
+    expect(md).not.toContain("<b>");
+  });
+
+  it("fails only for the reasons asked for", () => {
+    const r = { markdown: "", journals: 0, proven: 0, unrecorded: ["a"], failing: ["p"] };
+    expect(failures(r, "", 3)).toEqual([]);
+    expect(failures(r, "unrecorded, failed-check,no-journal", 3)).toEqual(["unrecorded", "failed-check", "no-journal"]);
+    expect(failures(r, "no-journal", 0)).toEqual([]);
+    expect(failures({ ...r, unrecorded: [], failing: [] }, "unrecorded,failed-check", 3)).toEqual([]);
+  });
+});

@@ -1,0 +1,33 @@
+name: Ocul receipt
+
+# 이 저장소의 PR 에 Ocul 영수증을 단다 — 어느 일지에도 없는 변경 · 명령을 돌린 일지 · 계획의 마지막
+# 확인 명령 결과. 저장소의 `.oculpm/` 기록만 읽고(LLM 0), 막지 않는다(fail-on 비움).
+# Action 자체가 이 저장소의 `action/` 이라, 여기서 도는 것이 곧 그 Action 의 실제 사용 시험이다.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: receipt-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  receipt:
+    name: PR 영수증
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # 댓글 하나를 달고 고쳐 쓴다. 포크 PR 은 토큰이 읽기 전용이라 잡 요약에만 남는다.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # 영수증은 이 가지가 기준에서 갈라진 자리와 견준다 — 얕은 체크아웃으로는 못 찾는다.
+          fetch-depth: 0
+      - uses: ./action
+        with:
+          lang: ko

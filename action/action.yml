@@ -1,0 +1,42 @@
+name: Ocul receipt
+description: >-
+  Shows a pull request's Ocul receipt — which changes have a journal entry, which entries ran a
+  command, and each plan's last check result — built from the repository's .oculpm/ records, without an LLM.
+author: oculpm
+branding:
+  icon: check-square
+  color: green
+inputs:
+  token:
+    description: Token used to write the one PR comment. Needs pull-requests write.
+    default: ${{ github.token }}
+  comment:
+    description: Write (and keep updating) one PR comment. "false" leaves the receipt in the job summary only.
+    default: "true"
+  fail-on:
+    description: >-
+      Comma-separated reasons to fail the job: unrecorded (a changed file is in no journal entry),
+      failed-check (a plan's last check command failed), no-journal (files changed, no journal entry).
+      Empty by default — the receipt points things out and blocks nothing.
+    default: ""
+  lang:
+    description: Receipt language — en or ko.
+    default: en
+  base:
+    description: Ref to compare against. Defaults to the pull request's base.
+    default: ""
+  path:
+    description: Folder that holds .oculpm/, relative to the workspace.
+    default: "."
+outputs:
+  journals:
+    description: Journal entries added or changed on this branch.
+  proven:
+    description: Of those, entries whose verification section ran a command.
+  unrecorded:
+    description: Changed files that no journal entry mentions.
+  failing:
+    description: Plans tied to this branch whose last check command failed.
+runs:
+  using: node20
+  main: index.cjs
