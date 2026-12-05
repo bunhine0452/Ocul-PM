@@ -20,20 +20,20 @@ owner: claude-code
 - [x] 오늘 화면에 계획을 역이 있는 선으로 {#plan-lines}
 
 ## 글자 · 색 · 간격 {#system}
-- [ ] 바탕 · 글자색 · 본문 15px 을 시안 값으로 {#tokens}
+- [x] 바탕 · 글자색 · 본문 15px 을 시안 값으로 {#tokens}
 - [ ] 기계 글씨 글꼴을 앱에 싣는다 {#mono-face}
 - [x] 실제 날씨: 설정에서 켤 때만 (기본 꺼짐) {#weather-opt-in}
 
 ## 나머지 화면 {#screens}
-- [ ] 계획: 단계별로 끊긴 선과 색 {#plan-screen}
+- [x] 계획: 단계별로 끊긴 선과 색 {#plan-screen}
 - [ ] 일지: 검증 칸을 화면의 중심으로 {#journal-screen}
 - [ ] 변경 · 터미널 · 설정을 시안대로 {#diff-terminal-settings}
 
 ## 사람 몫 {#human}
 - [ ] 설치본에서 하늘과 머리 눈 확인 {#eyes-sky}
-- [ ] 실제 날씨를 넣을지 결정 (첫 인터넷 예외) {#decide-weather}
-- [ ] 오늘에 계획 선을 둘지 결정 (11-15 「계획 카드 없음」 뒤집기) {#decide-plan-lines-on-today}
-- [ ] 채운 단추를 편 볼 것으로 옮길지 결정 {#decide-filled-button}
+- [x] 실제 날씨를 넣을지 결정 (첫 인터넷 예외) {#decide-weather}
+- [x] 오늘에 계획 선을 둘지 결정 (11-15 「계획 카드 없음」 뒤집기) {#decide-plan-lines-on-today}
+- [x] 채운 단추를 편 볼 것으로 옮길지 결정 {#decide-filled-button}
 - [ ] 설치본에서 날씨를 켜고 한 줄 확인 {#eyes-weather}
 
 ## 결정
@@ -68,4 +68,9 @@ owner: claude-code
 | 2026-12-06T02:05:27+09:00 | #plan-lines | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0205_feature_today-plan-lines-and-lead-button.md | 판정 ✓ Test Files 246 passed (246) · Tests 2293 passed (2293) · typecheck · lint · build exit 0 · mac |
 | 2026-12-06T02:29:11+09:00 | #weather-opt-in | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0228_feature_weather-opt-in-setting.md | cargo test 1186 passed · typecheck · lint · build exit 0 · pnpm test 는 planner_focus 한 건이 전체 실행에서만 흔들림 — PR CI 로 판정. 같은 주소를 curl 로 한 번 불러 응답 모양이 읽는 것과 같음을 확인 |
 | 2026-12-06T02:29:11+09:00 | #eyes-weather | claude-code | →☐ |  | 추가 |
+| 2026-12-06T02:50:24+09:00 | #plan-screen | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0238_feature_plan-screen-phase-line.md | PR #189 머지 |
+| 2026-12-06T02:50:30+09:00 | #tokens | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0233_feature_light-palette-forest-mist.md | PR #188 · #190 — 색은 시안 값, 글자는 15 가 아니라 줄 제목 · 일지 본문 14px(윗줄 · 단추는 그대로) |
+| 2026-12-06T02:50:34+09:00 | #decide-weather | claude-code | ☐→x |  | 사용자 12-06: 설정에서 꺼진 채로 두고 켜면 활성화 — 결정 #reverse-two-and-weather-opt-in |
+| 2026-12-06T02:50:40+09:00 | #decide-plan-lines-on-today | claude-code | ☐→x |  | 사용자 12-06 「1번 넣고」 — 뒤집음 |
+| 2026-12-06T02:50:47+09:00 | #decide-filled-button | claude-code | ☐→x |  | 판정 ✓ Test Files 248 passed (248) · Tests 2301 passed (2301) · typecheck · lint · build exit 0 · cargo test plugin_manifest 11 passed — 사용자 12-06 「1번 넣고」 — 뒤집음 (PR #186). 남은 것: 편 볼 것의 근거 칸 · 일지 화면 · 변경 · 터미널 · 설정 · 기계 글씨 글꼴 · mac |
 <!-- oculpm:plan-log end -->

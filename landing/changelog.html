@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>변경 이력 — Ocul (최신 v4.13.2)</title>
-<meta name="description" content="Ocul 의 전체 릴리스 노트 155개. GitHub 릴리스 노트와 같은 파일(CHANGELOG.md)에서 나옵니다. 새 판은 앱의 업데이트 알림과 설정 → 앱의 업데이트 줄이 알려 줍니다." />
+<title>변경 이력 — Ocul (최신 v4.14.0)</title>
+<meta name="description" content="Ocul 의 전체 릴리스 노트 156개. GitHub 릴리스 노트와 같은 파일(CHANGELOG.md)에서 나옵니다. 새 판은 앱의 업데이트 알림과 설정 → 앱의 업데이트 줄이 알려 줍니다." />
 <meta name="robots" content="index, follow" />
 <meta name="theme-color" content="#0a0f0c" />
 <link rel="canonical" href="https://oculpm.com/changelog" />
@@ -12,8 +12,8 @@
 <meta property="og:site_name" content="Ocul" />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:url" content="https://oculpm.com/changelog" />
-<meta property="og:title" content="변경 이력 — Ocul (최신 v4.13.2)" />
-<meta property="og:description" content="Ocul 의 전체 릴리스 노트 155개. GitHub 릴리스 노트와 같은 파일(CHANGELOG.md)에서 나옵니다. 새 판은 앱의 업데이트 알림과 설정 → 앱의 업데이트 줄이 알려 줍니다." />
+<meta property="og:title" content="변경 이력 — Ocul (최신 v4.14.0)" />
+<meta property="og:description" content="Ocul 의 전체 릴리스 노트 156개. GitHub 릴리스 노트와 같은 파일(CHANGELOG.md)에서 나옵니다. 새 판은 앱의 업데이트 알림과 설정 → 앱의 업데이트 줄이 알려 줍니다." />
 <meta property="og:image" content="https://oculpm.com/og.png" />
 <link rel="icon" href="/icon.svg" />
 <link rel="stylesheet" href="/landing.css" />
@@ -24,7 +24,7 @@
 <nav class="nav">
   <div class="nav-inner">
     <a class="nav-brand" href="/"><img src="/icon.svg" alt="" width="22" height="22" />Ocul</a>
-    <span class="nav-ver" data-version>v4.13.2</span>
+    <span class="nav-ver" data-version>v4.14.0</span>
     <div class="nav-links">
       <a href="/#acts">기능</a>
       <a href="/keynote">키노트</a>
@@ -42,13 +42,14 @@
   <div class="pg-hero-inner">
     <span class="eyebrow">Changelog</span>
     <h1>매주 조금씩, 꾸준히.</h1>
-    <p class="pg-lead">릴리스 <b>155개</b>의 전문입니다. 새 판이 나오면 앱의 업데이트 알림과 <b>설정 → 앱</b>의 업데이트 줄이 알려 주고, 저장소의 <code>CHANGELOG.md</code> 한 장에서 이 페이지와 GitHub 릴리스 노트가 함께 나옵니다 — 둘이 어긋날 수 없습니다.</p>
+    <p class="pg-lead">릴리스 <b>156개</b>의 전문입니다. 새 판이 나오면 앱의 업데이트 알림과 <b>설정 → 앱</b>의 업데이트 줄이 알려 주고, 저장소의 <code>CHANGELOG.md</code> 한 장에서 이 페이지와 GitHub 릴리스 노트가 함께 나옵니다 — 둘이 어긋날 수 없습니다.</p>
   </div>
 </header>
 
 <main class="pg-main">
   <div class="wrap">
     <div class="pg-jump">
+      <a href="#v4-14-0">v4.14.0</a>
       <a href="#v4-13-2">v4.13.2</a>
       <a href="#v4-13-1">v4.13.1</a>
       <a href="#v4-13-0">v4.13.0</a>
@@ -60,10 +61,23 @@
       <a href="#v4-9-3">v4.9.3</a>
       <a href="#v4-9-2">v4.9.2</a>
       <a href="#v4-9-1">v4.9.1</a>
-      <a href="#v4-9-0">v4.9.0</a>
       <a href="https://github.com/bunhine0452/Ocul-PM/releases" target="_blank" rel="noreferrer">GitHub 릴리스 →</a>
     </div>
 
+    <section class="cl-rel">
+      <h2 id="v4-14-0"><a href="#v4-14-0">v4.14.0</a></h2>
+      <div class="cl-body">
+<p><b>4.13.0 뒤 13일 만의 마이너라 「마이너는 2주에 한 번」 에 하루 못 미칩니다 — 사용자 결정(2026-12-06, 「릴리즈까지 쭉 진행해」).</b> 확인 날 기록이 없고 눈 확인 25건이 남았으며, 마지막 외부 리뷰(v3.11.0) 뒤로 판이 많이 지났다는 경고도 떴습니다. 코드 게이트는 GitHub 가 돌렸습니다. 새 화면들은 화면 하네스의 사진으로만 봤고, 설치본에서 보는 일은 남아 있습니다. 실제 날씨 서버를 부르는 길은 응답 모양만 확인했고 설치본에서 켜 보지는 못했습니다.</p>
+<p><b>일지에 「통과했다」 고 적었는데 그 명령을 돌린 적이 없으면 짚습니다.</b> 에이전트가 일지의 검증 칸에 <code>cargo test 통과</code> 라고 적어도, 그 대화에서 실제로 그 명령을 돌렸는지는 확인할 길이 없었습니다. 이제 대화가 끝날 때 적힌 명령과 그 대화의 실행 기록을 견줘, 기록에 없는 명령이 있으면 대화당 한 번 에이전트에게 짚습니다. 에이전트가 그냥 넘어간 일지는 오늘 화면의 「먼저 볼 것」 에 「적힌 명령이 실행 기록에 없어요」 한 줄과 함께 펴집니다. 「CI 에서 돌았다」 · 「못 돌렸다」 고 스스로 적은 일지와 서브에이전트에게 맡긴 대화는 짚지 않습니다.</p>
+<p><b>PR 에서 앱 없이 영수증이 보입니다.</b> 저장소에 GitHub Action 한 줄을 넣으면 PR 마다 댓글 하나가 달립니다 — 이 PR 이 바꾼 파일 가운데 어느 일지에도 없는 것, 명령 증거가 없는 일지, 마지막 확인 결과. 푸시할 때마다 새 댓글을 달지 않고 그 댓글 하나를 고칩니다. 읽는 것은 저장소의 <code>.oculpm/</code> 과 git 뿐이고 바깥으로 보내는 것은 그 댓글 하나입니다. 쓰는 법은 저장소의 <code>action/README.md</code> 에 있습니다.</p>
+<p><b>두 대화가 같은 파일을 고치려 하면 먼저 알립니다.</b> 한 프로젝트에서 Claude 대화를 둘 이상 돌릴 때, 옆 대화가 최근 두 시간 안에 고친 파일을 이 대화가 고치려 하면 고치기 전에 한 번 말해 줍니다. 막지는 않습니다.</p>
+<p><b>오늘 화면이 달라졌습니다.</b> 머리에 「볼 것」 의 수가 큰 숫자로 서고, 그 옆에 지난 7일이 날짜 칸으로 섭니다 — 날마다 확인된 일지와 확인이 필요한 일지의 수입니다. 오른쪽 위 구석에는 작은 하늘이 있습니다. 확인 명령이 실패했거나 막힌 항목이 있으면 비, 그 밖에 볼 것이 있으면 구름, 없으면 맑음이고, 낮과 밤은 이 기기의 시계를 따릅니다. 실제 날씨가 아니라 프로젝트의 상태입니다. 구름과 비는 창이 앞에 있을 때만 천천히 움직이고, 시스템의 「동작 줄이기」 를 켜면 멈춘 그림입니다. 오른쪽 칸에는 계획이 선으로 섭니다 — 닫은 항목은 지나온 역, 굵은 고리가 다음 할 일입니다. 채운 단추는 여전히 화면에 하나지만, 볼 것이 있을 때는 「터미널에서 실행」 이 아니라 맨 위 볼 것의 첫 동작이 채워집니다.</p>
+<p><b>바깥 날씨를 켤 수 있습니다 — 기본은 꺼짐입니다.</b> 설정 → 앱의 「바깥 날씨」 를 켜면 오늘 화면에 「서울 3° · 구름」 같은 한 줄이 섭니다. <b>이것은 앱이 스스로 인터넷에 닿는 둘째 자리입니다</b>(첫째는 업데이트 확인). 그래서 좁게 두었습니다: 켠 사람에게만, 앱에 든 목록에서 고른 곳의 위도 · 경도만 날씨 서버(open-meteo.com)로 나가고, 꺼 두면 아무것도 나가지 않습니다. 위치 권한은 쓰지 않고, 일지 · 계획 · 코드 · 프로젝트 이름은 실리지 않습니다. 설정의 「기기를 떠나는 것」 과 개인정보 페이지에 이 문이 더해졌습니다.</p>
+<p><b>밝은 테마의 색이 바뀌었습니다.</b> 따뜻한 미색 바탕을 초록 기운이 도는 서늘한 바탕으로 바꿨습니다. 글자 · 선도 같은 쪽으로 기웁니다. 어두운 테마는 그대로입니다.</p>
+<p><b>상자를 걷고 줄로.</b> 오늘 화면의 묶음은 둥근 상자 대신 이름 한 줄과 선으로 열리고, 사람이 볼 줄이 든 묶음만 종이 한 장처럼 올라옵니다. 「오늘 한 일」 끝에는 합계 줄이 섭니다. 계획 화면은 두 칸 상자 격자에서 위에서 아래로 읽는 한 칸이 됐고 제목 아래에 단계마다 끊긴 선이 서서 어느 단계에 남은 일과 내 몫이 있는지가 보이며, 변경 화면은 더한 줄 · 뺀 줄의 바탕을 옅게 하고 통째로 새 파일에는 바탕을 깔지 않습니다.</p>
+<p><b>작은 것들.</b> 오늘 화면의 줄 사이가 넓어지고 일지 본문 글자가 한 단 커졌습니다. 「j k 이동」 같은 키 안내가 키 모양으로 서고, 걸러 보기 단추 · 글 링크 · 계획 체크 상자의 눌리는 영역이 24px 로 넓어졌습니다. 설정은 GitHub Copilot 도 프로젝트의 <code>.mcp.json</code> 을 읽는다고 알려 줍니다.</p>
+      </div>
+    </section>
     <section class="cl-rel">
       <h2 id="v4-13-2"><a href="#v4-13-2">v4.13.2</a></h2>
       <div class="cl-body">
