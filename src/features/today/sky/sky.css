@@ -1,0 +1,19 @@
+/* ============================================================
+   오늘 화면의 하늘 (12-06) — 윗줄 바로 아래, 창 오른쪽 구석에만 선다.
+   왼쪽으로 갈수록, 아래로 갈수록 바닥색에 녹는다(가림 두 겹의 교집합). 윗줄 뒤로는 지나가지 않는다 — 처음엔
+   윗줄까지 덮었는데, 밝은 테마의 흐린 하늘에서 윗줄 단추(영수증 복사 · 찾기)가 흰 잉크로도 먹 잉크로도 읽히지 않았다.
+   글자는 하늘 위에 서지 않는다: 머리의 수와 날짜 줄은 왼쪽에 서고, 내용이 스크롤되면 하늘은 물러난다.
+   ============================================================ */
+.today-sky {
+  position: absolute; top: var(--toolbar-h); right: 0; z-index: -1;
+  width: 44%; height: 150px;
+  pointer-events: none;
+  opacity: var(--sky-show, 1);
+  transition: opacity var(--dur-2) var(--ease-out);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 74%), linear-gradient(black 55%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0, black 74%), linear-gradient(black 55%, transparent 100%);
+  mask-composite: intersect;
+}
+.app[data-sky] { isolation: isolate; }
+.app[data-sky] > .content { background: transparent; }
