@@ -74,7 +74,7 @@ Ocul-PM 은 「일지 앱」이 아니다. **에이전트가 한 일을 사람�
 | 1 · 6 | `src-tauri/tests/mcp_write_to_cache.rs` — MCP 로 쓴 일지가 디스크를 거쳐 캐시 질의에 선다 |
 | 2 | `watcher_backpressure.rs` · 리눅스 새 폴더 경합(v3.13.7) |
 | 4 | `src/__tests__/today_v4.test.tsx` — 예외 종류별 판정 규칙, 증거가 선 묶음은 접힘, 하루 60건 픽스처에서 확인할 것만 펼쳐짐 · 자동 모드가 막은 행동은 몇 건이든 한 줄(`oculpm/claude_blocked.rs` 의 테스트가 한 줄만 들고 내용은 들지 않음을 잰다) |
-| 5 · 6 | `planner/judge.rs` 와 훅 `plan-context.sh` 가 같은 정규식 `^(판정|verdict) (✓|✗)` — `judge::tests` · `plugin_hook_no_plan.rs` 가 양쪽을 문다. 항목을 닫고도 판정을 안 남긴 대화는 Stop 훅이 한 번 짚는다(`verdict/check.rs` · `tests/delivery_gate.rs`) |
+| 5 · 6 | `planner/judge.rs` 와 훅 `plan-context.sh` 가 같은 정규식 `^(판정|verdict) (✓|✗)` — `judge::tests` · `plugin_hook_no_plan.rs` 가 양쪽을 문다. 항목을 닫고도 판정을 안 남긴 대화는 Stop 훅이 한 번 짚는다(`verdict/check.rs` · `tests/delivery_gate.rs`). 일지의 검증 칸에 적은 명령이 그 대화의 실행 기록에 없을 때도 같은 훅이 같은 한 번으로 짚는다(`verdict/claims.rs` — 견주기만 하고 판정은 내리지 않는다) |
 | 7 | `egress_inventory.rs` · `egress_spawn_ledger.rs`(새 송출·자식 프로세스는 빌드가 막는다) · `webview_csp.rs`(connect-src 에 바깥 호스트가 돌아오면 실패) · `llm_prompt_ledger.rs` |
 | 9 | `docs/RELEASE.md` §0-2 — 한 달에 한 번 확인 날, 날짜는 아래 「확인 날 기록」. `bump-version` 이 31일 넘은(또는 없는) 확인 날과 미확인 `eyes-` 항목 수를 경고 |
 | 전체 | `SECURITY.md` 외부 리뷰 주기 · `docs/launch/first-user-observation.md` 첫 사용자 관찰 · `/oculpm:redteam` 이 합류 전 반례를 찾는다 |

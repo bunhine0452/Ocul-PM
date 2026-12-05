@@ -40,6 +40,8 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use super::claims::{self, UnseenClaim};
+
 /// 트랜스크립트에서 읽을 최대 바이트. 게이트는 **매 턴** 도는 자리라 상한이
 /// 필요하다. 64 MiB 면 이 저장소에서 가장 긴 대화도 통째로 들어간다.
 const MAX_BYTES: usize = 64 * 1024 * 1024;
@@ -74,9 +76,19 @@ pub struct Transcript {
     edits: Vec<String>,
     /// 성공한 `plan_update` 호출 (일어난 순서).
     pub plan_updates: Vec<PlanUpdateCall>,
+    /// 성공한 `journal_write` 가운데, 검증 칸에 적힌 명령을 **그때까지의** 셸 호출에서 못 찾은 것
+    /// (증거 대조 — [`super::claims`]).
+    pub unseen_claims: Vec<UnseenClaim>,
+    /// 서브에이전트 · 워크플로를 불렀다 — 명령이 거기서 돌았을 수 있어 증거 대조가 침묵한다.
+    pub used_subagent: bool,
 }
 
 impl Transcript {
+    /// 이 대화가 편집 도구로 고친 파일이 하나라도 있는가 (어느 저장소든).
+    pub fn has_edits(&self) -> bool {
+        !self.edits.is_empty()
+    }
+
     /// 파일을 못 열면 빈 것 — 판정은 "모름"으로 접힌다.
     pub fn read(transcript: &Path) -> Self {
         match std::fs::File::open(transcript) {
@@ -103,6 +115,8 @@ impl Transcript {
         let mut pending: HashMap<String, Call> = HashMap::new();
         let mut out = Self::default();
         let mut read = 0usize;
+        // 이 대화가 지금까지 돌린 명령 묶음 (`claims::ran_mask` 의 비트). 명령 글은 들고 있지 않는다.
+        let mut ran = 0u32;
 
         for line in reader.lines().map_while(Result::ok) {
             read += line.len() + 1;
@@ -127,13 +141,22 @@ impl Transcript {
             for block in blocks {
                 match block.get("type").and_then(Value::as_str) {
                     Some("tool_use") => {
+                        // 셸 명령과 서브에이전트는 **부른 것**만으로 센다 — 결과를 기다리지 않는다.
+                        // 증거 대조에서는 많이 셀수록 덜 붙잡는다.
+                        let name = block.get("name").and_then(Value::as_str).unwrap_or("");
+                        if SUBAGENT_TOOLS.contains(&name) {
+                            out.used_subagent = true;
+                        }
+                        if let Some(command) = shell_command(block) {
+                            ran |= claims::ran_mask(command);
+                        }
                         if pending.len() >= MAX_PENDING_CALLS {
                             continue;
                         }
                         let Some(id) = block.get("id").and_then(Value::as_str) else {
                             continue;
                         };
-                        let Some(call) = call_of(block) else {
+                        let Some(call) = call_of(block, ran) else {
                             continue;
                         };
                         pending.insert(id.to_string(), call);
@@ -153,6 +176,7 @@ impl Transcript {
                         match call {
                             Call::Edit(path) => out.edits.push(path),
                             Call::PlanUpdate(update) => out.plan_updates.push(update),
+                            Call::Journal(claim) => out.unseen_claims.push(claim),
                         }
                     }
                     _ => {}
@@ -164,10 +188,21 @@ impl Transcript {
     }
 }
 
-/// 결과를 기다리는 도구 호출 — 우리가 세는 두 가지뿐이다.
+/// 결과를 기다리는 도구 호출 — 우리가 세는 세 가지뿐이다.
 enum Call {
     Edit(String),
     PlanUpdate(PlanUpdateCall),
+    /// 검증 칸의 명령을 못 찾은 `journal_write` — 다 찾은 일지는 여기 오지 않는다.
+    Journal(UnseenClaim),
+}
+
+/// 다른 기록 파일에서 명령을 돌리는 도구 — 서브에이전트의 트랜스크립트는 이 파일이 아니다.
+const SUBAGENT_TOOLS: [&str; 3] = ["Agent", "Task", "Workflow"];
+
+/// 이 `tool_use` 가 셸 명령이면 그 명령 글. 도구 이름을 가리지 않고 `command` 글 인자를 본다 —
+/// `Bash` · `PowerShell` · 셸을 내주는 MCP 도구까지 넓게 세는 쪽이 덜 붙잡는다.
+fn shell_command(block: &Value) -> Option<&str> {
+    block.get("input")?.get("command")?.as_str()
 }
 
 /// 이 대화가 고친 파일 — `top` 기준 상대경로 ([`Transcript::edited_under`]).
@@ -182,17 +217,30 @@ fn scan(reader: impl BufRead, top: &Path) -> BTreeSet<String> {
     Transcript::scan(reader).edited_under(top)
 }
 
-/// 이 `tool_use` 블록이 우리가 세는 호출이면 그것 (편집 도구 · oculpm 의 `plan_update`).
-fn call_of(block: &Value) -> Option<Call> {
+/// 이 `tool_use` 블록이 우리가 세는 호출이면 그것 (편집 도구 · oculpm 의 `plan_update` ·
+/// 검증 칸의 명령을 `ran`(그때까지 돌린 묶음)에서 못 찾은 `journal_write`).
+fn call_of(block: &Value, ran: u32) -> Option<Call> {
     let name = block.get("name").and_then(Value::as_str)?;
     let input = block.get("input")?;
+    if is_oculpm_tool(name, "journal_write") {
+        let body = input.get("body_markdown").and_then(Value::as_str)?;
+        let commands = claims::unseen(body, ran);
+        if commands.is_empty() {
+            return None;
+        }
+        let title = input.get("title").and_then(Value::as_str).unwrap_or("");
+        return Some(Call::Journal(UnseenClaim {
+            title: title.trim().to_string(),
+            commands,
+        }));
+    }
     if EDIT_TOOLS.contains(&name) {
         let raw = ["file_path", "notebook_path"]
             .iter()
             .find_map(|key| input.get(key).and_then(Value::as_str))?;
         return Some(Call::Edit(raw.to_string()));
     }
-    if is_plan_update_tool(name) {
+    if is_oculpm_tool(name, "plan_update") {
         let text = |key: &str| {
             input
                 .get(key)
@@ -234,10 +282,11 @@ fn verdict_note(v: Option<&Value>) -> Option<String> {
     Some(format!("판정 {}", if ok { '✓' } else { '✗' }))
 }
 
-/// oculpm MCP 의 `plan_update` 인가 — 플러그인(`mcp__plugin_oculpm_oculpm__plan_update`)과
+/// oculpm MCP 의 그 도구인가 — 플러그인(`mcp__plugin_oculpm_oculpm__plan_update`)과
 /// 직접 등록(`mcp__oculpm__plan_update`) 양쪽. 다른 서버의 같은 이름 도구는 세지 않는다.
-fn is_plan_update_tool(name: &str) -> bool {
-    name.strip_suffix("__plan_update")
+fn is_oculpm_tool(name: &str, tool: &str) -> bool {
+    name.strip_suffix(tool)
+        .and_then(|rest| rest.strip_suffix("__"))
         .is_some_and(|server| server.starts_with("mcp__") && server.contains("oculpm"))
 }
 
@@ -444,6 +493,67 @@ mod tests {
         assert_eq!(got.plan_updates[1].status, "");
         assert_eq!(got.plan_updates[1].note.as_deref(), Some("판정 ✗"));
         assert!(super::super::check::closed_without_verdict(&got.plan_updates).is_empty());
+    }
+
+    // ─── 증거 대조 (검증 칸의 명령 ↔ 이 대화의 셸 호출) ─────────────────────
+
+    fn call(id: &str, name: &str, input: serde_json::Value) -> String {
+        serde_json::json!({"type":"assistant","message":{"content":[
+            {"type":"tool_use","id":id,"name":name,"input":input}
+        ]}})
+        .to_string()
+    }
+
+    fn journal(id: &str, title: &str, body: &str) -> String {
+        call(
+            id,
+            "mcp__plugin_oculpm_oculpm__journal_write",
+            serde_json::json!({"type":"bug","title":title,"body_markdown":body}),
+        )
+    }
+
+    /// 적은 명령을 그 일지보다 **먼저** 돌렸으면 조용하고, 안 돌렸거나 뒤에 돌렸으면 그 일지가 남는다.
+    #[test]
+    fn a_journal_is_compared_with_the_shell_calls_before_it() {
+        let body = "## 검증\n`cargo test` 12 passed · `pnpm lint` exit 0\n";
+        let lines = [
+            call(
+                "b1",
+                "Bash",
+                serde_json::json!({"command":"cargo test --lib"}),
+            ),
+            journal("j1", "판정: 하나를 고친다", body),
+            tool_result("j1", "false"),
+            call("b2", "Bash", serde_json::json!({"command":"pnpm lint"})),
+            journal("j2", "판정: 둘을 고친다", body),
+            tool_result("j2", "false"),
+        ];
+        let got = Transcript::scan(lines.join("\n").as_bytes());
+        assert_eq!(
+            got.unseen_claims,
+            [UnseenClaim {
+                title: "판정: 하나를 고친다".into(),
+                commands: vec!["pnpm lint"],
+            }]
+        );
+        assert!(!got.used_subagent);
+    }
+
+    /// 실패한 `journal_write` 는 일지가 아니고, 서브에이전트를 부른 대화는 표시가 남는다.
+    #[test]
+    fn a_failed_journal_is_not_compared_and_a_subagent_is_noted() {
+        let lines = [
+            journal("j1", "판정: 고친다", "## 검증\ncargo test 통과\n"),
+            tool_result("j1", "true"),
+            call(
+                "a1",
+                "Agent",
+                serde_json::json!({"prompt":"cargo test 를 돌려라"}),
+            ),
+        ];
+        let got = Transcript::scan(lines.join("\n").as_bytes());
+        assert!(got.unseen_claims.is_empty());
+        assert!(got.used_subagent);
     }
 
     /// 도구 호출이 없는 긴 줄은 건너뛰어도 그 앞뒤의 호출은 그대로 읽힌다.
