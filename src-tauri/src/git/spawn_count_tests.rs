@@ -186,8 +186,9 @@ fn capture_spawns_for_files_committed_together() {
 // 저장 두 번 4 · 따로 올린 6 파일 캡처 18.
 const DIFF_WARM_MAX: usize = 1;
 const SAVE_WARM_SPAWNS: usize = 0;
-// 캡처는 윈도우 밖(CI 의 macOS · Linux)에서 한 번 더 띄운다 — 원인은 아직 못 봤다(2026-11-11,
-// tech-backlog `#spawn-count-unix`). 이 라운드의 목표는 윈도우라 윈도우 상한을 그대로 잠근다.
-const UNIX_EXTRA: usize = if cfg!(windows) { 0 } else { 1 };
-const CAPTURE_MAX: usize = 10 + UNIX_EXTRA;
-const CAPTURE_TOGETHER_MAX: usize = 5 + UNIX_EXTRA;
+// 캡처의 상한은 어느 OS 에서나 같다(2026-12-06). 예전엔 「유닉스는 하나 더」 로 풀어 두었는데(11-11), 하나 더 뜨던
+// 것은 OS 가 아니라 경로의 철자였다 — 임시 폴더를 `/var/…` 로 받고 git 은 `/private/var/…` 로 답해, 설정을 묻는
+// 캐시가 같은 저장소를 둘로 셌다(`safe::neutralizers`). Windows CI 의 임시 폴더도 짧은 이름이라 같았고, 그래서
+// 이 두 시험은 Windows 러너에서 처음부터 붉었다. 열쇠를 정본 경로로 바꾼 뒤로는 세 OS 가 같은 수다.
+const CAPTURE_MAX: usize = 10;
+const CAPTURE_TOGETHER_MAX: usize = 5;
