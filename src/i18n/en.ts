@@ -1069,6 +1069,8 @@ export const en: Record<keyof typeof ko, string> = {
   "plan.check.hiddenMore": "{chars} and {n} more",
   "plan.check.backtick": "This command has a backtick (`), so it won't run in a shell. The shell runs what's inside backticks as a command first. In the plan file, wrap the whole line in one pair of backticks or remove them (if you meant command substitution, use $(…)).",
   "plan.doc.created": "Created {date}",
+  "plan.line.label": "Progress by phase",
+  "plan.line.noPhase": "No phase",
   "plan.doc.closedOn": "Closed {date}",
   "plan.doc.lastLog": "last log {ago}",
   "plan.warnLines": "{n} unreadable {n|line|lines}",

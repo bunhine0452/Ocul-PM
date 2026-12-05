@@ -28,6 +28,7 @@ import type { PlanDetail, PlanItemDto } from "@/lib/bindings";
 import { PlanItems } from "./PlanItems";
 import { PlanLog } from "./PlanLog";
 import { hasOpenLeaves, lastLogAt, nextLeaf, stripUserTag } from "./planMeta";
+import { PlanLine } from "./PlanLine";
 import { checkLines, verdictStateOf, verdictSub } from "./verdictState";
 import { blockedReason, prepareCheck, revealHidden } from "@/features/terminal/runCheck";
 import { requestSendToClaude } from "@/features/terminal/sendToClaude";
@@ -301,6 +302,7 @@ export function PlanDoc({
         <div className="plv-meta">{meta}</div>
         <h2 className="plv-title">{p.title}</h2>
       </header>
+      <PlanLine items={detail.items} />
       {detail.warnings.length > 0 ? <WarnLines warnings={detail.warnings} filePath={p.file_path} /> : null}
       <JudgeCard detail={detail} onRunCheck={onRunCheck} />
       {locked ? null : (

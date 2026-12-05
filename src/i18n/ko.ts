@@ -1081,6 +1081,8 @@ export const ko = {
   "plan.check.hiddenMore": "{chars} 외 {n}개",
   "plan.check.backtick": "백틱(`)이 있어 셸에서 돌리지 않아요. 셸은 백틱 안을 먼저 명령으로 돌려요. 계획 파일에서 줄 전체를 백틱 한 쌍으로 감싸거나 백틱을 빼 주세요(명령 치환을 뜻했다면 $(…) 로).",
   "plan.doc.created": "만든 날 {date}",
+  "plan.line.label": "단계별 진행",
+  "plan.line.noPhase": "단계 없음",
   "plan.doc.closedOn": "닫은 날 {date}",
   "plan.doc.lastLog": "마지막 기록 {ago}",
   "plan.warnLines": "읽지 못한 줄 {n}",
