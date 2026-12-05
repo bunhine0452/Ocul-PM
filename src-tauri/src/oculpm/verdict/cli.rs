@@ -92,7 +92,7 @@ pub const EXIT_BOTH_OBJECTIONS: i32 = 13;
 ///                 [--skip-journal] [--skip-check]
 ///   exit 0   이의 없음
 ///   exit 10  배달 이의 (일지가 없다)            — stdout 에 전문
-///   exit 12  확인 이의 (판정이 없다)            — stdout 에 전문
+///   exit 12  확인 이의 (판정이 없다 · 일지에 적은 명령이 실행 기록에 없다) — stdout 에 전문
 ///   exit 13  둘 다                              — stdout 에 두 전문 (빈 줄로 가른다)
 ///   exit 11  배달 판정 불가 · 확인 이의 없음
 ///   exit 2   사용법 오류
@@ -151,21 +151,127 @@ pub fn run_gate(args: &[String]) -> i32 {
         _ => None,
     };
 
-    let mut said = false;
+    // 증거 대조는 확인 게이트의 둘째 사유다 — 같은 종료 코드 · 같은 대화당 한 번 (`--skip-check`).
+    // 셸 훅이 그대로라 옛 플러그인에서도 뜬다.
+    let claims = match (&read, skip_check) {
+        (Some(read), false) => super::claims::objection(read),
+        _ => None,
+    };
+
+    let mut blocks: Vec<String> = Vec::new();
     if let Some(Verdict::Objection(o)) = &journal {
-        println!("{}", o.message());
-        said = true;
+        blocks.push(o.message());
     }
     if let Some(c) = &check {
-        if said {
-            println!();
-        }
-        println!("{}", c.message());
+        blocks.push(c.message());
     }
-    match (&journal, &check) {
-        (Some(Verdict::Objection(_)), Some(_)) => EXIT_BOTH_OBJECTIONS,
-        (_, Some(_)) => EXIT_CHECK_OBJECTION,
-        (Some(verdict), None) => verdict.exit_code(),
-        (None, None) => 0,
+    if let Some(c) = &claims {
+        blocks.push(c.message());
+    }
+    if !blocks.is_empty() {
+        println!("{}", blocks.join("\n\n"));
+    }
+    match (&journal, check.is_some() || claims.is_some()) {
+        (Some(Verdict::Objection(_)), true) => EXIT_BOTH_OBJECTIONS,
+        (_, true) => EXIT_CHECK_OBJECTION,
+        (Some(verdict), false) => verdict.exit_code(),
+        (None, false) => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(id: &str, name: &str, input: serde_json::Value) -> String {
+        serde_json::json!({"type":"assistant","message":{"content":[
+            {"type":"tool_use","id":id,"name":name,"input":input}
+        ]}})
+        .to_string()
+    }
+
+    fn ok(id: &str) -> String {
+        serde_json::json!({"type":"user","message":{"content":[
+            {"type":"tool_result","tool_use_id":id,"is_error":false}
+        ]}})
+        .to_string()
+    }
+
+    /// 배달 판정은 건너뛰고(`--skip-journal`) 확인 쪽만 묻는다 — git 저장소가 필요 없다.
+    fn gate(lines: &[String], extra: &[&str]) -> i32 {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".oculpm")).unwrap();
+        let transcript = dir.path().join("t.jsonl");
+        std::fs::write(&transcript, lines.join("\n")).unwrap();
+        let mut args: Vec<String> = [
+            "--root",
+            dir.path().to_str().unwrap(),
+            "--conversation",
+            "c1",
+            "--transcript",
+            transcript.to_str().unwrap(),
+            "--skip-journal",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        args.extend(extra.iter().map(|s| s.to_string()));
+        run_gate(&args)
+    }
+
+    fn edit() -> [String; 2] {
+        [
+            line(
+                "e1",
+                "Edit",
+                serde_json::json!({"file_path":"/repo/src/a.rs"}),
+            ),
+            ok("e1"),
+        ]
+    }
+
+    fn journal(body: &str) -> [String; 2] {
+        [
+            line(
+                "j1",
+                "mcp__plugin_oculpm_oculpm__journal_write",
+                serde_json::json!({"type":"bug","title":"판정: 고친다","body_markdown":body}),
+            ),
+            ok("j1"),
+        ]
+    }
+
+    const CLAIM: &str = "## 검증\n`cargo test` 12 passed\n";
+
+    /// 고친 대화가 돌리지 않은 명령을 검증 칸에 적으면 확인 게이트가 짚는다 — 한 번만.
+    #[test]
+    fn a_claim_without_a_run_raises_the_check_gate_once() {
+        let lines = [edit().as_slice(), journal(CLAIM).as_slice()].concat();
+        assert_eq!(gate(&lines, &[]), EXIT_CHECK_OBJECTION);
+        assert_eq!(gate(&lines, &["--skip-check"]), 0);
+    }
+
+    /// 돌렸거나, 고친 것이 없거나, 서브에이전트를 불렀으면 침묵이다.
+    #[test]
+    fn a_run_no_edits_or_a_subagent_keeps_it_silent() {
+        let ran = [
+            edit().as_slice(),
+            &[line(
+                "b1",
+                "Bash",
+                serde_json::json!({"command":"cargo test"}),
+            )],
+            journal(CLAIM).as_slice(),
+        ]
+        .concat();
+        assert_eq!(gate(&ran, &[]), 0);
+        assert_eq!(gate(&journal(CLAIM), &[]), 0);
+        let delegated = [
+            edit().as_slice(),
+            &[line("a1", "Agent", serde_json::json!({"prompt":"테스트"}))],
+            journal(CLAIM).as_slice(),
+        ]
+        .concat();
+        assert_eq!(gate(&delegated, &[]), 0);
     }
 }

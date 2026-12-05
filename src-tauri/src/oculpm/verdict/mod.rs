@@ -43,6 +43,8 @@
 
 /// 확인 게이트 — 항목을 닫고도 확인 명령을 돌린 기록이 없는 대화 (배달 게이트의 짝).
 pub mod check;
+/// 증거 대조 — 일지의 검증 칸이 적은 명령이 그 대화의 실행 기록에 없는 대화 (확인 게이트의 둘째 사유).
+pub mod claims;
 pub mod cli;
 mod collect;
 pub mod ledger;

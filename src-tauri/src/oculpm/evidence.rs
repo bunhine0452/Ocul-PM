@@ -48,6 +48,11 @@ fn self_unverified() -> &'static Regex {
     })
 }
 
+/// 검증 칸이 스스로 「안 봤다」 고 적었는가 — 증거 대조(`verdict::claims`)가 그런 칸을 견주지 않는다.
+pub fn admits_unverified(section: &str) -> bool {
+    self_unverified().is_match(section)
+}
+
 /// 검증 칸 본문만 — 다음 헤딩 앞까지. 원인 설명의 「확인하지 않아서」를 미검증으로
 /// 오인하지 않게 칸 밖은 보지 않는다.
 pub fn verification_section(body: &str) -> Option<&str> {
