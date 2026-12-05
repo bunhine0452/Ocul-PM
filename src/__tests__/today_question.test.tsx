@@ -59,12 +59,17 @@ describe("one filled button on the screen", () => {
     expect(row.querySelector(".tdy-answer-hint")).toBeNull();
   });
 
-  it("keeps exactly one .btn.primary on the whole screen — Run in terminal", async () => {
+  // 12-06 사용자 결정: 채운 단추는 여전히 화면에 하나지만, 볼 것이 있으면 맨 위 볼 것의 것이다(질문이면 첫 고를 답,
+  // 고를 답이 없으면 채운 단추가 없다). 「터미널에서 실행」 은 볼 것이 없을 때만 채워진다.
+  it("keeps at most one .btn.primary on the whole screen, and it is not Run in terminal while something waits", async () => {
     const row = await questionRow();
     fireEvent.change(within(row).getByRole("textbox"), { target: { value: "later" } });
-    const primaries = document.querySelectorAll(".btn.primary");
-    expect(primaries).toHaveLength(1);
-    expect(primaries[0].textContent).toContain(t("today.nextUp.run"));
+    const primaries = [...document.querySelectorAll(".btn.primary")];
+    expect(primaries.length).toBeLessThanOrEqual(1);
+    for (const p of primaries) {
+      expect(row.contains(p)).toBe(true);
+      expect(p.textContent).not.toContain(t("today.nextUp.run"));
+    }
   });
 
   it("clears the box after sending and says when it was sent", async () => {

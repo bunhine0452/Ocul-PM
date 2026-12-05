@@ -238,6 +238,7 @@ function QuestionAnswer({
   onAnswer,
   sentAt,
   sending,
+  lead = false,
 }: {
   ex: Extract<TodayException, { kind: "question" }>;
   /** 답을 보낸다 — 갔으면 `true`. */
@@ -245,6 +246,8 @@ function QuestionAnswer({
   /** 보낸 시각(`HH:MM`) — 보냈는데 질문이 아직 서 있으면 그 사실을 말한다. */
   sentAt?: string;
   sending: boolean;
+  /** 맨 위 볼 것이면 첫 고를 답이 채운 단추다. */
+  lead?: boolean;
 }) {
   const { t } = useT();
   const [text, setText] = useState("");
@@ -260,8 +263,8 @@ function QuestionAnswer({
   const typed = text.trim() !== "";
   return (
     <div className="tdy-answer">
-      {options.map((o) => (
-        <button key={o} type="button" className="btn sm tdy-option" disabled={sending} onClick={() => send(o, false)}>
+      {options.map((o, i) => (
+        <button key={o} type="button" className={"btn sm tdy-option" + (lead && i === 0 ? " primary" : "")} disabled={sending} onClick={() => send(o, false)}>
           {o}
         </button>
       ))}
@@ -338,11 +341,13 @@ function VerdictRow({ ex }: { ex: Extract<TodayException, { kind: "verdict" | "s
 }
 
 /** 행의 동작 칸 — 동작이 둘이어도 한 칸이라 subgrid 의 셋째 칸이 행마다 같은 선에 선다. */
-function RowActions({ actions }: { actions: RowAction[] }) {
+function RowActions({ actions, lead }: { actions: RowAction[]; lead: boolean }) {
+  // 맨 위 볼 것의 첫 동작(막히지 않은 것)이 화면의 채운 단추다 (12-06 — 「다음」 의 것이던 자리를 옮겼다).
+  const filled = lead ? actions.findIndex((a) => !a.reason) : -1;
   return (
     <div className="tdy-acts">
-      {actions.map((a) => (
-        <button key={a.id} type="button" className="btn sm" disabled={a.busy} {...blocked(a.reason)} onClick={a.run}>
+      {actions.map((a, i) => (
+        <button key={a.id} type="button" className={"btn sm" + (i === filled ? " primary" : "")} disabled={a.busy} {...blocked(a.reason)} onClick={a.run}>
           {a.busy && a.busyLabel ? a.busyLabel : a.label}
         </button>
       ))}
@@ -367,9 +372,12 @@ function ExceptionRow({
   onAnswer,
   sentAt,
   sending,
+  lead,
 }: {
   ex: TodayException;
   nav: RowNav;
+  /** 맨 위 볼 것 — 화면의 채운 단추가 이 행에 선다. */
+  lead: boolean;
   actions: RowAction[];
   onAnswer: (id: string, answer: string) => Promise<boolean>;
   sentAt?: string;
@@ -398,11 +406,11 @@ function ExceptionRow({
                 {meta}
               </div>
             ) : null}
-            {ex.kind === "question" ? <QuestionAnswer ex={ex} onAnswer={onAnswer} sentAt={sentAt} sending={sending} /> : null}
+            {ex.kind === "question" ? <QuestionAnswer ex={ex} onAnswer={onAnswer} sentAt={sentAt} sending={sending} lead={lead} /> : null}
           </>
         )}
       </div>
-      {actions.length > 0 ? <RowActions actions={actions} /> : null}
+      {actions.length > 0 ? <RowActions actions={actions} lead={lead} /> : null}
     </li>
   );
 }
@@ -417,11 +425,14 @@ function NextRow({
   nav,
   onRun,
   running,
+  filled,
 }: {
   next: { plan: DigestPlan; item: DigestItem };
   nav: RowNav;
   onRun: () => void;
   running: boolean;
+  /** 볼 것이 하나도 없을 때만 채운 단추다 — 볼 것이 있으면 채운 단추는 맨 위 볼 것의 것이다 (12-06). */
+  filled: boolean;
 }) {
   const { t } = useT();
   return (
@@ -438,7 +449,7 @@ function NextRow({
       </div>
       <button
         type="button"
-        className="btn primary sm"
+        className={"btn sm" + (filled ? " primary" : "")}
         disabled={running}
         onClick={onRun}
         title={`${t("today.nextUp.hint")} /oculpm:next until-done`}
@@ -634,9 +645,10 @@ export function TodayExceptions({
               onAnswer={onAnswer}
               sentAt={ex.kind === "question" ? sent[ex.item.id] : undefined}
               sending={ex.kind === "question" && isSending(ex.item.id)}
+              lead={i === 0}
             />
           ))}
-          {next ? <NextRow next={next} nav={navFor(first.length)} onRun={onRunNext} running={isBusy("next")} /> : null}
+          {next ? <NextRow next={next} nav={navFor(first.length)} onRun={onRunNext} running={isBusy("next")} filled={first.length === 0} /> : null}
         </ul>
       ) : null}
     </section>

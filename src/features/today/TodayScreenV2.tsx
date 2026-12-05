@@ -61,6 +61,7 @@ import { InitReceipt } from "./InitReceipt";
 import { LiveCard, TodayNumbers, liveTerm } from "./TodaySide";
 import { TodayWork } from "./TodayWork";
 import { TodayWeek } from "./TodayWeek";
+import { TodayPlans } from "./TodayPlans";
 import { UNREAD_LIMIT, firstNext, osLabel, splitExceptions, type TodayException } from "./todayModel";
 import { skyStateOf } from "./sky/skyModel";
 import { useTodayExceptions } from "./useTodayExceptions";
@@ -669,6 +670,9 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
                   <div className="tdy-side">
                     {entries.length > 0 && data.digest ? (
                       <TodayWork entries={entries} digest={data.digest} onOpenEntry={openEntry} />
+                    ) : null}
+                    {data.digest && !firstRun ? (
+                      <TodayPlans plans={data.digest.plans} onOpenPlan={openPlan} onOpenAll={() => onNavigate("planner")} />
                     ) : null}
                   </div>
                 </div>

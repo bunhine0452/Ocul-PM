@@ -26,7 +26,8 @@ afterEach(() => {
 });
 
 describe("one column on the left, only the day's work on the right", () => {
-  it("puts the unverified journals under 'look first' in the main column, and only 'done today' in the side", async () => {
+  // 12-06: 오른쪽 칸에 계획 선이 더해졌다 — 「오늘 한 일」 다음에 선다.
+  it("puts the unverified journals under 'look first' in the main column, and 'done today' then plans in the side", async () => {
     fx.entries = [entry(1, { type: "bug", evidence: 0 }), entry(2)];
     fx.digest = digest({ plans: [plan("a", { next: NEXT })] });
     const { container } = renderToday();
@@ -35,7 +36,7 @@ describe("one column on the left, only the day's work on the right", () => {
     const side = container.querySelector(".tdy-side") as HTMLElement;
     expect(within(main).getByRole("region", { name: t("today.unread.title") })).toBeInTheDocument();
     expect(within(main).getByRole("region", { name: t("today.check.title") })).toBeInTheDocument();
-    expect(within(side).getAllByRole("region").map((r) => r.getAttribute("aria-labelledby"))).toEqual(["tdy-work-h"]);
+    expect(within(side).getAllByRole("region").map((r) => r.getAttribute("aria-labelledby"))).toEqual(["tdy-work-h", "tdy-plans-h"]);
   });
 
   it("keeps the keyboard hint outside both columns, at the very end", async () => {
