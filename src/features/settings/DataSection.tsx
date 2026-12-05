@@ -24,6 +24,7 @@ import { RELEASES_PAGE } from "@/lib/updaterRoute";
 import { EditorRow } from "./EditorRow";
 import { EgressRow } from "./EgressRow";
 import { KeepAwakeRow } from "./KeepAwakeRow";
+import { WeatherRow } from "./WeatherRow";
 import { useSaveSetting } from "./saveSetting";
 import { PrefsCard, PrefsRow, PrefsSeg, useReportFix } from "./prefsUi";
 
@@ -199,6 +200,7 @@ export function AppSection({ id, arrived }: { id: string; arrived?: number }) {
       <LanguageRow />
       <EditorRow />
       <KeepAwakeRow />
+      <WeatherRow />
       <UpdateRow />
       <EgressRow />
       <LogsRow />

@@ -299,6 +299,7 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
     oculpm_set_journal_verified_bulk: () => ({ updated: 0, skipped: [] }),
     journal_missing_signals: () => [],
     claims_unseen: () => [],
+    weather_now: () => null,
     oculpm_group_changes: (a) => groupChanges(journals, unrecorded, (a.paths as string[]) ?? []),
 
     // ---- Claude 연동

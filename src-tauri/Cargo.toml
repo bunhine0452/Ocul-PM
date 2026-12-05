@@ -74,6 +74,10 @@ libc = "0.2"
 tauri-plugin-window-state = "2"
 # Self-update (benchmarked from uvws): official updater + process(relaunch).
 tauri-plugin-updater = "2"
+# 바깥 날씨(설정에서 켠 사람만, `weather.rs`) — 업데이터가 이미 쓰는 reqwest · rustls(ring)를 같은 기능으로 직접 부른다.
+# 새 TLS 바탕 · 새 크레이트를 들이지 않는다(default-features 를 켜면 aws-lc-rs 가 따라온다).
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 tauri-plugin-process = "2"
 # 두 번째 인스턴스는 기존 창을 앞으로 (감사 라운드 2026-09-11 E4) — 같은
 # 번들이 두 번 뜨면 뒤에 뜬 쪽이 기동 때 앞의 것에게서 프로젝트 락을 전부

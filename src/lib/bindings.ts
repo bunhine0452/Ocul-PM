@@ -14,6 +14,17 @@ export const commands = {
 	settingsSet: (key: string, value: string) => typedError<null, string>(__TAURI_INVOKE("settings_set", { key, value })),
 	settingsGetAll: () => typedError<([string, string])[], string>(__TAURI_INVOKE("settings_get_all")),
 	settingsSetMany: (entries: ([string, string])[]) => typedError<null, string>(__TAURI_INVOKE("settings_set_many", { entries })),
+	/**  지금 날씨 — 꺼져 있거나 곳을 고르지 않았으면 네트워크를 만지지 않고 `None`. */
+	weatherNow: () => typedError<{
+	/**  설정에서 고른 곳의 이름 (서버에 보내지 않는다). */
+	place: string,
+	temperature_c: number | null,
+	/**  WMO 날씨 코드 (0 맑음 · 1~3 구름 · 45/48 안개 · 51~67 비 · 71~77 눈 · 80~82 소나기 · 95~ 뇌우). */
+	code: number,
+	is_day: boolean,
+	high_c: number | null,
+	low_c: number | null,
+} | null, string>(__TAURI_INVOKE("weather_now")),
 	appInfo: () => typedError<AppInfo, string>(__TAURI_INVOKE("app_info")),
 	selectProjectFolder: () => typedError<string | null, string>(__TAURI_INVOKE("select_project_folder")),
 	/**
@@ -2758,6 +2769,17 @@ export type WatcherSchedStats = {
 };
 
 export type WatcherStateView = "running" | "stopped" | "error";
+
+export type WeatherNow = {
+	/**  설정에서 고른 곳의 이름 (서버에 보내지 않는다). */
+	place: string,
+	temperature_c: number | null,
+	/**  WMO 날씨 코드 (0 맑음 · 1~3 구름 · 45/48 안개 · 51~67 비 · 71~77 눈 · 80~82 소나기 · 95~ 뇌우). */
+	code: number,
+	is_day: boolean,
+	high_c: number | null,
+	low_c: number | null,
+};
 
 export type WeekBucket = {
 	/**  "2026-W38" (월요일이 속한 ISO 주). */

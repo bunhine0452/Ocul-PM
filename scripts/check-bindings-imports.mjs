@@ -41,6 +41,8 @@ export const ALLOWLIST = new Set([
   "api/terminal.ts",
   // 같은 일을 worktree 여럿에서 (10-30, Orca 벤치마킹) — 레인 명령의 래퍼.
   "api/race.ts",
+  // 바깥 날씨(12-06) — 켠 사람에게만. 래퍼가 실패를 「없음」 으로 접는다.
+  "api/weather.ts",
   // 아직 옮기지 않은 직접 호출자 (2026-08-30 기준 87개 → 2026-10-01 52개). 새로
   // 늘리지 말 것 — 옮기면 여기서 빼고, 목록이 비면 이 주석도 지운다.
   "contexts/SettingsContext.tsx",

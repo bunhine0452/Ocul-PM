@@ -33,6 +33,7 @@ pub mod home;
 mod instance_lock;
 // 잠자기 막기 — 설정을 켜면 Claude 가 일하는 동안만 OS 단언을 잡는다 (love-round L6).
 mod keep_awake;
+mod weather;
 pub mod oculpm;
 // 신뢰할 수 없는 상대 경로의 관문 — 어휘 + 링크 (보안 피드백 2차).
 mod menu;
@@ -330,6 +331,7 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             settings_set,
             settings_get_all,
             settings_set_many,
+            crate::weather::weather_now,
             app_info,
             select_project_folder,
             set_project_color,

@@ -87,6 +87,9 @@
 /* 수는 누르면 화면을 옮기는 집계 — 앱의 글자 링크 한 벌에 잉크만 회색인 `.text-link.is-quiet`(screens-overflow.css)다.
    여기 따로 두던 「가리킬 때만 밑줄」 은 누르기 전에는 그냥 글자로 보였다(RC-21 검수). */
 .tdy-num-sep { color: var(--text-2); }
+/* 바깥 날씨 한 줄 (12-06) — 설정에서 켠 사람에게만. 수 줄 끝에 회색 글로 선다. */
+.tdy-weather { margin: 0 0 0 auto; font-size: var(--fs-3); color: var(--text-2); white-space: nowrap; }
+.tdy-weather b { font-weight: var(--fw-label); color: var(--text); }
 /* 「올리기 맡기기」 — 수 줄 밖의 보통 단추(터미널 아이콘, V-01). 수 뒤에 같은 글자로 붙어 한 문장처럼 읽혔다. */
 .tdy-handoff { flex: none; }
 
