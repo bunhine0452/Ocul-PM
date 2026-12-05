@@ -74,22 +74,22 @@ How to use a coding agent well is close to settled. [Anthropic's Claude Code gui
 
 What it doesn't give is written down too. Ambition itself is the human's job — Ocul doesn't write the done condition for you and doesn't decide pass or fail for you. It asks and points; it never blocks.
 
-## 🚀 v4.13 — Something developers and AI users can love
+## 🚀 v4.14 — Words checked against deeds, and a new Today
 
-A first-time developer is no longer stopped by a false "connected" or "nothing here", an agent no longer edits plan files by hand, and the five screens show the exceptions first. Fourteen lanes across a dev team and a design team fixed the 121 findings seven scouts turned up, each lane checked by an independent review.
+The commands an agent writes in a journal are compared with what the conversation actually ran, a receipt shows up on the pull request without the app, and Today now opens with one number: how many things need your eyes.
 
-- **An honest first ten minutes** — the plugin reads "connected" only when this project has it switched on; otherwise it says what is missing and puts the one command to copy right there. A folder that isn't a git repo, a missing claude, live updates that stopped — each is said plainly, and Settings has a "Journal entries not arriving" check.
-- **Agents keep the plan through tools** — `plan_update` adds items, locks decisions and records a check result on its own, and a wrong call hears every missing argument at once. Items owned by a person (`[user]`) are never suggested as "next", and a claude started in a subfolder still reaches the repo's records.
-- **Cursor · Gemini CLI get the recording tools** — registered into that project's `.cursor/mcp.json` · `.gemini/settings.json` only when you press the button in Settings. The Codex plugin gains next · inception · redteam.
-- **"Since I looked" · receipts everywhere** — viewed files fold into "Viewed N" and only those changed afterwards open again. ⇧⌘C copies a receipt from Today, Journal or Changes, and it saves as a single HTML page too.
-- **Keep awake · terminal** — the machine stays awake only while Claude works (Settings, off by default). ⌘V of files copied in Finder pastes their paths, copies from tmux · ssh (OSC 52) reach the clipboard, right ⌥ types @ · €, and `.worktreeinclude` brings `.env` into a race lane.
-- **Five screens, exceptions first** — failing plans at the top of the list, no warning colour on chores, a narrower list and wider diff in small windows, `?` for "Keys for this screen", a "This screen" group in ⌘K, and "What goes out of this device" in Settings.
-- **4.13.1 — quitting with ⌘Q cleans up** — on macOS, ⌘Q and the Dock's Quit skipped closing sessions and cleaning up the terminal; that is fixed, and the app asks before quitting while something runs in the terminal. Closing the last window and reopening from the Dock no longer leaves a screen that stopped updating. 4.13.2 stops the terminal's image preview from stuttering.
+- **Written commands vs. commands that ran** — if a journal's verification section names a command the conversation never ran, the agent is told once per conversation, and a journal it let through unfolds in Today as "a written command is not in the run log".
+- **PR receipt Action** — one comment per pull request: changes no journal mentions, journals without command evidence, the last check result. Each push updates that one comment. See [`action/README.md`](action/README.md).
+- **A heads-up when a sibling conversation touched the file** — with several Claude conversations in one project, editing a file another conversation changed in the last two hours gets one note before the edit.
+- **A new Today** — the count of things to check up top, the last 7 days beside it (confirmed journals / journals that need confirming), and plans as lines with stops in the side column. The small sky in the top-right corner is the project's state: rain when something failed, clouds when something waits, clear when nothing does.
+- **Outside weather (off by default)** — one line of current weather, only if you turn it on in settings. It is the app's second self-initiated network reach, so only the latitude and longitude of the place you pick go to a weather server.
+- **A cooler ground, rows instead of boxes** — the light theme moves from warm ivory to a cool green-tinted ground. Today is ruled rows with a total line, Plan is a single-column outline with a per-phase line, Diff uses a faint line tint. Key hints look like keys, and small controls have a 24px hit area.
 
 ## Earlier releases at a glance
 
 The per-release narrative is in the [web changelog](https://oculpm.com/changelog) and [CHANGELOG](CHANGELOG.md). Below, one line per theme — many of these screens were removed on 2026-10-28 and in 4.0; the reasons are in [PROMISE.md](docs/PROMISE.md).
 
+- **Something developers and AI users can love** (4.13) — "connected" only when this project has an enabled install, `plan_update` for items · decisions · check results, MCP registration for Cursor · Gemini CLI, "since I last looked", keep-awake, five screens that show exceptions first. 4.13.1 cleans up on ⌘Q; 4.13.2 stops the terminal image preview from stuttering.
 - **Keeping up when agents run ahead** (4.12) — the plugin's MCP tools on Windows too, one nudge when an item closes without running the check, actions auto mode denied · new kinds of waiting, files you only pulled are not "changed since the pass", screens that stay quiet at volume. 4.12.1 keeps Windows updates from stopping at "couldn't close Ocul-PM".
 - **More exact, quieter, faster** (4.11) — a terminal built for Claude Code (Shift+Enter newline · sessions named after their conversation · no freeze on big output · cleaned pastes), ⌘J to the waiting session, Today in one column, an exact diff with "viewed", "Run in shell" for the check command, a Claude Code theme file
 - **A smoother Windows install and update** (4.11.2) — a % bar while downloading and "Updating Ocul" while it swaps, waiting for a running claude in the terminal before swapping, updates no longer logging sessions as crashes, and an installer that looks like Ocul (art · welcome text · "Open Ocul now").
