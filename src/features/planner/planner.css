@@ -114,37 +114,30 @@
 /* 제목은 줄을 바꿔 끝까지 보인다 — 잘린 제목으로는 무엇을 실행하는지 모른다 (#plan-head). */
 .plv-next-title { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 
-.plv-phases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-8); }
-@container plan (max-width: 640px) {
-  .plv-phases { grid-template-columns: minmax(0, 1fr); }
-}
-/* 단계 = 테두리 상자 한 장(10-30) — 머리 띠 · 항목 사이 줄. 그림자는 걷었다(문서 안 상자는 테두리만).
-   머리 띠는 바탕과 한 단 갈린 --bg-inset — 밝은 테마에서 --bg-window 는 바탕과 1.02:1 이었다. */
-/* `overflow: hidden` 을 두지 않는다 — 상태 메뉴(절대 위치)가 상자 끝에서 잘려 여섯 중 넷만 보였다. 모서리는
-   머리 띠와 끝 줄이 안쪽 곡률(동심원)로 직접 둥근다. */
-.plv-phase {
-  min-width: 0; align-self: start;
-  border: 1px solid var(--border-card); border-radius: var(--radius-m); background: var(--bg-card);
-}
+/* 단계 = 개요 한 칸 (12-05) — 이름과 n/n 한 줄, 그 아래 굵은 선, 항목은 머리카락 선으로만 갈린다. 두 칸 상자
+   격자이던 때는 읽는 순서가 왼쪽 · 오른쪽 · 왼쪽으로 꺾였고, 머리 띠 · 테두리 · 상자가 겹쳐 계획이 판처럼 보였다.
+   계획은 위에서 아래로 읽는 문서다. 글과 선은 문서 제목 · 판정 상자와 같은 세로선에 서고, 가리킨 줄의 면만 양옆으로
+   한 단 넓다(그림자로 넓힌다 — 줄 자체를 넓히면 선이 상자 밖으로 삐져나온다). */
+.plv-phases { display: flex; flex-direction: column; gap: var(--space-7); }
+.plv-phase { min-width: 0; }
 .plv-phase > .plv-sec-h {
-  display: flex; align-items: center; gap: var(--space-3); margin: 0;
-  padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border-card);
-  border-radius: calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0 0;
-  background: var(--bg-inset); color: var(--text);
+  display: flex; align-items: baseline; gap: var(--space-3); margin: 0;
+  padding: 0 0 var(--space-2); border-bottom: 1px solid var(--sep-strong);
+  font-size: var(--fs-4); color: var(--text);
 }
-.plv-phase > .plv-item:last-child, .plv-done-items > .plv-item:last-child { border-radius: 0 0 calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px); }
 .plv-sec-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plv-phase > .plv-item, .plv-done-items > .plv-item {
-  padding: var(--space-3) var(--space-5) var(--space-3) calc(var(--space-5) + var(--plv-depth, 0) * 20px);
+  padding: var(--space-3) 0 var(--space-3) calc(var(--plv-depth, 0) * 20px);
   border-top: 1px solid var(--sep);
 }
 .plv-phase > .plv-sec-h + .plv-item { border-top: 0; }
-.plv-phase > .plv-item:hover, .plv-done-items > .plv-item:hover { background: var(--bg-hover); }
-/* 남은 단계가 하나면 반쪽에 서지 않는다 — 옆 칸이 비는데 글만 좁게 꺾였다. */
-.plv-phase:only-of-type { grid-column: 1 / -1; }
+.plv-phase > .plv-item:hover, .plv-done-items > .plv-item:hover {
+  background: var(--bg-hover);
+  box-shadow: calc(-1 * var(--space-3)) 0 0 var(--bg-hover), var(--space-3) 0 0 var(--bg-hover);
+}
 /* 끝난 단계 — 남은 단계 아래 세로로 한 줄씩(이름 · n/n). 펼치면 그 자리에서 항목이 선다(`Disclosure`). */
-.plv-done-row { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--space-1); margin-left: calc(-1 * var(--space-3)); }
-.plv-done-items { margin-left: var(--space-3); border: 1px solid var(--border-card); border-radius: var(--radius-m); }
+.plv-done-row { display: flex; flex-direction: column; gap: var(--space-1); }
+.plv-done-items { border-top: 1px solid var(--sep); }
 .plv-done-items > .plv-item:first-child { border-top: 0; }
 .plv-item { display: flex; align-items: baseline; gap: var(--space-4); padding: var(--space-1) 0; font-size: var(--fs-4); }
 .plv-item.is-parent .plv-item-t { font-weight: var(--fw-strong); }
@@ -165,8 +158,9 @@
 /* 상자는 첫 글줄 한가운데 — 글줄 높이(1lh) 칸 안에서 가운데. baseline 정렬이던 때는 글자 없는 상자의
    바닥이 기준선에 앉아 상자가 글보다 4px 위에 떴다(11-04). */
 .plv-anchor { position: relative; flex: none; display: inline-flex; align-self: flex-start; align-items: center; height: 1lh; }
+/* 눌리는 자리는 24px(12-05) — 상자(15px)는 그대로 두고 둘레만 넓힌 뒤 같은 만큼 당겨 줄 간격을 지킨다. */
 .plv-box-btn {
-  display: inline-grid; place-items: center; padding: 2px;
+  display: inline-grid; place-items: center; padding: 4.5px; margin: -2.5px;
   border: 0; border-radius: var(--radius-xs); background: transparent; cursor: pointer;
 }
 .plv-box-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--bg-hover); }

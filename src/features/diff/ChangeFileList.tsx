@@ -1,4 +1,5 @@
 import { memo, useMemo, type Ref } from "react";
+import { KeyHints } from "@/components/KeyHints";
 import { CheckMark, ChevronDown, ChevronRight } from "@/components/Icons";
 import { evidenceStateOf } from "@/features/oculpm/evidenceState";
 import { timeLabel } from "@/features/oculpm/JournalRow";
@@ -305,25 +306,8 @@ export function ChangeFileList({
           {generatedOpen ? genList.map((p) => fileRow(p, true)) : null}
         </div>
       ) : null}
-      <KeysHint text={t("diff.keysHint")} />
+      <KeyHints className="chg-keys" text={t("diff.keysHint")} />
     </div>
   );
 }
 
-/**
- * 키 안내 — 항목(「j k 파일」)은 줄에서 쪼개지 않고, 가운뎃점은 앞 항목에 붙인다: 꺾이는 자리는 「·」 뒤뿐이라
- * 둘째 줄이 「·」 로 시작하지 않는다.
- */
-function KeysHint({ text }: { text: string }) {
-  const items = text.split(" · ");
-  return (
-    <p className="chg-keys">
-      {items.map((item, i) => (
-        <span key={item}>
-          <span className="chg-key">{i < items.length - 1 ? `${item} ·` : item}</span>
-          {i < items.length - 1 ? " " : null}
-        </span>
-      ))}
-    </p>
-  );
-}

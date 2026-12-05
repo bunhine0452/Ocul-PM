@@ -5,7 +5,7 @@
    오른쪽이 비어도 칸은 서 있어 값이 도착하며 화면이 옆으로 옮기지 않는다. 자리가 모자라면 flex-wrap 이
    한 칸으로 접는다(접힘 선 숫자를 새로 고르지 않는다). 단축키 한 줄은 두 칸 밖 맨 끝.
    값은 전부 토큰이다. 색은 예외에만(영수증 규칙 1) — 도는 세션 · 링크 · 빈 상태 체크는 회색이나 본문 잉크.
-   글자 굵기는 세 단: 카드 머리 600 · 행 제목 550 · 메타 400. 기계 글씨(시각 · 명령 · 경로)만 고정폭.
+   글자 굵기는 세 단: 묶음 이름 600 · 행 제목 550 · 메타 400. 기계 글씨(시각 · 명령 · 경로)만 고정폭.
    강조는 면(배경)으로만 — 왼쪽 세로줄은 쓰지 않는다.
    ============================================================ */
 
@@ -15,14 +15,20 @@
    세로선에서 시작한다(어제 시각처럼 더 넓은 것이 오면 그 목록만 넓어진다). 칩 폭은 언어마다 달라 바닥도 둘이다 —
    한국어는 「일지 없음」 · 「다른 기기」(53px), 영어는 가장 넓은 칩(「Question」 · 「Other OS」 · 「No entry」)이 들어가는 폭(예전엔 「Elsewhere」 65px 이 기준이었고 바닥은 그대로 둔다). 하나로 두면 영어에서 「Question」 칩이
    첫 목록만 넓혀 제목 시작선이 다시 둘이 됐다. */
-.page.tdy { --card-pad-x: 14px; --tdy-lead: 72px; padding: var(--space-7) var(--space-8) 60px; }
+/* 12-05 원장: 줄은 면 가장자리에서 8px 안쪽 한 세로선에 선다(날짜 · 묶음 이름 · 줄 · 키 안내). 화면은 창 높이를
+   다 쓴다 — 키 안내가 내용 길이를 따라 떠다니지 않고 늘 창 아래에 선다. */
+.page.tdy {
+  --card-pad-x: var(--space-4); --tdy-lead: 72px;
+  display: flex; flex-direction: column; min-height: 100%;
+  padding: var(--space-7) var(--space-8) 0;
+}
 .page.tdy:lang(en) { --tdy-lead: 84px; }
 .page.tdy:focus,
 .page.tdy:focus-visible { outline: none; }
 
-.tdy-body { max-width: 1180px; margin: 0 auto; }
-.tdy-col { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
-.tdy-cols { container: tdy-cols / inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5) var(--space-6); }
+.tdy-body { flex: 1; display: flex; width: 100%; max-width: 1180px; margin: 0 auto; }
+.tdy-col { flex: 1; display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.tdy-cols { container: tdy-cols / inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-6) var(--space-8); }
 .tdy-main { flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-5); }
 .tdy-side { flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-5); }
 /* 비어 있는 오른쪽 칸 — 넓을 때는 자리를 지키고(값이 오며 화면이 옆으로 옮기지 않게), 접혀 한 칸이 되면 뺀다.
@@ -36,10 +42,11 @@
 .tdy-day {
   display: flex; flex-wrap: wrap; align-items: baseline;
   gap: var(--space-2) var(--space-6);
-  padding: 0 2px;
+  padding: 0 var(--card-pad-x);
   font-size: var(--fs-4); color: var(--text-2);
 }
-.tdy-date { color: var(--text); font-weight: var(--fw-strong); }
+/* 이 화면에서 눈이 처음 앉는 자리 하나 — 크롬(윗줄 · 단추)은 그대로 두고 내용의 첫 줄만 한 단 크다(12-05). */
+.tdy-date { color: var(--text); font-size: var(--fs-6); font-weight: var(--fw-bold); letter-spacing: var(--track-tight); }
 .tdy-day b { color: var(--text); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
 .tdy-nums { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-left: auto; }
 /* 수는 누르면 화면을 옮기는 집계 — 앱의 글자 링크 한 벌에 잉크만 회색인 `.text-link.is-quiet`(screens-overflow.css)다.
@@ -48,12 +55,28 @@
 /* 「올리기 맡기기」 — 수 줄 밖의 보통 단추(터미널 아이콘, V-01). 수 뒤에 같은 글자로 붙어 한 문장처럼 읽혔다. */
 .tdy-handoff { flex: none; }
 
-/* ── 카드 공통 ─────────────────────────────────────────────── */
-.tdy-card { overflow: hidden; }
+/* ── 묶음 공통 — 원장 (12-05) ────────────────────────────────
+   상자(바탕 · 테두리 · 둥근 모서리 · 그림자)를 걷었다. 묶음은 이름 한 줄과 그 아래 굵은 선으로 열리고, 줄은
+   머리카락 선으로만 갈린다 — 영수증의 칸이다. **면은 예외에만 선다**(영수증 규칙 1 을 색에서 면으로 넓힌 것):
+   사람이 볼 줄이 든 묶음 · 첫 기록 전의 걸음만 종이 한 장 위로 올라온다. 볼 것이 없는 날은 화면에 상자가 없다. */
+.tdy .tdy-card { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .tdy-ch {
-  display: flex; align-items: center; gap: var(--space-3);
-  min-height: 40px; padding: 0 var(--card-pad-x);
-  border-bottom: 1px solid var(--border-card);
+  display: flex; align-items: flex-end; gap: var(--space-3);
+  min-height: 28px; padding: 0 var(--card-pad-x) var(--space-3);
+  border-bottom: 1px solid var(--sep-strong);
+}
+.tdy .tdy-card:is(.tdy-first, .tdy-notice, :has(.tdy-row[data-kind]:not([data-kind="next"]))) {
+  /* 종이는 바깥으로 넓어진다 — 안의 글은 다른 묶음과 같은 세로선에 그대로 선다. */
+  --card-pad-x: calc(var(--space-4) * 2);
+  margin-inline: calc(-1 * var(--space-4));
+  overflow: hidden;
+  background: var(--bg-card);
+  border-radius: var(--radius-l);
+  box-shadow: 0 0 0 1px var(--border-card), var(--shadow-card);
+}
+.tdy .tdy-card:is(.tdy-first, :has(.tdy-row[data-kind]:not([data-kind="next"]))) > .tdy-ch {
+  align-items: center; min-height: 38px; padding-bottom: 0;
+  border-bottom-color: var(--border-card);
 }
 /* 카드 머리는 이름표다 — 예외 행보다 먼저 읽히지 않게 작고 회색(굵기 600 은 이름표의 단). */
 .tdy-ch h2 { margin: 0; font-size: var(--fs-3); font-weight: var(--fw-strong); color: var(--text-2); }
@@ -69,7 +92,12 @@
 .tdy-grow { flex: 1; min-width: 0; }
 .tdy-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; }
 .tdy-rows, .tdy-ents, .tdy-list, .tdy-steps { margin: 0; padding: 0; list-style: none; }
-.tdy-keys { margin: 0; padding: 0 2px; font-size: var(--fs-3); color: var(--text-2); }
+/* 키 안내 — 창 아래에 붙어 선다(내용이 길면 그 위로 흐른다). 바탕은 화면 그대로라 줄이 비치지 않는다. */
+.tdy-keys {
+  position: sticky; bottom: 0; margin-top: auto;
+  padding: var(--space-4) var(--card-pad-x) var(--space-5);
+  background: var(--bg-content);
+}
 .tdy-notice { display: flex; align-items: center; gap: var(--space-5); }
 .tdy-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* 글자 링크(「다시 시도」 · 「터미널에서 보기」)는 앱의 한 벌 `.text-link`, 다시 읽다 실패한 한 줄은 `.stale-note` 다
@@ -164,10 +192,21 @@
 .tdy-ent-ln { text-align: right; white-space: nowrap; }
 .tdy-ent-ti { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdy-ent-ev { display: inline-flex; align-items: center; justify-content: flex-end; }
+/* 합계 — 원장의 끝 줄. 줄과 같은 칸, 위에 굵은 선 하나. */
+.tdy-total {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto minmax(3ch, auto);
+  align-items: baseline; gap: var(--space-3);
+  margin: 0; padding: var(--space-3) var(--card-pad-x);
+  border-top: 1px solid var(--sep-strong);
+  font-size: var(--fs-3); color: var(--text-2); font-variant-numeric: tabular-nums;
+}
+.tdy-total > :nth-child(3) { text-align: right; }
 @container screen (max-width: 460px) {
-  .tdy-ent { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .tdy-ent, .tdy-total { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .tdy-ent-ln { display: none; }
 }
+
 
 .tdy-grp-wrap + .tdy-grp-wrap { border-top: 1px solid var(--border-card); }
 /* 묶음 머리 — 바탕은 카드 그대로(다크에서 카드보다 어두운 띠가 섰다), 가리킬 때만 면. */

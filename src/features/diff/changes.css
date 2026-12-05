@@ -91,9 +91,8 @@
 /* 이름은 줄지 않고(폴더가 0 까지 먼저 준다), 이름만으로 칸을 넘을 때만 말줄임. 줄어드는 비율(100:1)로
    두던 때는 폴더와 이름이 같이 잘려 「src/features/she… ProjectSwitcher.t…」 처럼 두 번 끊겼다(11-04). */
 /* 키 안내 — 목록 끝. 284px 칸에서 둘째 줄로 꺾이면 마지막 한 항목만 홀로 내려가지 않게 고르게 나눈다. */
-.chg-keys { margin: auto 0 0; padding: var(--space-5) var(--space-6); font-size: var(--fs-3); color: var(--text-2); text-wrap: balance; }
+.chg-keys { margin: auto 0 0; padding: var(--space-5) var(--space-6); }
 /* 항목은 쪼개지 않는다 — 「·」 는 앞 항목에 붙어 있어 꺾이는 자리는 「·」 뒤뿐이다. */
-.chg-key { white-space: nowrap; }
 
 /* ── 오른쪽 ───────────────────────────────────────────────────────────────── */
 .chg-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-card); outline: none; }

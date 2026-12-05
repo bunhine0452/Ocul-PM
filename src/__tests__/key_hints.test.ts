@@ -1,0 +1,28 @@
+/**
+ * 키 안내 한 줄(`components/KeyHints`)은 사전의 글을 그대로 받아 키와 뜻을 가른다 (12-05).
+ * 두 글자 낱말을 키로 세면 오늘 화면의 마지막 묶음이 키 둘로 섰다 — 키는 ASCII 한두 글자이거나 조합 기호로 시작한다.
+ */
+import { describe, expect, it } from "vitest";
+
+import { parseKeyHints } from "@/components/KeyHints";
+import { en } from "@/i18n/en";
+import { ko } from "@/i18n/ko";
+
+const TODAY = [["j", "k"], ["v"], ["r"]];
+const DIFF = [["j", "k"], ["[", "]"], ["n", "p"], ["⌥n"], ["v"], ["e"]];
+
+describe.each([
+  ["ko", ko],
+  ["en", en],
+] as const)("key hints (%s)", (_name, dict) => {
+  it("finds the same keys in both languages", () => {
+    expect(parseKeyHints(dict["today.kbd.hint"]).map((g) => g.keys)).toEqual(TODAY);
+    expect(parseKeyHints(dict["diff.keysHint"]).map((g) => g.keys)).toEqual(DIFF);
+  });
+
+  it("never leaves a group without a meaning", () => {
+    for (const key of ["today.kbd.hint", "diff.keysHint"] as const) {
+      for (const g of parseKeyHints(dict[key])) expect(g.label, `${key}: ${g.keys.join(" ")}`).not.toBe("");
+    }
+  });
+});

@@ -51,8 +51,8 @@ describe("machine text is mono", () => {
   });
 
   it("the card's horizontal padding is one local variable", () => {
-    expect(rules).toContain("--card-pad-x: 14px;");
-    expect(rules.match(/\b14px\b/g)).toHaveLength(1);
+    expect(rules).toContain("--card-pad-x: var(--space-4);");
+    expect(rules.match(/\b14px\b/g)).toBeNull();
   });
 });
 

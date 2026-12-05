@@ -35,6 +35,7 @@ import { hooksApi } from "@/api/claudeSurface";
 import { toAppError } from "@/api/invoke";
 import { oculpmApi } from "@/api/oculpm";
 import { planApi } from "@/api/plan";
+import { KeyHints } from "@/components/KeyHints";
 import { ErrorCard } from "@/components/ErrorCard";
 import { Toolbar } from "@/components/Toolbar";
 import { type UiV2View, useOptionalWorkspace } from "@/contexts/WorkspaceContext";
@@ -652,7 +653,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
                 </div>
                 {/* 단축키는 늘 떠 있는 크롬이 아니라 두 칸 밖 맨 끝의 한 줄이다 — 한 칸에 두면 다른 칸 길이만큼
                     떨어져 홀로 떠 있거나, 접힌 창에서 예외 카드보다 먼저 섰다. */}
-                {navRows.length > 0 ? <p className="tdy-keys">{t("today.kbd.hint")}</p> : null}
+                {navRows.length > 0 ? <KeyHints className="tdy-keys" text={t("today.kbd.hint")} /> : null}
               </div>
             </div>
           )}

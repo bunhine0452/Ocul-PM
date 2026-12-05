@@ -14,7 +14,8 @@
 /* 글자 링크 (RC-21) — 본문 잉크에 늘 옅은 밑줄, 가리키면 밑줄이 글자색이 된다. 오늘의 링크만 가리킬 때만 밑줄이라
    그냥 글자로 보였다(일지 · 설정은 늘 옅은 밑줄). 누를 수 있는 글자는 누르기 전에 알아본다. */
 .text-link {
-  padding: 0; border: 0; background: none;
+  /* 글줄은 그대로 두고 눌리는 자리만 위아래로 2px 넓힌다(12-05) — 글자 높이(19~20px) 그대로는 24px 에 못 미쳤다. */
+  padding: 2px 0; margin: -2px 0; border: 0; background: none;
   font: inherit; color: var(--text); text-align: left; cursor: pointer;
   text-decoration: underline; text-decoration-color: var(--sep-strong); text-underline-offset: 2px;
 }

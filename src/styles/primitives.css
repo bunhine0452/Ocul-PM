@@ -156,6 +156,12 @@
   border-radius: var(--radius-xs); padding: 1px var(--space-2); color: var(--text-2);
   box-shadow: 0 1px 0 var(--sep);
 }
+/* 키 안내 한 줄 (`components/KeyHints`, 12-05) — 키는 키 모양, 뜻은 회색 글. 묶음은 줄에서 쪼개지지 않는다. */
+.key-hints {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5);
+  margin: 0; font-size: var(--fs-3); color: var(--text-2);
+}
+.key-hint { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .mono { font-family: var(--mono); }
 /* 고르기 칸 (11-04) — 브라우저 기본 화살표(굵은 검정) 대신 앱의 다른 꺾쇠처럼 가는 선 두 개.
    `<span class="select-wrap"><select>…</select></span>` 로 감싼다 — select 는 ::after 를 갖지 못한다. */
@@ -301,7 +307,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
   /* 칸 하나는 꺾이지도 줄지도 않는다 — 모자라면 .seg 가 줄을 바꾼다. */
   flex: none;
   white-space: nowrap;
-  height: var(--ctl-2);
+  /* 눌리는 자리는 24px 이상 (12-05) — 22px 이던 때 하네스가 화면마다 걸러 보기 칸을 작은 표적으로 셌다. */
+  height: max(var(--ctl-2), 24px);
   padding: 0 var(--space-4);
   border: none;
   border-radius: var(--radius-s);
