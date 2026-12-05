@@ -33,8 +33,8 @@ pub mod home;
 mod instance_lock;
 // 잠자기 막기 — 설정을 켜면 Claude 가 일하는 동안만 OS 단언을 잡는다 (love-round L6).
 mod keep_awake;
-mod weather;
 pub mod oculpm;
+mod weather;
 // 신뢰할 수 없는 상대 경로의 관문 — 어휘 + 링크 (보안 피드백 2차).
 mod menu;
 mod path_guard;
