@@ -232,6 +232,11 @@ pub fn run(args: &[String]) -> i32 {
 /// 판단 한 자리 — `refix` 서브커맨드와 PreToolUse 훅(`oculpm-mcp hook pre-tool-use`,
 /// `mcp::hook`)이 같이 부른다. 경고할 것이 있으면 훅 JSON, 없으면 `None`.
 pub fn warning(root: &Path, file: &str, conversation: &str, days: i64) -> Option<String> {
+    warning_text(root, file, conversation, days).map(|msg| hook_json(&msg))
+}
+
+/// 같은 판단의 전문만 — 훅이 겹침 경고(`overlap`)와 한 JSON 으로 묶어 낸다.
+pub fn warning_text(root: &Path, file: &str, conversation: &str, days: i64) -> Option<String> {
     if !root.join(".oculpm").is_dir() {
         return None;
     }
@@ -240,7 +245,7 @@ pub fn warning(root: &Path, file: &str, conversation: &str, days: i64) -> Option
     if hits.is_empty() || !first_time(root, conversation.trim(), &rel) {
         return None;
     }
-    Some(hook_json(&message(&rel, &hits)))
+    Some(message(&rel, &hits))
 }
 
 #[cfg(test)]

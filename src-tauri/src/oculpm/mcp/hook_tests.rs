@@ -120,3 +120,37 @@ fn a_planted_link_silences_the_hook() {
     let p = payload(r, serde_json::json!({ "file_path": "src/a.ts" }), "s-4");
     assert_eq!(pre_tool_use(&p, ""), None);
 }
+
+/// 옆 대화가 잡은 파일이면 겹침 경고가, 최근 버그를 고친 파일이기도 하면 두 경고가 한 JSON 으로 나온다.
+#[test]
+fn a_file_another_live_conversation_edited_is_flagged_with_the_refix_note() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    std::fs::create_dir_all(r.join(".oculpm/journal")).unwrap();
+    let edit = |file: &str, sid: &str| {
+        pre_tool_use(
+            &payload(r, serde_json::json!({ "file_path": file }), sid),
+            "",
+        )
+    };
+    // 버그 일지가 없는 파일 — 겹침만.
+    assert_eq!(edit("src/b.ts", "one"), None);
+    let out = edit("src/b.ts", "two").expect("겹침");
+    let v: Value = serde_json::from_str(&out).unwrap();
+    let ctx = v["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(
+        ctx.contains("겹침 경고") && !ctx.contains("재수정 경고"),
+        "{ctx}"
+    );
+    assert!(v["hookSpecificOutput"].get("permissionDecision").is_none());
+    // 버그 일지가 있는 파일 — 둘 다.
+    tracked_with_bug(r);
+    assert!(edit("src/a.ts", "one").is_some_and(|o| !o.contains("겹침 경고")));
+    let both = edit("src/a.ts", "two").expect("둘 다");
+    assert!(
+        both.contains("겹침 경고") && both.contains("재수정 경고"),
+        "{both}"
+    );
+}
