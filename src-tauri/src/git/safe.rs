@@ -194,8 +194,16 @@ pub(crate) fn spawn_count() -> usize {
 /// 2026-11-11). 폴더로 열쇠를 잡던 동안 `repo_root_for` 가 하위 폴더마다 `-C <그 폴더>`
 /// 로 git 을 부를 때마다 같은 저장소의 설정을 처음부터 다시 물었다. 같은 `.git` 을
 /// 만나는 두 폴더는 git 에게도 같은 저장소라 저장소 범위 설정도 같다.
+///
+/// 열쇠는 그 `.git` 의 **정본 경로**다 (2026-12-06). 같은 저장소를 두 가지 철자로 부르면 — macOS 의 `/var` 와
+/// `/private/var`, Windows 의 짧은 이름(`RUNNER~1`)과 긴 이름, 심볼릭 링크를 지난 경로와 `git rev-parse
+/// --show-toplevel` 이 돌려준 경로 — 철자마다 열쇠가 달라 설정을 한 번씩 더 물었다. 「유닉스에서만 git 이 하나 더
+/// 뜬다」 로 적혀 있던 것(tech-backlog `#spawn-count-unix`)의 원인이 이것이고, Windows CI 에서도 같았다.
 fn neutralizers(dir: &Path) -> Vec<String> {
-    let found = super::head::dot_git_for(dir).and_then(|g| config_stamp(&g).map(|s| (g, s)));
+    let found = super::head::dot_git_for(dir).and_then(|g| {
+        let stamp = config_stamp(&g)?;
+        Some((std::fs::canonicalize(&g).unwrap_or(g), stamp))
+    });
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Some((key, stamp)) = &found {
         if let Some((seen, args)) = cache.lock().ok().and_then(|c| c.get(key).cloned()) {
