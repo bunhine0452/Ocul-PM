@@ -16,22 +16,23 @@
    ============================================================ */
 
 :root {
-  /* surfaces (light) — "Atelier Ivory" (전면 리스킨 2026-07-16): 차가운 회색 대신
-     웜 아이보리 캔버스(--bg-sidebar) 위에 콘텐츠 시트(--bg-content)가 떠 있는 구성. */
-  --bg-window: #fdfcf9;
-  --bg-sidebar: #f1eee6;
-  --bg-content: #faf9f5;
+  /* surfaces (light) — 「숲 안개」 (2026-12-06 사용자가 고른 시안): 따뜻한 미색(2026-07-16 "Atelier Ivory")을
+     초록 기운이 도는 서늘한 바탕으로 바꿨다. 미색 바탕 + 초록은 요즘 흔한 모습이라 「낡아 보인다」 는 말을 들었다.
+     바탕 · 선 · 글자가 모두 숲색(#0f5b43)과 같은 쪽으로 기운다. 어두운 테마는 처음부터 이 기운이라 그대로다. */
+  --bg-window: #fbfcfb;
+  --bg-sidebar: #e9efec;
+  --bg-content: #f4f7f5;
   --bg-card: #ffffff;
-  --bg-inset: #f0ede4;
-  --bg-hover: rgba(56,48,36,0.05);
-  --bg-active: rgba(56,48,36,0.085);
+  --bg-inset: #eaf0ec;
+  --bg-hover: rgba(20,44,34,0.05);
+  --bg-active: rgba(20,44,34,0.085);
 
   /* text — 잉크 계열(순수 검정 대신 웜 잉크). 글자색은 **두 단**이다: 본문 --text, 보조 --text-2.
      예전엔 meta/placeholder 용 --text-3(#797369)이 따로 있었는데 --text-2 와 눈으로 거의 같으면서
      사이드바 · 안쪽 바탕 위에서 4.0:1 로 본문 기준(4.5)을 못 넘었다. 화면 검사(10-29 #grey-one)에서
      보조 회색을 --text-2 하나로 합쳤다 — 어느 바탕에서도 4.79:1 이상. */
-  --text: #211e18;
-  --text-2: #6d675c;
+  --text: #0f1f19;
+  --text-2: #53625b;
   --text-on-accent: #ffffff;
 
   /* 상태색 **배경 위에 얹는 글자** (2026-09-04 {#hardcoded-white}).
@@ -51,9 +52,9 @@
   --knob: #ffffff;
 
   /* lines */
-  --sep: rgba(60,52,38,0.10);
-  --sep-strong: rgba(60,52,38,0.17);
-  --border-card: rgba(60,52,38,0.085);
+  --sep: rgba(20,44,34,0.10);
+  --sep-strong: rgba(20,44,34,0.17);
+  --border-card: rgba(20,44,34,0.085);
   /* 세그먼트의 고른 칸 (11-15, primitives.css `.seg-item`) — 트랙(--bg-inset)보다 늘 밝아야 「골랐다」 로
      읽힌다. 라이트는 카드 흰색, 다크는 아래 블록에서 트랙에 글자색을 섞는다. */
   --seg-on: var(--bg-card);
@@ -385,7 +386,7 @@
   --term-chrome: var(--bg-sidebar);
   /* 라이트 가족 ANSI — 밝은 배경에서 대비가 서는 톤. bright-black(Claude Code 의 흐린 안내 글자)은
      바탕 위 4.5:1 — 예전 #7b8085 는 3.78:1 이었다(2026-11-15). */
-  --term-black: #2f3336;         --term-bright-black: #6f7378;
+  --term-black: #2f3336;         --term-bright-black: #6d7176;
   --term-red: #c5322b;           --term-bright-red: #e0524b;
   --term-green: #1a7f4b;         --term-bright-green: #22a163;
   --term-yellow: #a16207;        --term-bright-yellow: #c2820c;

@@ -17,7 +17,7 @@
   z-index: var(--z-command);
   display: grid;
   place-items: center;
-  background: var(--background, #f1eee6);
+  background: var(--background, #e9efec);
   pointer-events: none;
 }
 
@@ -53,11 +53,11 @@
 }
 .boot-a1 { stroke: color-mix(in srgb, var(--primary, #0e8a60) 42%, transparent); }
 .boot-a2 { stroke: var(--primary, #0e8a60); }
-.boot-a3 { stroke: var(--foreground, #211e18); }
+.boot-a3 { stroke: var(--foreground, #0f1f19); }
 
 /* 초점 — 마지막에 딱 맺힌다. */
 .boot-pupil {
-  fill: var(--foreground, #211e18);
+  fill: var(--foreground, #0f1f19);
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
@@ -81,7 +81,7 @@
   text-transform: var(--caps-transform);
   /* 자간의 마지막 한 칸이 오른쪽에 남아 가운데 정렬이 틀어지는 걸 보정. */
   text-indent: 0.3em;
-  color: var(--muted-foreground, #6d675c);
+  color: var(--muted-foreground, #53625b);
   opacity: 0;
   animation: bootNameIn 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) 0.4s forwards;
 }
