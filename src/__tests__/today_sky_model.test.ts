@@ -38,3 +38,33 @@ describe("today sky", () => {
     expect(mixScene(a, b, 0)).toEqual(a);
   });
 });
+
+import { weekDays } from "@/features/today/sky/weekModel";
+
+const entry = (type: "feature" | "bug" | "chore" | "refactor", evidence: number, read = false) => ({ type, evidence, verified_by_user: read, verified_stale: false });
+
+describe("today week strip", () => {
+  const days = ["20261204", "20261205", "20261206"];
+  const week = weekDays(
+    days,
+    [
+      { workday: "20261204", entries: [entry("feature", 2), entry("bug", 0), entry("chore", 0)] },
+      { workday: "20261205", entries: [entry("feature", 2), entry("refactor", 0, true)] },
+    ],
+    "20261206",
+    "rain",
+  );
+
+  it("counts only entries that need evidence, and clouds a day with one missing", () => {
+    expect(week[0]).toMatchObject({ entries: 3, judged: 2, confirmed: 1, weather: "cloud", today: false });
+  });
+
+  it("treats a human-read entry as confirmed", () => {
+    expect(week[1]).toMatchObject({ judged: 2, confirmed: 2, weather: "clear" });
+  });
+
+  it("gives today the sky's weather even with no entries, and other empty days none", () => {
+    expect(week[2]).toMatchObject({ entries: 0, weather: "rain", today: true });
+    expect(weekDays(["20261203"], [], "20261206", "clear")[0].weather).toBeNull();
+  });
+});

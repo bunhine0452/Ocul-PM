@@ -298,3 +298,19 @@ export {
 } from "lucide-react";
 
 /** 모두 접기 — 위아래 꺾쇠가 안으로 모인다 (lucide `chevrons-down-up`). */
+
+// 오늘 화면의 지난 7일 칸 (12-06) — lucide `cloud` · `cloud-rain`. 해는 위의 `Sun`.
+export const Cloud = (props: IconProps) => (
+  <IconWrapper {...props}>
+    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+  </IconWrapper>
+);
+
+export const CloudRain = (props: IconProps) => (
+  <IconWrapper {...props}>
+    <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+    <path d="M16 14v6" />
+    <path d="M8 14v6" />
+    <path d="M12 16v6" />
+  </IconWrapper>
+);

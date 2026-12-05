@@ -16,7 +16,7 @@ owner: claude-code
 ## 오늘 화면 {#today}
 - [x] 오른쪽 구석 하늘과 볼 것 수 머리 {#sky-hero}
 - [ ] 볼 것 하나를 근거와 함께 크게 편다 {#focus-one}
-- [ ] 지난 7일을 날짜 칸으로 세운다 {#week-strip}
+- [x] 지난 7일을 날짜 칸으로 세운다 {#week-strip}
 - [ ] 오늘 화면에 계획을 역이 있는 선으로 {#plan-lines}
 
 ## 글자 · 색 · 간격 {#system}
@@ -31,6 +31,8 @@ owner: claude-code
 ## 사람 몫 {#human}
 - [ ] 설치본에서 하늘과 머리 눈 확인 {#eyes-sky}
 - [ ] 실제 날씨를 넣을지 결정 (첫 인터넷 예외) {#decide-weather}
+- [ ] 오늘에 계획 선을 둘지 결정 (11-15 「계획 카드 없음」 뒤집기) {#decide-plan-lines-on-today}
+- [ ] 채운 단추를 편 볼 것으로 옮길지 결정 {#decide-filled-button}
 
 ## 결정
 
@@ -48,4 +50,7 @@ owner: claude-code
 | 2026-12-06T01:01:14+09:00 | #sky-hero | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0100_feature_today-sky-corner-and-count-hero.md | typecheck · lint · build exit 0, 하네스 4장 문제 0 — 전체 판정은 PR CI 에서 |
 | 2026-12-06T01:01:14+09:00 | #sky-is-project-state | claude-code |  |  | 결정: 하늘은 프로젝트 상태를 따르고 오른쪽 구석에만 선다 |
 | 2026-12-06T01:03:05+09:00 | — | claude-code |  |  | 판정 ✓ Test Files 246 passed (246) · Tests 2288 passed (2288) · typecheck · lint · build exit 0 · mac |
+| 2026-12-06T01:56:02+09:00 | #week-strip | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0155_feature_today-week-strip-and-first-row.md | 판정 ✓ Test Files 246 passed (246) · Tests 2291 passed (2291) · typecheck · lint · build exit 0 — focus-one 은 제목 크기만 — 채운 단추 옮기기 · 계획 선은 지난 결정과 부딪혀 사람 몫으로 남김 · mac |
+| 2026-12-06T01:56:02+09:00 | #decide-plan-lines-on-today | claude-code | →☐ |  | 추가 |
+| 2026-12-06T01:56:02+09:00 | #decide-filled-button | claude-code | →☐ |  | 추가 |
 <!-- oculpm:plan-log end -->
