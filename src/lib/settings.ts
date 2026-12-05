@@ -41,6 +41,10 @@ export const KEYS = {
   claudeTheme: "claude_theme",
   // 잠자기 막기 (11-23, love-round L6) — 「on」 이면 Claude 가 일하는 동안 기기가 잠들지 않는다(백엔드 `keep_awake.rs`).
   keepAwake: "keep_awake",
+  // 바깥 날씨 (12-06 사용자 결정) — 「on」 일 때만 백엔드(`weather.rs`)가 날씨 서버에 닿는다. 기본 꺼짐.
+  weather: "weather",
+  // 고른 곳 — `이름|위도|경도`. 서버에는 좌표만 나간다.
+  weatherPlace: "weather_place",
 } as const;
 
 export type SettingKey = (typeof KEYS)[keyof typeof KEYS];
@@ -87,6 +91,11 @@ export interface Settings {
 
   /** 잠자기 막기 — `"on"` 이면 일하는 Claude 세션이 있는 동안만 OS 단언을 잡는다. 기본 꺼짐(macOS · Windows 만). */
   keepAwake: "on" | "off";
+
+  /** 바깥 날씨 — `"on"` 일 때만 날씨 서버에 닿는다. 기본 꺼짐. */
+  weather: "on" | "off";
+  /** 날씨를 볼 곳 — `이름|위도|경도`. */
+  weatherPlace: string;
 }
 
 export const DEFAULTS: Settings = {
@@ -103,6 +112,8 @@ export const DEFAULTS: Settings = {
   updateDismissed: "",
   claudeTheme: "on",
   keepAwake: "off",
+  weather: "off",
+  weatherPlace: "",
 };
 
 const KEY_TO_FIELD: Record<string, keyof Settings> = {
@@ -118,6 +129,8 @@ const KEY_TO_FIELD: Record<string, keyof Settings> = {
   [KEYS.updateDismissed]: "updateDismissed",
   [KEYS.claudeTheme]: "claudeTheme",
   [KEYS.keepAwake]: "keepAwake",
+  [KEYS.weather]: "weather",
+  [KEYS.weatherPlace]: "weatherPlace",
 };
 
 const FIELD_TO_KEY = Object.fromEntries(
@@ -140,7 +153,7 @@ function coerce<K extends keyof Settings>(field: K, raw: string): Settings[K] {
   // 모르는 값은 켜짐으로 — 끄기는 「off」 를 적었을 때만이다.
   if (field === "claudeTheme") return (raw === "off" ? "off" : "on") as Settings[K];
   // 잠자기 막기는 반대 — 「on」 을 적었을 때만 켜짐(기본 꺼짐, 백엔드 `enabled_from` 과 같은 규칙).
-  if (field === "keepAwake") return (raw.trim() === "on" ? "on" : "off") as Settings[K];
+  if (field === "keepAwake" || field === "weather") return (raw.trim() === "on" ? "on" : "off") as Settings[K];
   // string-typed
   return raw as Settings[K];
 }

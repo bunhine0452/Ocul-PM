@@ -3,6 +3,7 @@
   "doors": [
     { "id": "update", "sites": ["lib.rs"], "launches": [] },
     { "id": "links", "sites": ["commands/external_editor.rs"], "launches": ["commands/external_editor.rs"] },
-    { "id": "terminal", "sites": [], "launches": ["terminal.rs"] }
+    { "id": "terminal", "sites": [], "launches": ["terminal.rs"] },
+    { "id": "weather", "sites": ["weather.rs"], "launches": [] }
   ]
 }

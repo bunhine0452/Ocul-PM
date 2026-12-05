@@ -22,7 +22,7 @@ owner: claude-code
 ## 글자 · 색 · 간격 {#system}
 - [ ] 바탕 · 글자색 · 본문 15px 을 시안 값으로 {#tokens}
 - [ ] 기계 글씨 글꼴을 앱에 싣는다 {#mono-face}
-- [ ] 실제 날씨: 설정에서 켤 때만 (기본 꺼짐) {#weather-opt-in}
+- [x] 실제 날씨: 설정에서 켤 때만 (기본 꺼짐) {#weather-opt-in}
 
 ## 나머지 화면 {#screens}
 - [ ] 계획: 단계별로 끊긴 선과 색 {#plan-screen}
@@ -34,6 +34,7 @@ owner: claude-code
 - [ ] 실제 날씨를 넣을지 결정 (첫 인터넷 예외) {#decide-weather}
 - [ ] 오늘에 계획 선을 둘지 결정 (11-15 「계획 카드 없음」 뒤집기) {#decide-plan-lines-on-today}
 - [ ] 채운 단추를 편 볼 것으로 옮길지 결정 {#decide-filled-button}
+- [ ] 설치본에서 날씨를 켜고 한 줄 확인 {#eyes-weather}
 
 ## 결정
 
@@ -65,4 +66,6 @@ owner: claude-code
 | 2026-12-06T02:01:00+09:00 | #weather-opt-in | claude-code | →☐ |  | 추가 |
 | 2026-12-06T02:01:00+09:00 | #reverse-two-and-weather-opt-in | claude-code |  |  | 결정: 옛 결정 둘을 시안대로 뒤집고, 실제 날씨는 꺼진 설정으로 넣는다 |
 | 2026-12-06T02:05:27+09:00 | #plan-lines | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0205_feature_today-plan-lines-and-lead-button.md | 판정 ✓ Test Files 246 passed (246) · Tests 2293 passed (2293) · typecheck · lint · build exit 0 · mac |
+| 2026-12-06T02:29:11+09:00 | #weather-opt-in | claude-code | ☐→x | .oculpm/journal/20261206/Features_to_add/0228_feature_weather-opt-in-setting.md | cargo test 1186 passed · typecheck · lint · build exit 0 · pnpm test 는 planner_focus 한 건이 전체 실행에서만 흔들림 — PR CI 로 판정. 같은 주소를 curl 로 한 번 불러 응답 모양이 읽는 것과 같음을 확인 |
+| 2026-12-06T02:29:11+09:00 | #eyes-weather | claude-code | →☐ |  | 추가 |
 <!-- oculpm:plan-log end -->

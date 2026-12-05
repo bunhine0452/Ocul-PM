@@ -85,6 +85,13 @@
   border: 1px solid var(--border-card); border-radius: var(--radius-s); background: var(--bg-inset);
   font-family: var(--font); font-size: var(--fs-3); color: var(--text);
 }
+/* 바깥 날씨의 「볼 곳」 (12-06) — 편집기 고르기와 같은 모양, 늘 보인다. */
+.prefs-weather-select {
+  height: var(--ctl-4); margin-left: var(--space-2); padding: 0 var(--space-3);
+  border: 1px solid var(--border-card); border-radius: var(--radius-s); background: var(--bg-inset);
+  font-family: var(--font); font-size: var(--fs-3); color: var(--text);
+}
+.prefs-weather-select:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
 .prefs-editor-select:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
 
 @container screen (max-width: 640px) {

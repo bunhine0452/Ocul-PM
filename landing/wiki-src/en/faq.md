@@ -37,7 +37,7 @@ No. Your agent runs **in your own terminal, exactly as before**, and the app rec
 
 ### Where does my code go?
 
-**Nowhere.** There is no LLM client in the app, and its screens reach no outside host. Only two things leave the machine, and you start both — the update check, and links you click (your OS browser opens them). No account server, no telemetry. ([details](/wiki/en/data))
+**Nowhere.** There is no LLM client in the app, and its screens reach no outside host. Only two things leave the machine, and you start both — the update check, and links you click (your OS browser opens them). One more exists only if you turn on Outside weather in settings: the latitude and longitude of the place you pick go to a weather server (open-meteo.com). It is off by default. No account server, no telemetry. ([details](/wiki/en/data))
 
 ### Does it work offline?
 

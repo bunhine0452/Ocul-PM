@@ -62,6 +62,7 @@ import { LiveCard, TodayNumbers, liveTerm } from "./TodaySide";
 import { TodayWork } from "./TodayWork";
 import { TodayWeek } from "./TodayWeek";
 import { TodayPlans } from "./TodayPlans";
+import { TodayWeather } from "./TodayWeather";
 import { UNREAD_LIMIT, firstNext, osLabel, splitExceptions, type TodayException } from "./todayModel";
 import { skyStateOf } from "./sky/skyModel";
 import { useTodayExceptions } from "./useTodayExceptions";
@@ -662,6 +663,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
                     onHandOff={handOff}
                     opening={busy.has("handoff")}
                   />
+                  <TodayWeather />
                 </div>
                 {/* 두 칸(10-30) — 왼쪽은 해야 할 것, 오른쪽은 기록. 오른쪽이 비어도 칸은 선다(값이 오면서 화면이
                     옆으로 옮기지 않게). 자리가 모자라면 flex-wrap 이 한 칸으로 접는다 — 접힘 선 숫자를 새로 고르지 않는다. */}

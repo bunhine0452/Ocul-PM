@@ -52,4 +52,4 @@ The first launch after updating to 4.0 drops the 3.x code-index and embedding ta
 
 ## What leaves the machine
 
-Two things, and you start both: ① the update check (destination fixed in the app configuration, signature verified), ② links you click (your OS default browser opens them). **The app calls no LLM**, its screens (the webview) reach no outside host, and it takes no API key. No telemetry, analytics or account server. The full ledger is on the [privacy](/privacy) page.
+Two things, and you start both: ① the update check (destination fixed in the app configuration, signature verified), ② links you click (your OS default browser opens them). **The app calls no LLM**, its screens (the webview) reach no outside host, and it takes no API key. No telemetry, analytics or account server. The full ledger is on the [privacy](/privacy) page. One more exists only if you turn on Outside weather in settings: the latitude and longitude of the place you pick go to a weather server (open-meteo.com). It is off by default.
