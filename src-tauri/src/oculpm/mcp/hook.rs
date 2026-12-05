@@ -12,7 +12,7 @@
 //!
 //! ```text
 //! oculpm-mcp hook pre-tool-use   < PreToolUse payload (stdin JSON)
-//!   stdout  재수정 경고 JSON (있을 때만) · exit 0
+//!   stdout  겹침 · 재수정 경고 JSON (있을 때만) · exit 0
 //! ```
 
 use std::io::Read;
@@ -75,7 +75,8 @@ fn session_id(payload: &Value) -> String {
         .to_string()
 }
 
-/// PreToolUse(Edit · Write · MultiEdit · NotebookEdit) — 재수정 경고. 판단은 `refix::warning`.
+/// PreToolUse(Edit · Write · MultiEdit · NotebookEdit) — 겹침 경고(`overlap::warning`)와 재수정 경고
+/// (`refix::warning_text`). 겹침 쪽은 이 대화의 편집도 적어 둔다.
 pub fn pre_tool_use(payload: &str, project_dir: &str) -> Option<String> {
     let payload: Value = serde_json::from_str(payload.trim()).ok()?;
     let root = project_root(&payload, project_dir);
@@ -89,7 +90,16 @@ pub fn pre_tool_use(payload: &str, project_dir: &str) -> Option<String> {
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
     })?;
-    crate::oculpm::refix::warning(&root, file, &session_id(&payload), 7)
+    let sid = session_id(&payload);
+    // 두 경고는 서로 모른다 — 있는 것만 빈 줄로 이어 한 JSON 으로 낸다.
+    let notes: Vec<String> = [
+        crate::oculpm::overlap::warning(&root, file, &sid),
+        crate::oculpm::refix::warning_text(&root, file, &sid, 7),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    (!notes.is_empty()).then(|| crate::oculpm::refix::hook_json(&notes.join("\n\n")))
 }
 
 #[cfg(test)]

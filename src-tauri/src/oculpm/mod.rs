@@ -32,6 +32,8 @@ pub mod manager;
 pub mod markdown;
 pub mod mcp;
 pub mod model_names;
+/// 겹침 경고 — 살아 있는 옆 대화가 고친 파일을 고치기 직전에 짚는다 (PreToolUse 훅).
+pub mod overlap;
 pub mod paths;
 pub mod planner;
 pub mod readme;
