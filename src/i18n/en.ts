@@ -185,7 +185,7 @@ export const en: Record<keyof typeof ko, string> = {
   "prefs.agents.updateCmd": "Update command",
   "prefs.agents.orphan": "Marketplace missing · reinstall",
   "prefs.agents.mcp": "Direct MCP registration",
-  "prefs.agents.mcpMeta": "Needed only if you don't use the plugin, or it is older than 4.12. With both on, every tool shows up twice. Writes to this project's .mcp.json",
+  "prefs.agents.mcpMeta": "Needed only if you don't use the plugin, or it is older than 4.12. With both on, every tool shows up twice. Writes to this project's .mcp.json, which GitHub Copilot reads too",
   "prefs.agents.mcpRegistered": "Registered",
   "prefs.agents.mcpRegister": "Register",
   "prefs.agents.mcpUnregister": "Unregister",

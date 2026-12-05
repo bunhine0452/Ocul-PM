@@ -167,7 +167,7 @@ export const ko = {
   "prefs.agents.updateCmd": "업데이트 명령",
   "prefs.agents.orphan": "마켓플레이스 없음 · 다시 설치",
   "prefs.agents.mcp": "MCP 직접 등록",
-  "prefs.agents.mcpMeta": "플러그인 없이 쓰거나 플러그인이 4.12 보다 오래됐을 때만 써요. 둘 다 켜면 도구가 두 벌 보여요. 이 프로젝트의 .mcp.json 에 적어요.",
+  "prefs.agents.mcpMeta": "플러그인 없이 쓰거나 플러그인이 4.12 보다 오래됐을 때만 써요. 둘 다 켜면 도구가 두 벌 보여요. 이 프로젝트의 .mcp.json 에 적어요. GitHub Copilot 도 이 파일을 읽어요.",
   "prefs.agents.mcpRegistered": "등록됨",
   "prefs.agents.mcpRegister": "등록",
   "prefs.agents.mcpUnregister": "등록 해제",
