@@ -1,0 +1,21 @@
+/* ============================================================
+   계획의 선 (12-06) — 단계마다 끊긴 선과 역. 계획 화면의 다른 스타일(planner.css)은 색을 예외에만 쓰고,
+   이 선만 프로젝트의 강조색을 쓴다(사용자가 고른 시안). 단계의 너비는 역의 수에 비례하되 이름이 들어갈 바닥이 있다.
+   ============================================================ */
+.plv-line { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-5); margin: 0 0 var(--space-6); padding: 0; list-style: none; }
+.plv-line-seg { flex: var(--n) 1 0; min-width: 88px; display: grid; gap: var(--space-2); }
+.plv-line-track {
+  display: flex; align-items: center; justify-content: space-between; height: 15px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left center / var(--p) 3px no-repeat,
+    linear-gradient(var(--sep-strong), var(--sep-strong)) center / 100% 3px no-repeat;
+}
+.plv-line-track i { box-sizing: border-box; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--bg-content); border: 2px solid var(--sep-strong); }
+.plv-line-track i[data-stop="done"] { border-color: var(--accent); background: var(--accent); }
+.plv-line-track i[data-stop="here"] { width: 15px; height: 15px; border: 4px solid var(--text); }
+.plv-line-track i[data-stop="mine"] { border-color: var(--text); border-radius: var(--radius-2xs); }
+.plv-line-track i[data-stop="blocked"] { border-color: var(--danger); background: var(--danger); }
+/* 역이 하나뿐인 단계 — 가운데가 아니라 왼쪽에서 시작한다(다른 단계와 같은 쪽). */
+.plv-line-track i:only-child { margin-right: auto; }
+.plv-line-name { font-size: var(--fs-3); font-weight: var(--fw-label); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plv-line-n { font-weight: var(--fw-body); color: var(--text-2); font-variant-numeric: tabular-nums; }
