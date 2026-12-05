@@ -1,0 +1,42 @@
+/**
+ * 오늘 화면의 지난 7일 칸 — 날마다 「확인된 일지 / 확인이 필요한 일지」 (12-06, React 없이).
+ *
+ * 확인이 필요한 일지는 결함 · 기능 · 리팩토링이고, 확인된 것은 명령 증거가 있거나 사람이 읽음으로 표시한 것이다
+ * (`evidenceStateOf` — 일지 화면 · 오늘 화면과 한 정의). 지난 날의 날씨는 이 수에서만 나온다: 빠진 것이 있으면 구름,
+ * 없으면 맑음. 그날 확인 명령이 실패했는지는 남아 있지 않아 지난 날에는 비가 없다. 오늘 칸은 하늘과 같은 판정을 받는다.
+ */
+
+import { evidenceStateOf } from "@/features/oculpm/evidenceState";
+import type { JournalEntrySummary } from "@/lib/bindings";
+import type { SkyWeather } from "./skyModel";
+
+export interface WeekDay {
+  workday: string;
+  /** 그날의 일지 수 — 0 이면 일하지 않은 날이다. */
+  entries: number;
+  judged: number;
+  confirmed: number;
+  /** 일지가 없는 날은 날씨도 없다. */
+  weather: SkyWeather | null;
+  today: boolean;
+}
+
+type Bucket = { workday: string; entries: readonly Pick<JournalEntrySummary, "type" | "evidence" | "verified_by_user" | "verified_stale">[] };
+
+export function weekDays(workdays: readonly string[], buckets: readonly Bucket[], today: string, todayWeather: SkyWeather): WeekDay[] {
+  const byDay = new Map(buckets.map((b) => [b.workday, b.entries]));
+  return workdays.map((workday) => {
+    const entries = byDay.get(workday) ?? [];
+    let judged = 0;
+    let confirmed = 0;
+    for (const e of entries) {
+      const state = evidenceStateOf(e);
+      if (state === "none") continue;
+      judged += 1;
+      if (state !== "missing") confirmed += 1;
+    }
+    const isToday = workday === today;
+    const weather: SkyWeather | null = isToday ? todayWeather : entries.length === 0 ? null : confirmed < judged ? "cloud" : "clear";
+    return { workday, entries: entries.length, judged, confirmed, weather, today: isToday };
+  });
+}

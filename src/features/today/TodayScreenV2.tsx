@@ -60,6 +60,7 @@ import { FirstSteps } from "./FirstSteps";
 import { InitReceipt } from "./InitReceipt";
 import { LiveCard, TodayNumbers, liveTerm } from "./TodaySide";
 import { TodayWork } from "./TodayWork";
+import { TodayWeek } from "./TodayWeek";
 import { UNREAD_LIMIT, firstNext, osLabel, splitExceptions, type TodayException } from "./todayModel";
 import { skyStateOf } from "./sky/skyModel";
 import { useTodayExceptions } from "./useTodayExceptions";
@@ -636,6 +637,15 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
                     <b>{split ? t("today.hero.line", { weather: t(`today.sky.${sky.weather}`) }) : t("nav.today")}</b>
                     <span>{split ? t(`today.sky.${sky.weather}Sub`) : ""}</span>
                   </p>
+                  {split && workday && !firstRun ? (
+                    <TodayWeek
+                      projectId={projectId}
+                      workday={workday}
+                      weather={sky.weather}
+                      entryCount={entries.length}
+                      onOpenJournal={() => onNavigate("journal")}
+                    />
+                  ) : null}
                 </div>
                 <div className="tdy-day">
                   <span className="tdy-date">{dateLabel}</span>

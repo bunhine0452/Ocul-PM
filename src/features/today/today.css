@@ -50,6 +50,28 @@
 .tdy-hero-t b { font-size: var(--fs-7); font-weight: var(--fw-bold); letter-spacing: var(--track-tight); color: var(--text); }
 .tdy-hero-t span { font-size: var(--fs-4); color: var(--text-2); }
 
+/* 지난 7일 (12-06) — 머리 옆의 날짜 칸 일곱. 종이 한 장 위에 요일 · 날씨 그림 · 「확인된/필요한」 수. 오늘 칸만 면. */
+.tdy-hero { flex-wrap: wrap; row-gap: var(--space-4); }
+.tdy-week {
+  display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: var(--space-1);
+  margin: 0 0 0 var(--space-6); padding: var(--space-2); list-style: none;
+  background: var(--bg-card); border-radius: var(--radius-l); box-shadow: 0 0 0 1px var(--border-card);
+}
+.tdy-week-day {
+  display: grid; justify-items: center; gap: var(--space-1); width: 100%; min-width: 44px;
+  padding: var(--space-2) var(--space-2); border: 0; border-radius: var(--radius-s);
+  background: transparent; color: var(--text); font: inherit; font-size: var(--fs-3); font-weight: var(--fw-label); cursor: pointer;
+}
+.tdy-week-day:hover { background: var(--bg-hover); }
+.tdy-week-day[aria-current] { background: var(--bg-active); }
+.tdy-week-day svg { color: var(--text-2); }
+.tdy-week-n { min-height: 1.3em; font-weight: var(--fw-body); color: var(--text-2); }
+.tdy-week-off { width: 15px; height: 15px; }
+
+/* 맨 위의 볼 것 하나는 한 단 크게 선다(12-06) — 지금 볼 것이 무엇인지가 목록보다 먼저 읽힌다. */
+.tdy-rows.is-ex > .tdy-row:first-child:not(.tdy-next) { padding-block: var(--space-5); }
+.tdy-rows.is-ex > .tdy-row:first-child:not(.tdy-next) .tdy-row-title { font-size: var(--fs-6); }
+
 /* ── 날짜 줄 — 날짜 · 오른쪽에 수 한 줄 ─────────────────────── */
 .tdy-day {
   display: flex; flex-wrap: wrap; align-items: baseline;
