@@ -56,7 +56,7 @@ bundle `action/index.cjs`:
 
 ```bash
 cd extension
-pnpm test      # includes action/src/*.spec.ts
+pnpm test      # includes src/model/action.spec.ts
 pnpm package   # type-checks and rebuilds action/index.cjs — commit it with the source
 ```
 

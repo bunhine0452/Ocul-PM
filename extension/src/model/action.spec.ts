@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { build, failures, inert, MARKER, type Branch } from "./core";
+import { build, failures, inert, MARKER, type Branch } from "../../../action/src/core";
 
 const journal = (title: string, files: string[], verification: string) =>
   [
