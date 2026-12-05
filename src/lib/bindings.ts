@@ -827,16 +827,16 @@ export const commands = {
 	/**  사람이 앱에서 답했다 — 기다리던 `ask_user` 가 그 답을 Claude 에게 돌려준다. 모든 창이 다시 읽는다. */
 	claudeQuestionAnswer: (projectId: number, id: string, answer: string) => typedError<null, string>(__TAURI_INVOKE("claude_question_answer", { projectId, id, answer })),
 	/**
-	 *  검증 칸에 적힌 명령을 그 대화의 실행 기록에서 못 찾은 일지 — Stop 훅의 증거 대조가 짚은 것 가운데
-	 *  아직 고쳐지지 않은 것 (`verdict::claims`, 읽기 전용 · 새것이 위). 원장이 없으면 빈 배열.
-	 */
-	claimsUnseen: (projectId: number, days: number) => typedError<UnseenClaimSignal[], string>(__TAURI_INVOKE("claims_unseen", { projectId, days })),
-	/**
 	 *  H3b — 플러그인 SessionEnd 훅이 남긴 "일지 없이 끝난 세션" 신호를 최근
 	 *  `days`일 범위로 반환한다 (읽기 전용, 최신 우선). 신호 파일이 없으면 빈
 	 *  배열 — 플러그인 미설치 프로젝트에서 에러 경로를 만들지 않는다.
 	 */
 	journalMissingSignals: (projectId: number, days: number) => typedError<JournalMissingSignal[], string>(__TAURI_INVOKE("journal_missing_signals", { projectId, days })),
+	/**
+	 *  검증 칸에 적힌 명령을 그 대화의 실행 기록에서 못 찾은 일지 — Stop 훅의 증거 대조가 짚은 것 가운데
+	 *  아직 고쳐지지 않은 것 (`verdict::claims`, 읽기 전용 · 새것이 위). 원장이 없으면 빈 배열.
+	 */
+	claimsUnseen: (projectId: number, days: number) => typedError<UnseenClaimSignal[], string>(__TAURI_INVOKE("claims_unseen", { projectId, days })),
 	mcpStatus: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_status", { projectId })),
 	mcpRegister: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_register", { projectId })),
 	mcpUnregister: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_unregister", { projectId })),
