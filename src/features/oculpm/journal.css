@@ -183,7 +183,8 @@
 
 /* 본문 — 조판은 이 한 벌이다(Tailwind prose 를 걷었다, 11-15). 13px / 1.7 ≈ 22px, 산문은 읽기 폭.
    마크다운 래퍼가 하나 끼므로 첫 줄 · 끝 줄 여백 리셋은 그 안쪽 자식을 가리킨다. */
-.jd-prose { color: var(--text); font-size: var(--fs-4); line-height: var(--lh-prose); max-width: var(--read-narrow); }
+/* 12-06: 읽는 글은 한 단 크게(13 → 14) — 일지 본문은 이 앱에서 가장 오래 읽는 글이다. */
+.jd-prose { color: var(--text); font-size: var(--fs-5); line-height: var(--lh-prose); max-width: var(--read-narrow); }
 .jd-prose > * > :first-child { margin-top: 0; }
 .jd-prose > * > :last-child { margin-bottom: 0; }
 .jd-prose .md-fallback { white-space: pre-wrap; }
