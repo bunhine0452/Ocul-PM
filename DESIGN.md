@@ -290,6 +290,54 @@ Decided by the user after a 44-screenshot critique (plan `trend-gap-20261205`, d
 - **One content anchor per screen, chrome unchanged.** The toolbar stays 44px and its title 14px. The first line of the content is one step larger (Today's date at `--fs-6`, bold); the journal and plan titles already were.
 - **Key hints are keys.** `components/KeyHints` draws the i18n hint line with each key as a `.kbd` and its meaning in grey, pinned to the bottom of the window on Today. Hit areas are at least 24px (segment items, text links, plan boxes) without changing how large they look.
 
+### 예보 2판 — 숫자 말 · 키캡 · 바탕 하나 (2026-12-13)
+
+Decided by the user on 2026-12-13 (「시안 맘에들어 진행해」) after the developer-tool survey of plan `dev-bench-20261212`. Plan `sky-redesign-20261206`, decision `numbers-keycaps-one-ground`; mockup artifact `VRv6Uk6qVwLbUszbwA9ngQ`. The six rules above stand and keep their numbers. The 「예보」 structure (one current value, the last seven days, an alert line that stands only on a failure) becomes one kit for all five screens. The sky stays a decoration in Today's corner only.
+
+- **숫자 말 (Numbers, not weather words).** States are counted, not described: 「실패 1 · 질문 1 · 일지 없음 2」, never 「볼 것 · 구름」. The sky never names a state.
+- **바탕 하나 (One ground).** Every screen, the top bar, the list column, the document and the terminal header sit on one ground. A journal or plan document no longer flips to white paper. Paper rises only under what floats (the opened exception on Today, an exception sheet, dialogs, menus). The sunk surface is for search fields, machine panels, the selected row and neutral chips. Boxes are for exceptions only (원장 「면은 예외에만」).
+- **One section head.** `.sec-head`: 36px, name 15/700, count right after it in mono (`.sec-head-count`), an optional right-hand note (`.sec-head-end`), a hairline under it. The strong hairline is kept for the ledger's total line, which closes a list rather than opening one. This replaces 원장's 「a name on a strong hairline」 for section heads.
+- **키캡 (Keycaps).** `.kbd` is a cap: top face, 1px edge, a 2px skirt underneath, 4px radius, 20px tall, 12px mono, no gloss. One cap per key: ⌘E is two caps (`keyCaps` / `KeyCaps` in `components/KeyHints`). Inside the filled button a cap has no face of its own, only an edge and skirt in the button's text colour at 40%. The key-hint line (`KeyHints`) is a 40px bar at the bottom of the screen with a hairline above it. With `globals` its right end carries the two keys that work everywhere, 「⌘E 다음 볼 것 · ⌘K 모든 동작」.
+- **Buttons.** One filled button per screen (rule 3), 32px. Everything else is a quiet button (`.btn.quiet`, 30px): no border, fill or shadow, body-colour text, a faint fill on hover, a stronger one while pressed, and the focus ring from the keyboard. Bordered toolbar buttons move into ⌘K actions.
+- **Machine text.** Latin is the bundled JetBrains Mono (`src/assets/fonts/JetBrainsMono-latin.woff2`, OFL 1.1, the face 'JetBrains Mono Latin'). Hangul inside it is Pretendard ('Pretendard Hangul', a `unicode-range` face), so a Korean phrase in a check line reads at the body's rhythm. Symbols outside the Latin subset (→ ✓ ⌘) fall to the OS mono. Both are app files, so the three OSes show one face. The terminal keeps Menlo + 'D2Coding Term' for its 2:1 grid.
+
+**Tokens (light / dark).** Names are unchanged; only values moved. Code: `src/styles/tokens.css`.
+
+| Role | Token | Light | Dark |
+|---|---|---|---|
+| Ground (all five screens) | `--bg-content` = `--bg-window` = `--bg-sidebar` | `#f4f7f5` | `#141a18` |
+| Paper (what floats) | `--bg-card` | `#ffffff` | `#1c2421` |
+| Sunk | `--bg-inset` | `#e8eeea` | `#252e2a` |
+| Ink / secondary | `--text` / `--text-2` | `#0f1f19` / `#4f5e57` | `#e7ede9` / `#9daba4` |
+| Hairline / strong hairline | `--sep` / `--sep-strong` | `#dce4e0` / `#c3cec8` | `#2b3531` / `#3d4944` |
+| Accent (filled button, focus) | `--accent` = `--accent-strong`, ink `--text-on-accent` | `#0f5b43`, `#ffffff` | `#45c193`, `#06180f` |
+| Failure: text and mark / chip fill / alert band | `--danger-text` / `--danger-soft` / `--danger-band` | `#b3261a` / `#fbe8e4` / `#fcefec` | `#ff8f7c` / `#3b2421` / `#2a1e1b` |
+| Waiting: text and mark / chip fill | `--warn-text` / `--warn-soft` | `#875800` / `#fbf0d6` | `#f1bc58` / `#382f1b` |
+| Keycap face · edge · skirt · ink | `--kbd-*` | `#ffffff` · `#c7d1cc` · `#dbe2de` · `#2b3a34` | `#2c3632` · `#0d1210` · `#1b221f` · `#d9e1dc` |
+
+The waiting colours sit ΔE 0.01 from the mockup's `#835600` / `#efc060`. That keeps them 0.08 away from the orange and amber project accents (`accent_distinct.test.ts`). `--danger` and `--warn` (the solid fills under `--on-danger` and `--on-warn`) did not move. A failure's text and its mark (✕, a failed station on a plan line) both use `--danger-text`.
+
+**Scale.**
+
+| | Values |
+|---|---|
+| Type in use | 13 machine text and secondary · 15 body (`--fs-body`) · 17 opened exception and document subheads · 22 document title (`--fs-8`, was 20) · Today's big number 84/200. 14 is the top bar's chrome only. |
+| Line height | 1.4 one line (`--lh-line`, the shell default) · 1.65 prose (`--lh-prose`) · 1.3 titles (`--lh-tight`) · 1.75 machine panels (`--lh-machine`) |
+| Spacing | 4 · 8 · 12 · 16 · 24 · 40 |
+| Radius | 12 paper (`--radius-l`) · 8 machine panel, menu (`--radius-m`) · 6 button, tab, chip (`--radius-s`) · 4 keycap (`--radius-xs`) |
+| Height | top bar 44 · alert band 36 (`--alert-h`) · key bar 40 (`--keys-h`) · button 30, filled 32 · section head 36 · ledger row 34 · check row 32 · diff line 22 · keycap 20 |
+
+**특보 (Alert band).** `components/AlertBar`, placed by `ShellV2` directly under the top bar.
+
+- It stands only for a failure (the last check command of a live plan is ✗) or a block (a `[!]` item). Questions, waiting sessions and unverified journals never raise it. The tab counts carry those.
+- One 36px line: ✕ and the counts (failures per plan, blocks per item), then the lead case's place and result line in mono, then the time. On the right is 「그리로 가기」 with ⌘E keycaps. The button goes to that case by the same path as ⌘E, so the next ⌘E continues after it.
+- It does not stand on a screen that already says it. Today's head and opened exception say it, and Diff's 「합치기 전 점검」 line does too. The band appears on Journal, Planner, Terminal and Settings.
+- No motion: it appears and disappears with the data (rule 6).
+
+**How it relates to 「색은 예외에만」 (rule 1).** The band is rule 1 applied to the window chrome. Red reaches the frame only because something failed or is blocked. A calm project has no band, and amber states never raise one. The band's tint is the exception's own surface, not decoration: it is the only coloured strip in the app, and only `--danger-*` may fill it. The accent still fills only the one filled button and focus. Passing stays grey.
+
+**Pending.** The landing palette (`landing/home.css`) copies the app's dark tokens (see the top of this file). It still carries the Deep Forest values from before 12-13 and follows at the next release.
+
 ### Refuse (in the app as well)
 
 - Coloured left stripes on rows, cards or callouts. The verdict line's 2px rule was removed for this reason.
