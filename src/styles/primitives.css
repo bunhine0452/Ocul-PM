@@ -180,8 +180,10 @@
 }
 .kbd + .kbd { margin-left: 3px; }
 /* 키 안내 바닥줄 (`components/KeyHints`, 12-05 → 12-13 시안 2판) — 화면 아래의 40px 한 줄, 위에 머리카락 선, 바탕 위.
-   키는 키캡, 뜻은 회색 글. 묶음은 줄에서 쪼개지지 않고 줄도 꺾이지 않는다(넘치면 오른쪽이 잘린다). `globals` 를 준
-   줄은 오른쪽 끝(.key-hints-end)에 어느 화면에서나 같은 두 키가 선다. 자리(화면 아래 고정)는 화면이 정한다. */
+   키는 키캡, 뜻은 회색 글. 묶음은 줄에서 쪼개지지 않는다. `globals` 를 준 줄은 오른쪽 끝(.key-hints-end)에 어느
+   화면에서나 같은 두 키가 선다. 자리(화면 아래 고정)는 화면이 정한다.
+   좁을 때: 화면의 키(.key-hints-main)만 뒤에서부터 묶음째 접힌다 — 안 들어가는 묶음은 둘째 줄로 꺾여 줄 높이 밖에
+   가려진다. 오른쪽 끝의 둘은 줄지 않는다(760 폭 일지에서 ⌘K 캡이 창 밖으로 잘렸다, 12-13). 제 폭으로 접으니 창 폭을 묻지 않는다. */
 .key-hints {
   display: flex; align-items: center; gap: var(--space-7);
   flex: none; height: var(--keys-h); margin: 0; padding: 0 var(--space-8);
@@ -189,6 +191,11 @@
   font-size: var(--fs-4); line-height: 1; color: var(--text-2);
   white-space: nowrap; overflow: hidden;
 }
+.key-hints-main {
+  display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: var(--space-7);
+  flex: 1 1 0; min-width: 0; height: var(--keys-h); overflow: hidden;
+}
+.key-hints-main > .key-hint { height: var(--keys-h); }
 .key-hint { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .key-hint > span { margin-left: var(--space-2); }
 .key-hints-end { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-7); flex: none; }

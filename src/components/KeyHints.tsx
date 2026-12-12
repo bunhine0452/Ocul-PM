@@ -73,7 +73,10 @@ export function KeyHints({ text, className, globals = false }: { text: string; c
   const line = (
     <p className={"key-hints" + (!slot && className ? ` ${className}` : "")}>
       <span className="sr-only">{end ? `${text} · ${end}` : text}</span>
-      <HintGroups text={text} />
+      {/* 화면의 키는 제 칸에 — 좁으면 이 칸만 뒤에서부터 묶음째 접히고 오른쪽 끝의 둘은 늘 온전히 선다. */}
+      <span className="key-hints-main">
+        <HintGroups text={text} />
+      </span>
       {end ? (
         <span className="key-hints-end">
           <HintGroups text={end} />
