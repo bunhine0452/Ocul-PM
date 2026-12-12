@@ -717,3 +717,47 @@ fn leftover_rollup_files_are_no_longer_served() {
         );
     }
 }
+
+/// `since` · `until` 은 workday 와 문자열로 견준다 — `2026-08-10` 을 그대로 견주면 `since` 는 아무것도
+/// 거르지 않고 `until` 은 전부 걸러 「없음」 이 됐다. 구분자 · 시각이 붙은 날짜도 같은 날로 읽는다.
+#[test]
+fn journal_search_reads_dashed_dates_as_the_same_workday() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    seed_corpus(root);
+
+    let search = |args: serde_json::Value| call_tool(root, "journal_search", &args);
+    let newer = vec![
+        "20260820/Chores/1100_chore_docs-tidy.md".to_string(),
+        "20260815/Features_to_add/1400_feature_watcher-events.md".to_string(),
+    ];
+    for since in [
+        "20260810",
+        "2026-08-10",
+        "2026/08/10",
+        "2026-08-10T09:00:00+09:00",
+    ] {
+        let out = search(serde_json::json!({ "since": since })).unwrap();
+        assert_eq!(hit_paths(&out), newer, "since={since}");
+    }
+    // 경계는 포함 — 그날의 일지가 실린다.
+    let out = search(serde_json::json!({ "until": "2026-08-15" })).unwrap();
+    assert_eq!(
+        hit_paths(&out),
+        vec![
+            "20260815/Features_to_add/1400_feature_watcher-events.md",
+            "20260701/Bugs/0900_bug_cache-invalidation.md",
+        ]
+    );
+    let out = search(serde_json::json!({ "since": "2026.08.15", "until": "2026.08.15" })).unwrap();
+    assert_eq!(out["total_matched"], 1);
+
+    // 날짜로 읽을 수 없으면 「없음」 이 아니라 거절이다.
+    for bad in ["어제", "2026-8-1", "202608"] {
+        let err = search(serde_json::json!({ "until": bad })).unwrap_err();
+        assert!(
+            err.contains("YYYYMMDD") && err.contains(bad),
+            "{bad}: {err}"
+        );
+    }
+}
