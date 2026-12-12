@@ -53,7 +53,8 @@ export function inert(s: string): string {
   return s.replace(/</g, "&lt;").replace(/@/g, "@​");
 }
 
-const when = (iso: string) => iso.slice(0, 16).replace("T", " ");
+// 시각 칸도 계획 파일에서 온 글이다 — 숫자로 시작하기만 하면 로그 줄로 읽히니(`2 @team …`) 자른 뒤에 죽인다.
+const when = (iso: string) => inert(iso.slice(0, 16).replace("T", " "));
 
 const TEXT: Record<Lang, ReceiptText> = {
   en: {
@@ -136,7 +137,9 @@ export function build(b: Branch, lang: Lang): Receipt {
       const raw = b.read(f); // 이 PR 이 지운 일지는 없다
       if (raw === null) return [];
       const j = parseJournal(f.slice(JOURNAL.length), raw);
-      return [{ ...j, title: inert(j.title), proof: j.proof === null ? null : inert(j.proof), unverified: j.unverified.map(inert) }];
+      // 제목이 빈 일지는 영수증이 경로를 대신 보인다 — 파일 이름도 PR 을 올린 사람이 지은 글이라 같이 죽인다
+      // (`path` 자체는 계획 로그와 맞대는 열쇠라 그대로 둔다).
+      return [{ ...j, title: inert(j.title) || inert(j.path), proof: j.proof === null ? null : inert(j.proof), unverified: j.unverified.map(inert) }];
     });
   const plans: Plan[] = livePlans(
     b.planFiles

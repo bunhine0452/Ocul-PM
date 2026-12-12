@@ -125,6 +125,24 @@ describe("PR receipt", () => {
     expect(md).not.toContain("<b>");
   });
 
+  it("keeps a journal's file name and a plan log's time cell inert too", () => {
+    // 제목이 빈 일지는 경로가 대신 보이고, 시각 칸은 숫자로 시작하기만 하면 로그 줄이다 — 둘 다 저장소에서 온 글.
+    const JX = ".oculpm/journal/20261205/Bugs/@victim.md";
+    const files = {
+      [JX]: "---\ntype: bug\n---\n",
+      [J1]: journal("터미널: 붙여넣기를 고친다", ["src/a.ts"], "`pnpm test` 12 passed"),
+      ".oculpm/planner/round.md": plan("active", "판정 ✓ 3 passed", "journal/20261205/Bugs/1000_bug_a.md").replace(
+        "2026-12-05T10:05:00+09:00",
+        "2 @team <b>x",
+      ),
+    };
+    const md = build(branch(files, [JX, J1, "src/a.ts", ".oculpm/planner/round.md"]), "en").markdown;
+    expect(md).toContain("20261205/Bugs/@\u200bvictim.md");
+    expect(md).toContain("3 passed → 2 @\u200bteam &lt;b>x");
+    expect(md).not.toMatch(/@(victim|team)/);
+    expect(md).not.toContain("<b>");
+  });
+
   it("links a journal named by a commit's Ocul-Journal: trailer, even one this branch did not touch", () => {
     const J3 = ".oculpm/journal/20261201/Features_to_add/0900_feature_c.md";
     const files = {
