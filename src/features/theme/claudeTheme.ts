@@ -36,13 +36,13 @@ import { followsSystem, type ThemeFamily } from "./apply";
 const NAME = "Ocul";
 
 /** 물들이기 전 터미널 바탕 — tokens.css 의 `--bg-content`(`--term-bg` 가 가리키는 값). */
-const TERM_BG: Record<ThemeFamily, string> = { light: "#f4f7f5", dark: "#1b1f1d" };
+const TERM_BG: Record<ThemeFamily, string> = { light: "#f4f7f5", dark: "#141a18" };
 
 /** 앱 기본 강조색 — tokens.css 의 `--accent`(`[data-accent]` 블록), 설정의 강조색 여섯 × 가족. */
 const APP_ACCENT: Record<ThemeFamily, Record<ColorTheme, string>> = {
   // 주황 · 분홍은 11-15 #accent-colors 로 위험 · 경고색에서 뗀 값(tokens.css 와 같은 값 — 아래 시험이 문다).
-  light: { green: "#0e8a60", blue: "#2570e0", purple: "#7c5cdb", orange: "#b25e21", rose: "#c14978", teal: "#0e9aa0" },
-  dark: { green: "#34d095", blue: "#5b9bff", purple: "#a78bfa", orange: "#ffbb93", rose: "#ef8ba5", teal: "#5fd5d0" },
+  light: { green: "#0f5b43", blue: "#2570e0", purple: "#7c5cdb", orange: "#b25e21", rose: "#c14978", teal: "#0e9aa0" },
+  dark: { green: "#45c193", blue: "#5b9bff", purple: "#a78bfa", orange: "#ffbb93", rose: "#ef8ba5", teal: "#5fd5d0" },
 };
 
 const TEXT_FLOOR = 4.5;

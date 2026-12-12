@@ -78,9 +78,11 @@ describe("keys inside filled buttons read as well as the button's name", () => {
 
   it("the old 18% fill was the defect — light primary dropped under 4.5 with it", () => {
     const ink = resolve(LIGHT["--text-on-accent"], LIGHT);
-    const face = resolve(LIGHT["--accent-strong"], LIGHT);
-    expect(ratio(ink, over(ink, face, 0.18))).toBeLessThan(4.5);
-    expect(ratio(ink, face)).toBeGreaterThanOrEqual(4.5);
+    // 그때(11-15)의 라이트 --accent-strong. 12-13 숲색(#0f5b43)은 짙어서 18% 면 위에서도 4.5 를 넘는다 — 결함은
+    // 옛 값에서 재야 「면을 다시 깔면 어디서 무너지는가」 를 계속 말한다.
+    const then = hex("#0c7b55");
+    expect(ratio(ink, over(ink, then, 0.18))).toBeLessThan(4.5);
+    expect(ratio(ink, resolve(LIGHT["--accent-strong"], LIGHT))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("the red confirm button: --on-danger over --danger is ≥ 4.5 in both families", () => {
