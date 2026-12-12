@@ -10,6 +10,12 @@ import { evidenceStateOf } from "@/features/oculpm/evidenceState";
 import type { JournalEntrySummary } from "@/lib/bindings";
 import type { SkyWeather } from "./skyModel";
 
+/**
+ * 날 칸의 표시 (12-13 시안 2판) — 날씨 그림 대신 영수증의 표시: 다 확인됨 ✓(회색) · 빠진 것이 있음(호박 점) ·
+ * 오늘 확인 명령이 실패했거나 항목이 막힘 ✗(빨강) · 일지 없는 날 –. 색은 예외에만(영수증 규칙 1).
+ */
+export type WeekMark = "ok" | "part" | "fail" | "none";
+
 export interface WeekDay {
   workday: string;
   /** 그날의 일지 수 — 0 이면 일하지 않은 날이다. */
@@ -18,6 +24,7 @@ export interface WeekDay {
   confirmed: number;
   /** 일지가 없는 날은 날씨도 없다. */
   weather: SkyWeather | null;
+  mark: WeekMark;
   today: boolean;
 }
 
@@ -37,7 +44,8 @@ export function weekDays(workdays: readonly string[], buckets: readonly Bucket[]
     }
     const isToday = workday === today;
     const weather: SkyWeather | null = isToday ? todayWeather : entries.length === 0 ? null : confirmed < judged ? "cloud" : "clear";
-    return { workday, entries: entries.length, judged, confirmed, weather, today: isToday };
+    const mark: WeekMark = isToday && todayWeather === "rain" ? "fail" : entries.length === 0 ? "none" : confirmed < judged ? "part" : "ok";
+    return { workday, entries: entries.length, judged, confirmed, weather, mark, today: isToday };
   });
 }
 

@@ -64,23 +64,24 @@
 .tdy-handoff { margin-left: var(--space-2); vertical-align: baseline; }
 .tdy-hero-side { display: grid; justify-items: end; gap: var(--space-2); }
 
-/* 지난 7일 (12-06) — 머리 옆의 날짜 칸 일곱. 종이 한 장 위에 요일 · 날씨 그림 · 「확인된/필요한」 수. 오늘 칸만 면. */
-.tdy-hero { flex-wrap: wrap; row-gap: var(--space-4); }
-.tdy-week {
-  display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: var(--space-1);
-  margin: 0 0 0 var(--space-6); padding: var(--space-2); list-style: none;
-  background: var(--bg-card); border-radius: var(--radius-l); box-shadow: 0 0 0 1px var(--border-card);
-}
+/* 지난 7일 (12-06 → 12-13) — 상자 없이 하늘 위에 바로 선다: 머리 글 한 줄, 그 아래 칸 일곱(요일 · 표시 · 수).
+   표시는 회색 ✓ · 호박 점(빠진 것) · 빨간 ✗(오늘 실패) · –(일지 없음) — 색은 예외에만. 오늘 칸만 옅은 종이 한 겹. */
+.tdy-week { display: grid; justify-items: end; gap: var(--space-2); }
+.tdy-week-h { margin-right: var(--space-2); font-size: var(--fs-4); color: var(--text-2); }
+.tdy-week-days { display: grid; grid-template-columns: repeat(7, 52px); margin: 0; padding: 0; list-style: none; }
 .tdy-week-day {
-  display: grid; justify-items: center; gap: var(--space-1); width: 100%; min-width: 44px;
-  padding: var(--space-2) var(--space-2); border: 0; border-radius: var(--radius-s);
-  background: transparent; color: var(--text); font: inherit; font-size: var(--fs-3); font-weight: var(--fw-label); cursor: pointer;
+  display: grid; justify-items: center; gap: var(--space-2); width: 100%;
+  padding: var(--space-2) 0 var(--space-3); border: 0; border-radius: var(--radius-s);
+  background: transparent; color: var(--text); font: inherit; cursor: pointer;
 }
 .tdy-week-day:hover { background: var(--bg-hover); }
-.tdy-week-day[aria-current] { background: var(--bg-active); }
-.tdy-week-day svg { color: var(--text-2); }
-.tdy-week-n { min-height: 1.3em; font-weight: var(--fw-body); color: var(--text-2); }
-.tdy-week-off { width: 15px; height: 15px; }
+.tdy-week-day[aria-current] { background: color-mix(in srgb, var(--bg-card) 72%, transparent); box-shadow: 0 0 0 1px var(--border-card); }
+.tdy-week-d { font-size: var(--fs-4); font-weight: var(--fw-strong); line-height: 1; }
+.tdy-week-mk { display: grid; place-items: center; height: 16px; color: var(--text-2); font-size: var(--fs-4); }
+.tdy-week-day[data-mark="fail"] .tdy-week-mk { color: var(--danger-text); }
+.tdy-week-day[data-mark="none"] { color: var(--text-2); }
+.tdy-week-dot { width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--warn); }
+.tdy-week-n { font-size: var(--fs-4); line-height: 1; }
 
 /* ── 편 볼 것 (12-13 #focus-one) — 맨 위 볼 것 하나만 종이 위에 크게 ─────────────────────
    머리(칩 · 출처 · 시각 · 1 / N) · 제목(확인 명령이면 결과 끝 줄, 기계 글씨 굵게) · 기계 글씨 판(꺼진 면) · 동작(채운

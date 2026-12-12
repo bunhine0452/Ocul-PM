@@ -718,6 +718,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
                           workday={workday}
                           weather={sky.weather}
                           entryCount={entries.length}
+                          dateLabel={dateLabel}
                           onOpenJournal={() => onNavigate("journal")}
                         />
                       ) : null}
