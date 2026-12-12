@@ -670,7 +670,9 @@ describe("한 칼럼과 첫 기록 전", () => {
       } satisfies Session,
     ];
     renderToday();
-    const live = await screen.findByRole("region", { name: t("today.live.title") });
+    // 12-13: 오래 조용한 세션은 볼 것 목록 끝의 한 줄(묶음이 아니다).
+    await waitFor(() => expect(checkCard().querySelector('[data-kind="live"]')).not.toBeNull());
+    const live = checkCard().querySelector('[data-kind="live"]') as HTMLElement;
     // 통과한 판정은 예외가 아니다 — 「먼저 볼 것」 에는 서지 않고, 오른쪽 칸의 계획 선에만 이름이 있다.
     expect(within(screen.getByRole("region", { name: t("today.check.title") })).queryByText("통과한 계획")).toBeNull();
     expect(within(screen.getByRole("region", { name: t("nav.planner") })).getByText("통과한 계획")).toBeInTheDocument();

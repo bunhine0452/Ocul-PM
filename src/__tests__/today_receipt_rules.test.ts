@@ -30,9 +30,10 @@ describe("colour only for exceptions", () => {
     expect(rules).not.toMatch(/var\(--accent\)/);
   });
 
-  it("a running session's dot is grey; only a quiet one is amber", () => {
-    expect(rules).toMatch(/\.tdy-sess-dot \{[^}]*background: var\(--text-2\)/);
-    expect(rules).toMatch(/\.tdy-sess-dot\.is-quiet \{[^}]*background: var\(--warn\)/);
+  // 12-13: 도는 세션의 점과 묶음은 걷혔다 — 오래 조용한 세션 한 줄은 머리카락 선의 상태 칩, 조용한 시간만 호박색 글.
+  it("running sessions draw nothing; a quiet one is a hairline state chip with only its hours in amber", () => {
+    expect(rules).not.toMatch(/\.tdy-sess/);
+    expect(rules).toMatch(/\.tdy-warn \{[^}]*color: var\(--warn-text\)/);
   });
 
   it("links are the app's one text link (body ink, faint underline); group heads are transparent until hovered", () => {

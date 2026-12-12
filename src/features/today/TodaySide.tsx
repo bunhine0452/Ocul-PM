@@ -1,14 +1,13 @@
 /**
- * 오늘 화면의 곁 — 머리 끝의 조용한 링크 · 지금 일하는 중 (첫 기록까지 세 걸음은 `FirstSteps.tsx`).
+ * 오늘 화면의 곁 — 머리 끝의 조용한 링크 · 오래 조용한 작업 세션 한 줄 (첫 기록까지 세 걸음은 `FirstSteps.tsx`).
  *
  * 다른 기기와 주고받은 것은 날마다 바뀌는 예외가 아니라 머리 끝의 **수** 하나로만 선다(영수증 규칙 5). 예전엔
- * 이것들이 「먼저 볼 것」 밖에 한 줄씩 넷까지 쌓여 가운뎃점과 괄호가 겹친 요약문처럼 읽혔다(11-15). 누가 돌고
- * 있는지(멈췄나)는 카드 하나, 기록이 하나도 없는 프로젝트는 첫 기록까지의 세 걸음 카드 하나다.
+ * 이것들이 「먼저 볼 것」 밖에 한 줄씩 넷까지 쌓여 가운뎃점과 괄호가 겹친 요약문처럼 읽혔다(11-15). 오래 조용한
+ * 세션은 볼 것 목록 끝의 한 줄, 기록이 하나도 없는 프로젝트는 첫 기록까지의 세 걸음 카드 하나다.
  */
 
 import type { ReactNode } from "react";
 
-import { Disclosure } from "@/components/Disclosure";
 import { SquareTerminal } from "@/components/Icons";
 import type { TermInfo } from "@/api/terminal";
 import { agentLabel } from "@/features/today/agentColor";
@@ -18,9 +17,10 @@ import type { Arrived, LocalOnly } from "@/lib/bindings";
 import { Num } from "./todayFormat";
 import type { LiveSession } from "./useLiveSessions";
 import { QUIET_MINUTES } from "./useLiveSessions";
+import { rowProps, type RowNav } from "./todayRowText";
 
 /**
- * 「지금 일하는 중」 이 조용해졌을 때 보낼 터미널 세션 — 이 창에서 무언가 돌고 있는 세션이 **하나**일 때만.
+ * 오래 조용한 세션 줄이 보낼 터미널 세션 — 이 창에서 무언가 돌고 있는 세션이 **하나**일 때만.
  * 작업 세션(워처)과 터미널 세션은 이어져 있지 않다: 에이전트가 바깥 터미널에서 돌고 앱 안에는 빈 셸만 있거나,
  * 돌고 있는 세션이 둘이면 어느 것이 그 에이전트인지 모른다 — 엉뚱한 곳을 보여 주느니 단추를 세우지 않는다.
  */
@@ -29,116 +29,74 @@ export function liveTerm(terms: readonly TermInfo[]): TermInfo | null {
   return running.length === 1 ? running[0] : null;
 }
 
-/**
- * 「지금 일하는 중」 이 한 번에 세우는 줄 수 (11-22). 세션이 이만큼 이하면 다 보인다 — 서넛 돌리는 사람에게 접힘은
- * 클릭 하나를 더 시킬 뿐이다. 넘으면 **조용한 세션만**(이만큼까지) 줄로 서고 나머지는 한 줄로 접힌다: 잘 돌고
- * 있는 세션은 예외가 아니다. 세션 40개가 도는 날 40줄이 섰고 볼 것(30분 넘게 조용한 셋)이 그 사이에 묻혔다.
- */
-export const LIVE_LIMIT = 5;
-
 /** 세션 하나가 마지막 기록(없으면 시작)에서 몇 분 지났는가. */
 function quietMinutes(s: LiveSession, now: number): number {
   return Math.floor((now - (s.lastRecordAt ?? s.startedAt)) / 60_000);
 }
 
-function LiveRow({ s, now, term, onShowTerminal }: { s: LiveSession; now: number; term: TermInfo | null; onShowTerminal: (id: number) => void }) {
-  const { t } = useT();
-  const quietMin = quietMinutes(s, now);
-  const quiet = quietMin >= QUIET_MINUTES;
-  return (
-    <li className="tdy-sess">
-      {/* 평소에는 회색 점 — 돌고 있는 것은 예외가 아니다(영수증 규칙 1). 조용해졌을 때만 호박색. */}
-      <span className={"tdy-dot tdy-sess-dot" + (quiet ? " is-quiet" : "")} aria-hidden="true" />
-      <div className="tdy-grow">
-        <div>
-          {s.agentId ? agentLabel(s.agentId) : t("today.live.unknownAgent")}
-          {s.conversations > 1 ? <span className="tdy-meta"> · {t("today.live.conversations", { n: s.conversations })}</span> : null}
-        </div>
-        {quiet ? (
-          // 묻지 않고 사실만 — 「멈췄는지 볼까요?」 는 볼 곳을 주지 않았다. 볼 곳은 그 터미널이다.
-          <div className="tdy-meta tdy-quiet">
-            <span className="tdy-warn">
-              {quietMin >= 60 ? t("today.live.quietHours", { n: Math.floor(quietMin / 60) }) : t("today.live.quiet", { n: quietMin })}
-            </span>
-            {term ? (
-              <button type="button" className="text-link" onClick={() => onShowTerminal(term.id)}>
-                {t("today.check.openTerminal")}
-              </button>
-            ) : null}
-          </div>
-        ) : (
-          <div className="tdy-meta">
-            {s.lastRecordAt != null
-              ? t("today.live.last", { ago: relativeTime(s.lastRecordAt, now) })
-              : t("today.live.noneYet", { ago: relativeTime(s.startedAt, now) })}
-          </div>
-        )}
-      </div>
-    </li>
-  );
+/** 조용한 세션 — 마지막 일지(없으면 시작)에서 `QUIET_MINUTES` 넘게 지난 열린 작업 세션, 가장 오래 조용한 것이 앞. */
+export function quietSessions(sessions: readonly LiveSession[], now: number): LiveSession[] {
+  return sessions.filter((s) => quietMinutes(s, now) >= QUIET_MINUTES).sort((a, b) => quietMinutes(b, now) - quietMinutes(a, now));
+}
+
+function quietWords(t: ReturnType<typeof useT>["t"], s: LiveSession, now: number): string {
+  const min = quietMinutes(s, now);
+  return min >= 60 ? t("today.live.quietHours", { n: Math.floor(min / 60) }) : t("today.live.quiet", { n: min });
 }
 
 /**
- * 누가 돌고 있고 누가 조용해졌는가. 조용한 세션(마지막 기록에서 `QUIET_MINUTES` 넘음)이 앞에, 가장 오래 조용한
- * 것부터 선다. 세션이 `LIVE_LIMIT` 를 넘으면 조용한 것만 줄로 서고 나머지는 접힌 한 줄이 수로 말한다(영수증
- * 규칙 5) — 조용한 세션이 없으면 그 줄이 「30분 넘게 조용한 세션은 없어요」 다. 접힌 쪽에 조용한 세션이 남으면
- * 그 수를 경고색으로 적는다(접혀서 예외가 사라지면 안 된다).
+ * 오래 조용한 작업 세션 — 볼 것 목록 끝(「다음」 앞)의 한 줄 (12-13, 「지금 일하는 중」 묶음을 걷으며 옮겼다).
+ *
+ * 잘 돌고 있는 세션은 예외가 아니다 — 터미널 탭 · ⌘K 의 세션 묶음 · 기다림 줄이 이미 보인다. 그 묶음만 말하던 것은
+ * 「14시간째 일지 없음」 하나였다: 일지에 이미 적힌 파일을 계속 고치면 「일지 없음」(일지 없는 변경) 줄에도 서지
+ * 않는다. 몇 개든 한 줄이고(가장 오래 조용한 것 + 「외 N」), 칩은 「다음」 처럼 머리카락 선의 상태 이름이라 볼 것의
+ * 수(탭의 수 · 머리의 큰 수)에 들지 않는다 — 조용한 시간만 호박색 글이다(영수증 규칙 1). 이 창에서 무언가 도는
+ * 터미널 세션이 하나일 때만 그리로 가는 단추를 둔다(`liveTerm`).
  */
-export function LiveCard({
+export function QuietRow({
   sessions,
   now,
+  nav,
   term,
   onShowTerminal,
 }: {
+  /** `quietSessions` 의 결과 — 비어 있지 않다. */
   sessions: LiveSession[];
   now: number;
-  /** 이 창의 터미널 세션 — 없으면 「터미널에서 보기」 를 세우지 않는다(바깥 터미널에서 도는 에이전트다). */
+  nav: RowNav;
   term: TermInfo | null;
   onShowTerminal: (id: number) => void;
 }) {
   const { t } = useT();
-  if (sessions.length === 0) return null;
-  const isQuiet = (s: LiveSession) => quietMinutes(s, now) >= QUIET_MINUTES;
-  // 조용한 것이 앞, 그 안에서는 오래 조용한 순. 나머지는 받은 차례 그대로(sort 는 안정 정렬이다).
-  const ordered = [...sessions].sort((a, b) => {
-    const qa = isQuiet(a);
-    const qb = isQuiet(b);
-    if (qa !== qb) return qa ? -1 : 1;
-    return qa ? quietMinutes(b, now) - quietMinutes(a, now) : 0;
-  });
-  const fold = ordered.length > LIVE_LIMIT;
-  const shown = fold ? ordered.filter(isQuiet).slice(0, LIVE_LIMIT) : ordered;
-  const rest = fold ? ordered.slice(shown.length) : [];
-  const restQuiet = rest.filter(isQuiet).length;
-  const row = (s: LiveSession) => <LiveRow key={s.id} s={s} now={now} term={term} onShowTerminal={onShowTerminal} />;
+  const [first, ...rest] = sessions;
+  const agentOf = (s: LiveSession) => (s.agentId ? agentLabel(s.agentId) : t("today.live.unknownAgent"));
+  const quiet = quietWords(t, first, now);
+  const meta = [
+    first.conversations > 1 ? t("today.live.conversations", { n: first.conversations }) : null,
+    first.lastRecordAt != null ? t("today.live.last", { ago: relativeTime(first.lastRecordAt, now) }) : t("today.live.noneYet", { ago: relativeTime(first.startedAt, now) }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <section className="card tdy-card" aria-labelledby="tdy-live-h">
-      <header className="tdy-ch">
-        <h2 id="tdy-live-h">{t("today.live.title")}</h2>
-        <span className="tdy-cnt">{sessions.length}</span>
-      </header>
-      {shown.length > 0 ? <ul className="tdy-list">{shown.map(row)}</ul> : null}
-      {rest.length > 0 ? (
-        <Disclosure
-          className="tdy-live-rest"
-          // 이름 → 수 → 단서 차례다. 단서(접힌 쪽의 조용한 세션)를 이름에 넣으면 「기록 없음 22 35」 처럼 두 수가
-          // 붙어 읽혔다. 조용한 세션이 하나도 없을 때는 문장이 곧 답이라 수를 붙이지 않는다 — 몇 개인지는 카드
-          // 머리가 이미 말한다(「…없어요 40」 은 문장 뒤에 수가 매달렸다).
-          label={restQuiet > 0 || shown.length > 0 ? t("today.live.rest") : t("today.live.noneQuiet", { n: QUIET_MINUTES })}
-          count={
-            restQuiet > 0 ? (
-              <>
-                {rest.length} · <span className="tdy-warn">{t("today.live.restQuiet", { m: restQuiet })}</span>
-              </>
-            ) : shown.length > 0 ? (
-              rest.length
-            ) : undefined
-          }
-        >
-          <ul className="tdy-list">{rest.map(row)}</ul>
-        </Disclosure>
+    <li {...rowProps(nav)} className="tdy-row tdy-live" data-kind="live" aria-label={`${t("today.live.chip")}: ${agentOf(first)} · ${quiet}`}>
+      <span className="chip hairline">{t("today.live.chip")}</span>
+      <div className="tdy-row-t">
+        <div className="tdy-row-title" title={sessions.map((s) => `${agentOf(s)} · ${quietWords(t, s, now)}`).join("\n")}>
+          {agentOf(first)} · <span className="tdy-warn">{quiet}</span>
+          {rest.length > 0 ? <span className="tdy-meta"> · {t("today.focus.more", { n: rest.length })}</span> : null}
+        </div>
+        <div className="tdy-meta" title={meta}>
+          {meta}
+        </div>
+      </div>
+      {term ? (
+        <div className="tdy-acts">
+          <button type="button" className="btn ghost quiet sm" onClick={() => onShowTerminal(term.id)}>
+            {t("today.check.openTerminal")}
+          </button>
+        </div>
       ) : null}
-    </section>
+    </li>
   );
 }
 
