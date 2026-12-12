@@ -5,6 +5,10 @@ Shows a pull request's **Ocul receipt** as one comment (kept up to date) and in 
 - which changed files are in **no journal entry**
 - which journal entries **ran a command** in their verification section, with the result line
 - each plan's **last check command result**
+- changes that **weaken the checks** — a test newly skipped (`.skip` · `.only` · `#[ignore]` · `pytest.mark.skip` …),
+  fewer test lines, a deleted test file, a CI failure swallowed (`|| true` · `continue-on-error: true` · `set +e` ·
+  `--passWithNoTests`), a lowered coverage threshold. Read from the diff's added and removed lines with the same rule
+  table the app uses (`src-tauri/src/git/weakened_rules.json`); shown right under the head line, only when present.
 
 It reads the repository's `.oculpm/` records. No LLM, no Ocul app, no account — the same
 deterministic receipt the app's 「영수증 복사」 and the VS Code extension's *Copy PR receipt* build.
@@ -38,11 +42,11 @@ jobs:
 | `path` | `.` | Folder that holds `.oculpm/`. |
 | `token` | `github.token` | Used only to write the comment. |
 
-Outputs: `journals` · `proven` · `unrecorded` · `failing` (counts).
+Outputs: `journals` · `proven` · `unrecorded` · `failing` · `weakened` (counts).
 
 ## What it touches
 
-- Runs `git merge-base` · `git diff --name-only` · `git rev-list --count` in the checkout.
+- Runs `git merge-base` · `git diff --name-only` · `git diff -U0` · `git rev-list --count` in the checkout.
 - Reads `.oculpm/journal/**` and `.oculpm/planner/*.md`.
 - Calls this repository's GitHub API to list and write **one** issue comment. Nothing else leaves the runner.
 - On pull requests from forks the token is read-only: the comment is skipped with a warning and the receipt stays in the job summary.

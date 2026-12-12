@@ -41,6 +41,13 @@ function branchOf(root: string, base: string, baseLabel: string, branch: string)
   const changed = git(root, ["diff", "--name-only", "--relative", "-z", from, "HEAD", "--", "."])
     .split("\0")
     .filter((f) => f !== "");
+  // 검증 약화 칸의 재료 — 더한 줄 · 지운 줄. 못 읽으면 그 칸만 빠진다(영수증은 선다).
+  let patch: string | undefined;
+  try {
+    patch = git(root, ["diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "-M", "--src-prefix=a/", "--dst-prefix=b/", "--relative", from, "HEAD", "--", "."]);
+  } catch {
+    patch = undefined;
+  }
   const planner = join(root, ".oculpm", "planner");
   return {
     branch,
@@ -48,6 +55,7 @@ function branchOf(root: string, base: string, baseLabel: string, branch: string)
     commits: Number(git(root, ["rev-list", "--count", `${from}..HEAD`]).trim()) || 0,
     changed,
     planFiles: existsSync(planner) ? readdirSync(planner) : [],
+    patch,
     read: (path) => {
       try {
         return readFileSync(join(root, path), "utf8");
@@ -101,7 +109,7 @@ async function main(): Promise<number> {
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `journals=${r.journals}\nproven=${r.proven}\nunrecorded=${r.unrecorded.length}\nfailing=${r.failing.length}\n`,
+      `journals=${r.journals}\nproven=${r.proven}\nunrecorded=${r.unrecorded.length}\nfailing=${r.failing.length}\nweakened=${r.weakened ?? 0}\n`,
     );
   }
 
