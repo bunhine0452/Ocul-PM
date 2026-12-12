@@ -82,12 +82,12 @@
                    U+FFE0-FFE6;
 }
 
-/* Pretendard Hangul — Windows·Linux UI 고정폭(--mono)의 한글 전담 (크로스플랫폼
-   {#ui-mono-hangul}). 파일은 위 'Pretendard Variable' 과 **같은 것**이라 새로 받지
-   않는다. 그 OS 의 코딩 글꼴(Cascadia Mono·DejaVu Sans Mono)에는 한글이 없어 다음
-   후보로 넘어오는데, 여기서 D2Coding 을 받으면 xterm 격자용 advance(1.204em) 때문에
-   한글 사이가 벌어진다. unicode-range 로 한글·CJK 구두점·전각에만 끼어들어 라틴은
-   늘 그 OS 의 고정폭이 그린다. macOS 스택은 이 이름을 부르지 않는다(D3). */
+/* Pretendard Hangul — UI 고정폭(--mono)의 한글 전담 (크로스플랫폼 {#ui-mono-hangul}, 12-13 부터 세 OS 모두).
+   파일은 위 'Pretendard Variable' 과 **같은 것**이라 새로 받지 않는다. 코딩 글꼴(JetBrains Mono · Cascadia
+   Mono · DejaVu Sans Mono)에는 한글이 없어 다음 후보로 넘어가는데, 여기서 D2Coding 을 받으면 xterm 격자용
+   advance(1.204em) 때문에 한글 사이가 벌어진다. unicode-range 로 한글·CJK 구두점·전각에만 끼어든다 — 그래서
+   --mono 스택의 **맨 앞**에 서도 라틴은 다음 글꼴이 그린다. macOS 는 예전엔 시스템 폴백(Apple SD Gothic Neo)에
+   맡겼는데, 시안 2판이 기계 글씨 안의 한글을 본문과 같은 Pretendard 로 정했다. */
 @font-face {
     font-family: 'Pretendard Hangul';
     src: url('./assets/fonts/Pretendard-subset.woff2') format('woff2');
@@ -95,6 +95,23 @@
     font-style: normal;
     font-display: swap;
     unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF00-FFEF;
+}
+
+/* JetBrains Mono Latin — 기계 글씨(--mono)의 라틴 (12-13 시안 2판 {#mono-face}). 예전 스택은 각 OS 의 코딩
+   글꼴(SF Mono · Cascadia Mono · DejaVu Sans Mono)이라 세 OS 의 확인 명령 · 경로 · 해시가 서로 다른 얼굴이었다.
+   이제 한 얼굴이다 — 0 은 가운데 점이 있어 O 와 갈린다(키캡 `.kbd` 도 이 글꼴이다).
+   파일: fontsource `@fontsource-variable/jetbrains-mono` 5.2.8 의 latin 조각(wght 100~800 가변, 40KB) 그대로.
+   사용 허락은 SIL OFL 1.1 — 같은 폴더의 JetBrainsMono-OFL.txt. 번들 파일만 쓴다(웹뷰는 바깥에 닿지 않는다).
+   unicode-range 는 그 조각이 가진 범위 — 화살표(→ ↔) · 체크(✓) · ⌘ 같은 기호는 다음 글꼴(SF Mono …)이 그린다.
+   터미널은 이 글꼴을 쓰지 않는다(xterm 격자는 Menlo + 'D2Coding Term', termStore.ts `fontStack`). */
+@font-face {
+    font-family: 'JetBrains Mono Latin';
+    src: url('./assets/fonts/JetBrainsMono-latin.woff2') format('woff2');
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+                   U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @plugin "@tailwindcss/typography";
