@@ -89,6 +89,27 @@ describe("DeepLinkSheet", () => {
   });
 });
 
+describe("DeepLinkSheet — 처리하는 사이 온 다음 링크", () => {
+  it("앞 링크가 끝나도 지워지지 않고 다시 묻는다", async () => {
+    let finish: () => void = () => {};
+    const onAccept = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const r = render(<DeepLinkSheet onAccept={onAccept} />);
+    emit!({ action: "open", project: "/Users/me/first", view: null });
+    await waitFor(() => expect(r.getByText("/Users/me/first")).toBeTruthy());
+
+    fireEvent.click(r.getByRole("button", { name: "열기" }));
+    await waitFor(() => expect(onAccept).toHaveBeenCalledTimes(1));
+    emit!({ action: "open", project: "/Users/me/second", view: null });
+    await waitFor(() => expect(r.getByText("/Users/me/second")).toBeTruthy());
+
+    finish();
+    // 둘째 링크의 시트가 남아 있고, 단추가 다시 살아나며, 승인은 아직 한 번뿐이다.
+    await waitFor(() => expect((r.getByRole("button", { name: "열기" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(r.getByText("/Users/me/second")).toBeTruthy();
+    expect(onAccept).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("openNavFor — open 링크의 view 를 WindowNavigate 로", () => {
   const views = ["today", "journal", "planner"] as const;
   it("알려진 화면이면 그 화면, 모르는 view 는 today", () => {
