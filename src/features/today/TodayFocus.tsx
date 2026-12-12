@@ -151,8 +151,10 @@ export function TodayFocus({
           </span>
         ) : null}
         {when ? <span className="tdy-f-when mono">{when}</span> : null}
-        <span className="tdy-f-pos mono" aria-label={t("today.focus.pos", { n: 1, of: total })}>
-          1 / {total}
+        {/* 이름은 가린 글로 — 역할 없는 span 의 `aria-label` 은 화면 읽기가 읽지 않아 「1 / 4」 만 들렸다(오늘 한 일의 파일 수와 같은 모양). */}
+        <span className="tdy-f-pos mono">
+          <span className="tdy-sr">{t("today.focus.pos", { n: 1, of: total })}</span>
+          <span aria-hidden="true">1 / {total}</span>
         </span>
       </div>
       {verdict ? (
