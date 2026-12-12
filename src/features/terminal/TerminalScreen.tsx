@@ -17,6 +17,7 @@ import { oculpmApi } from "@/api/oculpm";
 import { planApi } from "@/api/plan";
 import { projectsApi } from "@/api/projects";
 import { EmptyState } from "@/components/EmptyState";
+import { KeyCaps } from "@/components/KeyCaps";
 import { X } from "@/components/Icons";
 import { firstNext } from "@/features/today/todayModel";
 import { useT } from "@/i18n";
@@ -681,7 +682,7 @@ export function TerminalScreen({
                     <button type="button" className="btn primary" onClick={() => void runNext()}>
                       {t("terminal.runNext")}
                     </button>
-                    <button type="button" className="btn" onClick={() => void add()}>
+                    <button type="button" className="btn ghost quiet" onClick={() => void add()}>
                       {t("terminal.emptyShell")}
                     </button>
                   </>
@@ -693,9 +694,7 @@ export function TerminalScreen({
                     onClick={() => void add()}
                   >
                     {t("terminal.new")}
-                    <kbd className="kbd" aria-hidden="true">
-                      {kbd("⌘T", "terminal")}
-                    </kbd>
+                    <KeyCaps keys="⌘T" family="terminal" />
                   </button>
                 )
               }

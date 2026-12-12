@@ -5,30 +5,35 @@
 
    왼쪽 기준선은 하나 — 탭의 점 · 칸 머리 · 레인 띠 · 빈 문장 · 터미널 글자가 모두 --space-5 에서
    시작한다(예전엔 10 · 12 · 16 · 20px 다섯 갈래였다).
+
+   12-13 시안 2판(#diff-terminal-settings): 바탕은 하나 — 탭 줄 · 끊긴 세션 줄 · 레인 띠 · 칸 머리가 터미널 면과 같은
+   --bg-content 위에 선다(창 바탕 --bg-window 로 한 겹 밝게 떠 있던 것). 줄 높이는 묶음 머리와 같은 36, 글자는 13 한 단,
+   줄 안의 단추는 조용한 단추(테 없음)다.
    ============================================================ */
 
-.tm-split { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tm-empty { margin: 0; padding: var(--space-5); font-size: var(--fs-3); color: var(--text-2); }
-.tm-empty-state.es--rich { padding-left: var(--space-5); padding-right: var(--space-5); }
+.tm-split { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--term-bg); }
+.tm-empty { margin: 0; padding: var(--space-5); font-size: var(--fs-4); color: var(--text-2); }
+/* 빈 화면 — 문장은 본문 15, 위로 24 띄워 탭 줄 자리 밑에 선다. 단추는 채운 것 하나 + 조용한 것. */
+.tm-empty-state.es--rich { padding: var(--space-8) var(--space-5) 0; font-size: var(--fs-6); color: var(--text); }
 
 /* ── 다시 켠 뒤 끊긴 세션 (12-12) — 맨 위 한 줄, 색 없는 제안(예외가 아니다). 높이는 탭 줄과 같다. ───── */
 .tm-cutoff {
   flex: none; display: flex; align-items: center; gap: var(--space-3);
-  min-height: calc(var(--ctl-3) + 7px); padding: 0 var(--space-2) 0 var(--space-5);
-  border-bottom: 1px solid var(--sep); background: var(--bg-window); font-size: var(--fs-3); color: var(--text-2);
+  min-height: 36px; padding: 0 var(--space-2) 0 var(--space-5);
+  border-bottom: 1px solid var(--sep); background: var(--bg-content); font-size: var(--fs-4); color: var(--text-2);
 }
 .tm-cutoff-word { min-width: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ── 탭 줄 — 높이 고정(26 + 위아래 3), 스크롤바 없음. 넘치면 끝의 「+3」 ─────────────────────── */
+/* ── 탭 줄 — 높이 고정 36(탭 26 + 위아래 5), 스크롤바 없음. 넘치면 끝의 「+3」 ─────────────────────── */
 .tm-tabs {
   flex: none; position: relative; z-index: var(--z-strip);
-  display: flex; align-items: stretch; height: calc(var(--ctl-3) + 7px);
+  display: flex; align-items: stretch; height: 36px;
   padding: 0 var(--space-2) 0 calc(var(--space-5) - var(--space-3));
-  border-bottom: 1px solid var(--sep); background: var(--bg-window);
+  border-bottom: 1px solid var(--sep); background: var(--bg-content);
 }
 .tm-tabs-scroll {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-1);
-  padding: 3px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  padding: 5px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
 }
 .tm-tabs-scroll::-webkit-scrollbar { display: none; }
 .tm-tab { flex: none; position: relative; display: flex; align-items: center; max-width: 260px; height: var(--ctl-3); border-radius: var(--radius-s); }
@@ -59,16 +64,16 @@
 .tm-dot.is-none { background: transparent; box-shadow: inset 0 0 0 1px var(--sep-strong); }
 /* 번호는 기계 글씨 — 닫기 확인 · 보내기 대화상자 · 알림이 같은 번호를 부른다 (영수증 규칙 2). */
 .tm-num {
-  flex: none; font-family: var(--mono); font-size: var(--fs-3); color: var(--text-2);
+  flex: none; font-family: var(--mono); font-size: var(--fs-4); color: var(--text-2);
   font-variant-numeric: tabular-nums; font-variant-ligatures: none;
 }
 .tm-name { min-width: 0; font-size: var(--fs-4); font-weight: var(--fw-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tm-meta { min-width: 0; font-size: var(--fs-3); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-meta { min-width: 0; font-size: var(--fs-4); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-meta.is-warn { color: var(--warn-text); }
 .tm-meta.is-danger { color: var(--danger-text); }
 /* Claude 가 일했는데 시작 뒤 일지 0 (11-02) — 실패가 아니라 확인해 볼 것이라 경고 글자색만. 다른 앰버 낱말처럼
    낱말일 뿐이다(누르면 탭을 고른다) — 기록 부탁은 칸 위 띠의 단추가 한다. */
-.tm-norec { flex: none; font-size: var(--fs-3); color: var(--warn-text); }
+.tm-norec { flex: none; font-size: var(--fs-4); color: var(--warn-text); }
 /* 닫기 — 점 자리에 겹친다. 가리킬 때 · 고른 탭 · 탭 안에 포커스가 있을 때만(탭 줄이 × 로 줄무늬지지 않게).
    누르는 자리는 탭 왼쪽 끝부터 24px × 탭 높이(WCAG 2.5.8) — 보이는 네모는 15px 그대로(그림의 바탕). 15px 이던
    때는 겨누기 어려웠고, 겹쳐 넓히면 옆 번호를 덮었다 — 점 뒤에 4px 를 더 띄워 번호가 24px 밖에서 시작한다. */
@@ -108,7 +113,7 @@
 .tm-more {
   display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-3); padding: 0 var(--space-3);
   border: 0; border-radius: var(--radius-s); background: transparent; color: var(--text-2);
-  font: inherit; font-size: var(--fs-3); cursor: pointer;
+  font: inherit; font-size: var(--fs-4); cursor: pointer;
 }
 .tm-more:hover, .tm-more[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
 .tm-more:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
@@ -176,10 +181,10 @@
 .tm-pane-head {
   flex: none; display: flex; align-items: center; gap: var(--space-2);
   height: calc(var(--ctl-3) + 1px); padding: 0 0 0 var(--space-5);
-  border-bottom: 1px solid var(--sep); background: var(--bg-window); color: var(--text-2);
+  border-bottom: 1px solid var(--sep); background: var(--bg-content); color: var(--text-2);
 }
 .tm-pane-head .tm-name { color: var(--text-2); }
-.tm-leaf.is-active .tm-pane-head { color: var(--text); background: linear-gradient(var(--bg-active), var(--bg-active)), var(--bg-window); }
+.tm-leaf.is-active .tm-pane-head { color: var(--text); background: linear-gradient(var(--bg-active), var(--bg-active)), var(--bg-content); }
 .tm-leaf.is-active .tm-pane-head .tm-name { color: var(--text); }
 .tm-note-sp { flex: 1; }
 /* 기다리는 칸(고른 칸이 아닐 때)은 1px 앰버 테, 끝난 칸의 화면은 흐리게 — 마지막 화면이 산 것처럼 남지 않게. */

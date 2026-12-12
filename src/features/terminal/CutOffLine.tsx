@@ -61,7 +61,7 @@ export function CutOffLine({ projectId }: { projectId: number }) {
       <span className="tm-cutoff-word">{t("terminal.cutOff.line", { n: list.length })}</span>
       <button
         type="button"
-        className="btn sm"
+        className="btn ghost quiet"
         disabled={busy}
         title={t("terminal.cutOff.resumeTitle")}
         onClick={() => void resumeAll()}
