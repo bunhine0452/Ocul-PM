@@ -9,7 +9,8 @@ import { en } from "@/i18n/en";
 import { ko } from "@/i18n/ko";
 
 const TODAY = [["j", "k"], ["v"], ["r"]];
-const DIFF = [["j", "k"], ["[", "]"], ["n", "p"], ["⌥n"], ["v"], ["c"], ["e"]];
+const DIFF = [["j", "k"], ["n", "p"], ["[", "]"], ["⌥n"], ["v"], ["c"]];
+const DIFF_END = [["⌘E"], ["⌘K"]];
 
 describe.each([
   ["ko", ko],
@@ -18,10 +19,11 @@ describe.each([
   it("finds the same keys in both languages", () => {
     expect(parseKeyHints(dict["today.kbd.hint"]).map((g) => g.keys)).toEqual(TODAY);
     expect(parseKeyHints(dict["diff.keysHint"]).map((g) => g.keys)).toEqual(DIFF);
+    expect(parseKeyHints(dict["diff.keysHintEnd"]).map((g) => g.keys)).toEqual(DIFF_END);
   });
 
   it("never leaves a group without a meaning", () => {
-    for (const key of ["today.kbd.hint", "diff.keysHint", "keys.globalHint"] as const) {
+    for (const key of ["today.kbd.hint", "diff.keysHint", "keys.globalHint", "diff.keysHintEnd"] as const) {
       for (const g of parseKeyHints(dict[key])) expect(g.label, `${key}: ${g.keys.join(" ")}`).not.toBe("");
     }
   });

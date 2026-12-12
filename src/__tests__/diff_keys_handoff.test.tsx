@@ -102,6 +102,10 @@ describe("focus", () => {
 
 describe("keys the cheatsheet promises are keys the screen hears", () => {
   const press = (el: Element, keys: string) => {
+    if (keys === "⌘↩") {
+      fireEvent.keyDown(el, { key: "Enter", metaKey: true });
+      return;
+    }
     const alt = keys.startsWith("⌥");
     const key = alt ? keys.slice(1) : keys;
     fireEvent.keyDown(el, { key, altKey: alt, code: alt ? "Key" + key.toUpperCase() : undefined });
@@ -173,6 +177,12 @@ describe("keys the cheatsheet promises are keys the screen hears", () => {
         press(split(), "e");
         await waitFor(() => expect(fx.openInEditor).toHaveBeenCalledWith("/tmp/proj", "src/w1.ts", expect.any(String), 2));
       },
+      "keys.diffSend": async () => {
+        const before = fx.sent.length;
+        press(split(), "⌘↩");
+        await waitFor(() => expect(fx.sent.length).toBe(before + 1));
+        expect(fx.sent[fx.sent.length - 1]).toMatchObject({ kind: "file", ref: "src/w1.ts" });
+      },
     };
     expect(rows.map((r) => r.labelKey).sort()).toEqual(Object.keys(checks).sort());
     for (const r of rows) await checks[r.labelKey]();
@@ -216,22 +226,27 @@ describe("keys beyond the table", () => {
     fireEvent.keyDown(container.querySelector(".chg-split")!, { key: "j" });
     await waitFor(() => expect(container.querySelector(".diff-entry-foot")).not.toBeNull());
     const announcing = [...container.querySelectorAll("[title]")].filter((el) => el.getAttribute("title")!.includes("(v)"));
-    expect(announcing.map((el) => el.textContent)).toEqual([t("diff.viewed")]);
+    // 그 하나가 「봤음」 단추이고, 단추 안 키캡도 같은 v 다(12-13 — 키캡은 화면 읽기에서 숨긴 글자).
+    expect(announcing.map((el) => el.textContent)).toEqual([t("diff.viewed") + "v"]);
+    expect(announcing[0].getAttribute("aria-keyshortcuts")).toBe("V");
   });
 });
 
-describe("baseline and view segments", () => {
-  it("are radio groups that move with the arrow keys", async () => {
+describe("baseline segment and the view toggle", () => {
+  it("baseline is a radio group; the side-by-side view is a pressed toggle that ⌘K reads, out of the Tab order", async () => {
     seedMixed();
     fx.lastCommit = { sha: "a1b2c3d4", short_sha: "a1b2c3d", subject: "ship", changes: [{ path: "src/old.ts", op: "M" }] };
     const { container, getByRole } = renderDiffScreen();
     await waitFor(() => expect(activeName(container)).toBe("src/loose.ts"));
-    const view = getByRole("radiogroup", { name: t("diff.viewAria") });
-    const radios = view.querySelectorAll('[role="radio"]');
-    expect(radios[0].getAttribute("aria-checked")).toBe("true");
-    expect(radios[1].getAttribute("tabindex")).toBe("-1");
-    fireEvent.keyDown(radios[0], { key: "ArrowRight" });
-    await waitFor(() => expect(container.querySelector(".dl.split")).not.toBeNull());
     expect(getByRole("radiogroup", { name: t("diff.modeTitle") })).toBeTruthy();
+    // 12-13 시안 2판: 파일 머리의 보기 세그먼트는 걷고 ⌘K 로 — 단추는 눈에 안 보이는 묶음에 남아 팔레트가 읽는다.
+    const split = getByRole("button", { name: t("diff.splitView") });
+    expect(split.getAttribute("aria-pressed")).toBe("false");
+    expect(split.getAttribute("tabindex")).toBe("-1");
+    expect(split.hasAttribute("data-palette-action")).toBe(true);
+    fireEvent.click(split);
+    await waitFor(() => expect(container.querySelector(".dl.split")).not.toBeNull());
+    // 켜 둔 보기는 경로 옆 작은 낱말로 선다.
+    expect(container.querySelector(".chg-fh-state")?.textContent).toBe(t("diff.viewSplit"));
   });
 });

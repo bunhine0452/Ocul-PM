@@ -209,8 +209,10 @@ describe("V-03 — the three list panes reserve no scrollbar gutter", () => {
 describe("V-11 — the diff document starts on the same 24px line as the journal and the plan", () => {
   it("file head and the lines under the patch use --space-8 like .jd and .plv-main", () => {
     expect(rule("features/diff/changes.css", ".chg-fh")).toMatch(/padding:\s*var\(--space-3\) var\(--space-8\)/);
-    // 일지 없음 띠는 12-12 에 머리의 합치기 전 점검 줄로 들어갔다 — 그 줄은 목록 행과 같은 16px 선에서 시작한다.
-    expect(rule("features/diff/changes.css", ".chg-top")).toMatch(/padding:\s*var\(--space-1\) var\(--space-6\)/);
+    // 일지 없음 띠는 12-12 에 머리의 합치기 전 점검 줄로 들어갔다 — 12-13 시안 2판부터 머리 두 줄(브랜치 줄 · 점검 줄)도
+    // 파일 머리와 같은 24px 선에서 시작한다.
+    expect(rule("features/diff/changes.css", ".chg-head-row")).toMatch(/padding:\s*var\(--space-1\) var\(--space-8\)/);
+    expect(rule("features/diff/changes.css", ".chg-top > .chg-pre")).toMatch(/padding:\s*var\(--space-2\) var\(--space-6\) var\(--space-2\) var\(--space-8\)/);
     // 같은 칸의 패치 아래 줄(기준 설명 · 잘린 diff 영수증)도 같은 시작선이다 — 16 에 남아 8px 어긋났다.
     expect(rule("styles/screens.css", ".diff-foot")).toMatch(/padding:\s*14px var\(--space-8\)/);
     expect(rule("styles/screens.css", ".diff-cut")).toMatch(/padding:\s*var\(--space-4\) var\(--space-8\)/);

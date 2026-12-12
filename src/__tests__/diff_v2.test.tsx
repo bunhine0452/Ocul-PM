@@ -317,7 +317,7 @@ describe("PR-UI 4 — Diff screen", () => {
     await waitForBody(container);
     // Unified by default: rows have 2-col grid (no .split).
     expect(container.querySelector(".dl.split")).toBeNull();
-    fireEvent.click(getByText("나란히"));
+    fireEvent.click(getByText("나란히 보기"));
     await waitFor(() => expect(container.querySelector(".dl.split")).not.toBeNull());
   });
 
@@ -452,8 +452,9 @@ describe("변경 목록 — 기록 없음 먼저 · 일지별 묶음", () => {
     const { container } = renderDiff();
     await waitFor(() => expect(container.querySelectorAll(".chg-bh")).toHaveLength(2));
     const heads = Array.from(container.querySelectorAll(".chg-bh")).map((h) => h.textContent);
-    expect(heads[0]).toBe("일지 없음2개 파일");
-    expect(heads[1]).toBe("일지에 있음3개 파일 · 일지 2");
+    // 묶음 머리는 한 모양(12-13 시안 2판) — 이름 + 수. 일지 칸은 「일지 수 · 파일 수」.
+    expect(heads[0]).toBe("일지 없는 변경2");
+    expect(heads[1]).toBe("일지에 있음2 · 파일 3");
     // 기록 없음 쪽 파일은 바로 보이고, 일지 쪽 파일은 묶음을 펼치기 전엔 안 보인다.
     const sections = container.querySelectorAll(".chg-list section");
     expect(sections[0].querySelectorAll(".chg-name")).toHaveLength(2);
@@ -541,7 +542,7 @@ describe("변경 목록 — 기록 없음 먼저 · 일지별 묶음", () => {
     seedRecentChanges([{ path: "src/a.ts", op: "M" }]);
     const { container, queryByTitle } = renderDiff();
     await waitFor(() => expect(container.querySelectorAll(".chg-bh")).toHaveLength(1));
-    expect(container.querySelector(".chg-bh")?.textContent).toBe("일지에 있음1개 파일 · 일지 1");
+    expect(container.querySelector(".chg-bh")?.textContent).toBe("일지에 있음1 · 파일 1");
     expect(queryByTitle(/이 변경을 남긴 일지가 없어요/)).toBeNull();
   });
 });

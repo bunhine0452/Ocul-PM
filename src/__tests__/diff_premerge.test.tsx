@@ -61,7 +61,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const chips = (el: HTMLElement) =>
-  [...el.querySelectorAll(".chg-pre .chip")].map((c) => ({ id: c.getAttribute("data-check"), tone: c.className, text: c.textContent }));
+  // 칩은 이름만, 수는 칩 뒤의 기계 글씨다(12-13 시안 2판) — 줄 하나(`.chg-pre-item`)의 글이 「이름 수」.
+  [...el.querySelectorAll(".chg-pre .chip")].map((c) => ({
+    id: c.getAttribute("data-check"),
+    tone: c.className,
+    text: c.closest(".chg-pre-item")?.textContent,
+  }));
 const primaries = (el: HTMLElement) => [...el.querySelectorAll(".btn.primary")].map((b) => b.textContent);
 
 describe("premerge model", () => {
@@ -117,6 +122,8 @@ describe("premerge line on the diff screen", () => {
     expect(byId.unrecorded.tone).toContain("warn");
     expect(byId.mine.text).toBe(`${t("plan.item.user")} 2`);
     expect(byId.blocked.tone).toContain("danger");
+    // 통과한 것은 걸린 것 뒤 회색 ✓ 한 줄에 수와 함께 — 무엇을 봤는지가 숫자로 남는다(12-13).
+    expect(container.querySelector(".chg-pre-pass")?.textContent).toContain(`${t("diff.pre.stale")} 0`);
     expect(primaries(container)).toEqual([t("diff.unrecorded.ask")]);
     // 띠는 하나 — 예전의 diff 위 「일지 없음」 띠는 없다.
     expect(container.querySelectorAll(".chg-pre")).toHaveLength(1);
