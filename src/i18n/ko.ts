@@ -453,6 +453,8 @@ export const ko = {
   "palette.group.screen": "지금 화면",
   "keys.screenKeys": "이 화면의 키",
   "keys.screenKeysHint": "입력 칸 밖에서 ? 로 열어요 · 다시 누르면 닫혀요",
+  // 키 안내 바닥줄의 오른쪽 끝 — 어느 화면에서나 같은 두 키 (12-13, `KeyHints` 의 globals).
+  "keys.globalHint": "⌘E 다음 볼 것 · ⌘K 모든 동작",
 
   // ── 프로젝트 관리 다이얼로그 (App.tsx) ──────────────────────────────────
   // 탭 컨텍스트 메뉴 (2026-08-28) — 창 간 드래그의 키보드·메뉴 등가물.

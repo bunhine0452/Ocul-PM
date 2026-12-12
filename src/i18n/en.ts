@@ -463,6 +463,7 @@ export const en: Record<keyof typeof ko, string> = {
   "palette.group.screen": "This screen",
   "keys.screenKeys": "Keys for this screen",
   "keys.screenKeysHint": "Press ? outside a text field · press again to close",
+  "keys.globalHint": "⌘E next to look at · ⌘K all actions",
 
   // ── Project management dialogs (App.tsx) ────────────────────────────────
   // Tab context menu (2026-08-28) — the keyboard/menu equivalent of the drag.

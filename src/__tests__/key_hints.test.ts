@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { parseKeyHints } from "@/components/KeyHints";
+import { keyCaps, parseKeyHints } from "@/components/KeyHints";
 import { en } from "@/i18n/en";
 import { ko } from "@/i18n/ko";
 
@@ -21,8 +21,28 @@ describe.each([
   });
 
   it("never leaves a group without a meaning", () => {
-    for (const key of ["today.kbd.hint", "diff.keysHint"] as const) {
+    for (const key of ["today.kbd.hint", "diff.keysHint", "keys.globalHint"] as const) {
       for (const g of parseKeyHints(dict[key])) expect(g.label, `${key}: ${g.keys.join(" ")}`).not.toBe("");
     }
+  });
+});
+
+// 키캡 (12-13 시안 2판) — 글쇠 하나에 캡 하나. 조합 기호는 저마다 캡이고, 맥 밖에서 `t()` 가 바꾼 `Ctrl+E` 도 같다.
+describe("keycaps", () => {
+  it("splits a chord into one cap per key", () => {
+    expect(keyCaps("⌘E")).toEqual(["⌘", "E"]);
+    expect(keyCaps("⇧⌘D")).toEqual(["⇧", "⌘", "D"]);
+    expect(keyCaps("⌥n")).toEqual(["⌥", "n"]);
+    expect(keyCaps("Ctrl+Shift+D")).toEqual(["Ctrl", "Shift", "D"]);
+  });
+
+  it("leaves a plain key alone — `+` and `[` are keys too", () => {
+    expect(keyCaps("j")).toEqual(["j"]);
+    expect(keyCaps("+")).toEqual(["+"]);
+    expect(keyCaps("[")).toEqual(["["]);
+  });
+
+  it("reads a localized chord as a key, not as the meaning", () => {
+    expect(parseKeyHints("Ctrl+E next · Ctrl+K all actions").map((g) => g.keys)).toEqual([["Ctrl+E"], ["Ctrl+K"]]);
   });
 });

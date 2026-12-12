@@ -1,13 +1,19 @@
 /**
- * 화면의 키 안내 한 줄 — 「j k 이동 · v 읽음」 같은 글에서 키만 키 모양(`.kbd`)으로 세운다 (12-05).
+ * 화면의 키 안내 한 줄 — 「j k 이동 · v 읽음」 같은 글에서 키만 키캡(`.kbd`)으로 세운다 (12-05, 12-13 키캡).
  *
  * 글은 사전(i18n)의 한 줄 그대로다: ` · ` 로 묶음을 가르고, 묶음 안에서 앞에 선 짧은 토큰(ASCII 한두 글자이거나
- * ⌘ ⌥ ⇧ ⌃ 로 시작)이 키, 나머지가 그 뜻이다. 흐린 글 한 줄이던 때는 무엇이 키이고 무엇이 설명인지가 한눈에
- * 갈리지 않았다. 화면 읽기에는 원래 글 한 줄로 읽힌다.
+ * ⌘ ⌥ ⇧ ⌃ 로 시작, 또는 Windows · Linux 의 `Ctrl+E`)이 키, 나머지가 그 뜻이다. 흐린 글 한 줄이던 때는 무엇이 키이고
+ * 무엇이 설명인지가 한눈에 갈리지 않았다. 화면 읽기에는 원래 글 한 줄로 읽힌다.
+ *
+ * 모양(12-13 시안 2판): 40px 한 줄, 위에 머리카락 선, 바탕 위(primitives.css `.key-hints`). `globals` 를 주면 오른쪽
+ * 끝에 어느 화면에서나 같은 두 키(⌘E 다음 볼 것 · ⌘K 모든 동작)가 선다. 조합 키는 글쇠마다 캡 하나다(⌘ E 두 캡).
  */
+import { useT } from "@/i18n";
 
-// 키는 글쇠에 적힌 글자다 — 한두 글자의 ASCII(`j` · `[` · `?`)이거나 조합 기호로 시작한다. 두 글자 낱말(「다음」)은 뜻이다.
-const isKey = (token: string) => /^[⌘⌥⇧⌃]/.test(token) || /^[\x21-\x7e]{1,2}$/.test(token);
+// 키는 글쇠에 적힌 글자다 — 한두 글자의 ASCII(`j` · `[` · `?`)이거나 조합 기호로 시작하거나, 맥 밖에서 `t()` 가 바꾼
+// 조합(`Ctrl+E` · `Alt+N`)이다. 두 글자 낱말(「다음」)은 뜻이다.
+const isKey = (token: string) =>
+  /^[⌘⌥⇧⌃]/.test(token) || /^[\x21-\x7e]{1,2}$/.test(token) || /^(?:Ctrl|Alt|Shift)\+\S+$/.test(token);
 
 export function parseKeyHints(text: string): { keys: string[]; label: string }[] {
   return text
@@ -22,13 +28,36 @@ export function parseKeyHints(text: string): { keys: string[]; label: string }[]
     .filter((g) => g.keys.length > 0 || g.label !== "");
 }
 
-export function KeyHints({ text, className }: { text: string; className?: string }) {
+/**
+ * 키 하나를 글쇠마다의 캡으로 — `⌘E` → ⌘ · E, `⇧⌘D` → ⇧ · ⌘ · D, `Ctrl+E` → Ctrl · E. 조합이 아닌 키는 그대로 하나.
+ * 특보 띠 · 키 안내 · 단추 안의 키가 같은 규칙으로 캡을 세운다(영수증 규칙 4).
+ */
+export function keyCaps(key: string): string[] {
+  if (key.length > 1 && key.includes("+")) return key.split("+").filter(Boolean);
+  const mods = /^[⌘⌥⇧⌃]+/.exec(key)?.[0] ?? "";
+  const rest = key.slice(mods.length);
+  return [...mods, ...(rest ? [rest] : [])];
+}
+
+/** 키 하나를 캡들로 — 화면 읽기에는 숨긴다(곁의 글이나 단추 이름이 읽힌다). */
+export function KeyCaps({ keys }: { keys: string }) {
   return (
-    <p className={"key-hints" + (className ? ` ${className}` : "")}>
-      <span className="sr-only">{text}</span>
+    <span className="kbd-group" aria-hidden="true">
+      {keyCaps(keys).map((cap, i) => (
+        <kbd key={i} className="kbd">
+          {cap}
+        </kbd>
+      ))}
+    </span>
+  );
+}
+
+function HintGroups({ text }: { text: string }) {
+  return (
+    <>
       {parseKeyHints(text).map((g, i) => (
         <span key={i} className="key-hint" aria-hidden="true">
-          {g.keys.map((k, j) => (
+          {g.keys.flatMap(keyCaps).map((k, j) => (
             <kbd key={j} className="kbd">
               {k}
             </kbd>
@@ -36,6 +65,22 @@ export function KeyHints({ text, className }: { text: string; className?: string
           <span>{g.label}</span>
         </span>
       ))}
+    </>
+  );
+}
+
+export function KeyHints({ text, className, globals = false }: { text: string; className?: string; globals?: boolean }) {
+  const { t } = useT();
+  const end = globals ? t("keys.globalHint") : null;
+  return (
+    <p className={"key-hints" + (className ? ` ${className}` : "")}>
+      <span className="sr-only">{end ? `${text} · ${end}` : text}</span>
+      <HintGroups text={text} />
+      {end ? (
+        <span className="key-hints-end">
+          <HintGroups text={end} />
+        </span>
+      ) : null}
     </p>
   );
 }
