@@ -82,8 +82,8 @@ describe("each exception offers its next step", () => {
     await waitFor(() => expect(checkCard().querySelectorAll('[data-kind="verdict"]')).toHaveLength(2));
     const [withCheck, without] = [...checkCard().querySelectorAll<HTMLElement>('[data-kind="verdict"]')];
     // 12-13: 맨 위에 편 실패의 둘째 동작은 「Claude 에게 고치게 하기」(⌘↩) — 원장 줄은 다시 확인 · 계획 열기 둘이다.
-    // 키 표시(.kbd)는 이름에 들지 않는다.
-    const names = (row: HTMLElement) => within(row).getAllByRole("button").map((b) => [...b.childNodes].filter((n) => !(n instanceof Element && n.classList.contains("kbd"))).map((n) => n.textContent).join(""));
+    // 키 표시(KeyCaps 의 <kbd>)는 이름에 들지 않는다.
+    const names = (row: HTMLElement) => within(row).getAllByRole("button").map((b) => [...b.childNodes].filter((n) => !(n instanceof Element && n.matches("kbd, .kbd"))).map((n) => n.textContent).join(""));
     expect(names(withCheck)).toEqual([t("today.check.recheck"), t("today.check.fix"), t("today.check.openPlan")]);
     expect(names(without)).toEqual([t("today.check.recheck"), t("today.check.openPlan")]);
     const blockedRecheck = within(without).getByRole("button", { name: t("today.check.recheck") });

@@ -681,8 +681,7 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
         // 이 화면이 듣는 키만 — 왼쪽은 화면의 키(`useDiffKeys`), 오른쪽은 어느 화면에서나 듣는 둘(⌘E · ⌘K).
         // 편집기(e) · 보내기(⌘↩)는 단추 · ⌘K 줄 끝의 키캡이 말한다. 좁은 창(≤640)에서는 접는다.
         <footer className="chg-keys">
-          <KeyHints text={t("diff.keysHint")} />
-          <KeyHints className="chg-keys-end" text={t("diff.keysHintEnd")} />
+          <KeyHints text={t("diff.keysHint")} globals />
         </footer>
       ) : null}
 

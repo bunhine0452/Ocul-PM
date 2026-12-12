@@ -8,12 +8,21 @@
  * 모양(12-13 시안 2판): 40px 한 줄, 위에 머리카락 선, 바탕 위(primitives.css `.key-hints`). `globals` 를 주면 오른쪽
  * 끝에 어느 화면에서나 같은 두 키(⌘E 다음 볼 것 · ⌘K 모든 동작)가 선다. 조합 키는 글쇠마다 캡 하나다(⌘ E 두 캡).
  */
+import { useContext } from "react";
+import { createPortal } from "react-dom";
+
 import { useT } from "@/i18n";
+
+import { KeyBarSlotContext } from "./toolbarSlot";
 
 // 키는 글쇠에 적힌 글자다 — 한두 글자의 ASCII(`j` · `[` · `?`)이거나 조합 기호로 시작하거나, 맥 밖에서 `t()` 가 바꾼
 // 조합(`Ctrl+E` · `Alt+N`)이다. 두 글자 낱말(「다음」)은 뜻이다.
+// ↩ 와 맥 밖의 `Enter` 도 글쇠다(오늘의 「↩ 첫 동작」).
 const isKey = (token: string) =>
-  /^[⌘⌥⇧⌃]/.test(token) || /^[\x21-\x7e]{1,2}$/.test(token) || /^(?:Ctrl|Alt|Shift)\+\S+$/.test(token);
+  /^[⌘⌥⇧⌃↩]/.test(token) ||
+  /^[\x21-\x7e]{1,2}$/.test(token) ||
+  /^(?:Ctrl|Alt|Shift)\+\S+$/.test(token) ||
+  token === "Enter";
 
 export function parseKeyHints(text: string): { keys: string[]; label: string }[] {
   return text
@@ -30,26 +39,13 @@ export function parseKeyHints(text: string): { keys: string[]; label: string }[]
 
 /**
  * 키 하나를 글쇠마다의 캡으로 — `⌘E` → ⌘ · E, `⇧⌘D` → ⇧ · ⌘ · D, `Ctrl+E` → Ctrl · E. 조합이 아닌 키는 그대로 하나.
- * 특보 띠 · 키 안내 · 단추 안의 키가 같은 규칙으로 캡을 세운다(영수증 규칙 4).
+ * 단추 · 특보 띠 안의 키는 `components/KeyCaps` 가 같은 규칙으로 세운다(영수증 규칙 4).
  */
 export function keyCaps(key: string): string[] {
   if (key.length > 1 && key.includes("+")) return key.split("+").filter(Boolean);
   const mods = /^[⌘⌥⇧⌃]+/.exec(key)?.[0] ?? "";
   const rest = key.slice(mods.length);
   return [...mods, ...(rest ? [rest] : [])];
-}
-
-/** 키 하나를 캡들로 — 화면 읽기에는 숨긴다(곁의 글이나 단추 이름이 읽힌다). */
-export function KeyCaps({ keys }: { keys: string }) {
-  return (
-    <span className="kbd-group" aria-hidden="true">
-      {keyCaps(keys).map((cap, i) => (
-        <kbd key={i} className="kbd">
-          {cap}
-        </kbd>
-      ))}
-    </span>
-  );
 }
 
 function HintGroups({ text }: { text: string }) {
@@ -71,9 +67,11 @@ function HintGroups({ text }: { text: string }) {
 
 export function KeyHints({ text, className, globals = false }: { text: string; className?: string; globals?: boolean }) {
   const { t } = useT();
-  const end = globals ? t("keys.globalHint") : null;
-  return (
-    <p className={"key-hints" + (className ? ` ${className}` : "")}>
+  const slot = useContext(KeyBarSlotContext);
+  // 셸 안에서는 창 바닥의 자리로 — 거기서는 늘 오른쪽 끝에 ⌘E · ⌘K 가 서고, 화면이 준 자리 잡기 클래스는 쓰지 않는다.
+  const end = globals || slot ? t("keys.globalHint") : null;
+  const line = (
+    <p className={"key-hints" + (!slot && className ? ` ${className}` : "")}>
       <span className="sr-only">{end ? `${text} · ${end}` : text}</span>
       <HintGroups text={text} />
       {end ? (
@@ -83,4 +81,5 @@ export function KeyHints({ text, className, globals = false }: { text: string; c
       ) : null}
     </p>
   );
+  return slot ? createPortal(line, slot) : line;
 }

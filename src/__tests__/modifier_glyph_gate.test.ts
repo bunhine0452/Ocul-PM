@@ -42,6 +42,19 @@ function* walk(dir: string): Generator<string> {
 
 const rel = (file: string) => file.slice(ROOT.length + 1);
 
+/**
+ * `<KeyCaps keys="⌘↩" />` 의 `keys` 인가 — `components/KeyCaps` 가 그 글자를 `kbd()` 로 옮긴다(12-13).
+ * 속성 값 그대로이거나, 그 안의 조건식 가지(`keys={a ? "↩" : "⌘↩"}`)다.
+ */
+function isKeyCapsKeys(expr: ts.Node): boolean {
+  let n: ts.Node = expr;
+  while (n.parent && (ts.isConditionalExpression(n.parent) || ts.isJsxExpression(n.parent) || ts.isParenthesizedExpression(n.parent))) n = n.parent;
+  const attr = n.parent;
+  if (!attr || !ts.isJsxAttribute(attr) || attr.name.getText() !== "keys") return false;
+  const el = attr.parent.parent;
+  return (ts.isJsxSelfClosingElement(el) || ts.isJsxOpeningElement(el)) && el.tagName.getText() === "KeyCaps";
+}
+
 /** 이 노드(문자열 조각)를 품은 식이 `kbd(<그 식>, …)` 의 첫 인자인가. */
 function isKbdArgument(node: ts.Node): boolean {
   let expr: ts.Node = node;
@@ -52,6 +65,7 @@ function isKbdArgument(node: ts.Node): boolean {
     if (!p) return false;
     expr = p;
   }
+  if (isKeyCapsKeys(expr)) return true;
   const call = expr.parent;
   return (
     !!call &&

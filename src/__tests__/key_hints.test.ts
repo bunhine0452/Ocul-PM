@@ -10,10 +10,10 @@ import { ko } from "@/i18n/ko";
 
 // 오늘(12-13 시안 2판) — 그 화면이 실제로 듣는 키만: j k · ↩ · ⌘↩(행 안) · v(검증 없는 일지 행) · ⌘E · ⌘K(앱 어디서나).
 // ↩ 는 ASCII 가 아니라 키로 셀지 뜻의 첫 글자로 둘지가 `KeyHints` 의 몫이다 — 여기서는 어느 쪽이든 그 묶음의 첫 토큰을 본다.
-const TODAY = ["j k", "↩", "⌘↩", "v", "⌘E", "⌘K"];
+const TODAY = ["j k", "↩", "⌘↩", "v"];
 const leadOf = (g: { keys: string[]; label: string }) => (g.keys.length > 0 ? g.keys.join(" ") : g.label.split(" ")[0]);
 const DIFF = [["j", "k"], ["n", "p"], ["[", "]"], ["⌥n"], ["v"], ["c"]];
-const DIFF_END = [["⌘E"], ["⌘K"]];
+const GLOBAL = [["⌘E"], ["⌘K"]];
 
 describe.each([
   ["ko", ko],
@@ -22,11 +22,11 @@ describe.each([
   it("finds the same keys in both languages", () => {
     expect(parseKeyHints(dict["today.kbd.hint"]).map(leadOf)).toEqual(TODAY);
     expect(parseKeyHints(dict["diff.keysHint"]).map((g) => g.keys)).toEqual(DIFF);
-    expect(parseKeyHints(dict["diff.keysHintEnd"]).map((g) => g.keys)).toEqual(DIFF_END);
+    expect(parseKeyHints(dict["keys.globalHint"]).map((g) => g.keys)).toEqual(GLOBAL);
   });
 
   it("never leaves a group without a meaning", () => {
-    for (const key of ["today.kbd.hint", "diff.keysHint", "keys.globalHint", "diff.keysHintEnd"] as const) {
+    for (const key of ["today.kbd.hint", "diff.keysHint", "keys.globalHint"] as const) {
       for (const g of parseKeyHints(dict[key])) expect(g.label, `${key}: ${g.keys.join(" ")}`).not.toBe("");
     }
   });
