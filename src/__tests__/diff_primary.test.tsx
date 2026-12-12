@@ -1,8 +1,9 @@
-// 변경: 채운 단추 하나 · 동사 하나 · 일지 없음 띠 한 모양 (11-15 #diff-primary, DF-03).
+// 변경: 채운 단추 하나 · 동사 하나 · 일지 없음 한 모양 (11-15 #diff-primary, DF-03).
 //
 // 영수증 규칙 3 — 채운 단추는 화면의 다음 할 일 하나다: 보낼 메모가 있으면 「메모 N개 맡기기」, 없으면
-// 띠의 「Claude 에게 맡기기」. 세 흐름이 같은 작성기를 지나고, 맡긴 뒤의 띠는 「맡김」 이 되어 같은 요청을
-// 또 보내지 않게 한다. 「메모 모두 지우기」 는 되돌릴 수 있다.
+// 「일지 맡기기」. 세 흐름이 같은 작성기를 지나고, 맡긴 뒤에는 「맡김」 이 되어 같은 요청을 또 보내지 않게
+// 한다. 「메모 모두 지우기」 는 되돌릴 수 있다. 12-12: 일지 없음 띠는 머리의 합치기 전 점검 줄(`.chg-pre`)로
+// 들어왔다 — 띠가 둘이 되지 않게(#premerge-line).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,7 +32,7 @@ describe("one filled button", () => {
   it("is the banner's ask when there are no notes, and the notes button when there are", async () => {
     seedLoose();
     const { container } = renderDiffScreen();
-    await waitFor(() => expect(container.querySelector(".chg-banner")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector('.chg-pre [data-check="unrecorded"]')).not.toBeNull());
     expect(primaries(container)).toEqual([t("diff.unrecorded.ask")]);
 
     // 메모 편집기의 「남기기」 도 채운 단추가 아니다.
@@ -40,7 +41,7 @@ describe("one filled button", () => {
     act(() => saveNote(1, "rename"));
     await waitFor(() => expect(primaries(container)).toEqual([t("diff.notes.send", { n: 1 })]));
     // 띠의 맡기기는 보통 단추로 남는다.
-    expect([...container.querySelectorAll(".chg-banner .btn")].map((b) => b.textContent)).toContain(t("diff.unrecorded.ask"));
+    expect([...container.querySelectorAll(".chg-pre .btn")].map((b) => b.textContent)).toContain(t("diff.unrecorded.ask"));
   });
 });
 
@@ -48,32 +49,32 @@ describe("the banner", () => {
   it("hands the record request to the composer and turns into a hairline 'handed over' once sent", async () => {
     seedLoose();
     const { container, getByText } = renderDiffScreen();
-    await waitFor(() => expect(container.querySelector(".chg-banner")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector('.chg-pre [data-check="unrecorded"]')).not.toBeNull());
     fireEvent.click(getByText(t("diff.unrecorded.ask")));
     expect(fx.sent).toHaveLength(1);
     expect(fx.sent[0].prefill).toContain("- src/a.ts");
     expect(fx.sent[0].prefill).toContain("- src/b.ts");
     expect(fx.sent[0].prefill).not.toContain("src/w1.ts");
     // 작성기가 보낸 뒤에야 「맡김」 — 대화상자를 닫으면 그대로다.
-    expect(container.querySelector(".chg-banner.is-asked")).toBeNull();
+    expect(container.querySelector('.chg-pre .chip.hairline[data-check="unrecorded"]')).toBeNull();
     act(() => fx.sent[0].onSent?.());
-    await waitFor(() => expect(container.querySelector(".chg-banner.is-asked")).not.toBeNull());
-    expect(container.querySelector(".chg-banner")?.textContent).toContain(t("diff.unrecorded.asked"));
-    expect(container.querySelector(".chg-banner")?.textContent).toContain(t("diff.unrecorded.waiting"));
+    await waitFor(() => expect(container.querySelector('.chg-pre .chip.hairline[data-check="unrecorded"]')).not.toBeNull());
+    expect(container.querySelector(".chg-pre")?.textContent).toContain(t("diff.unrecorded.asked"));
+    expect(container.querySelector(".chg-pre")?.textContent).toContain(t("diff.unrecorded.waiting"));
     expect(primaries(container)).toEqual([]);
   });
 
   it("asks again once the set of unrecorded files changes", async () => {
     seedLoose();
     const { container, getByText } = renderDiffScreen();
-    await waitFor(() => expect(container.querySelector(".chg-banner")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector('.chg-pre [data-check="unrecorded"]')).not.toBeNull());
     fireEvent.click(getByText(t("diff.unrecorded.ask")));
     act(() => fx.sent[0].onSent?.());
-    await waitFor(() => expect(container.querySelector(".chg-banner.is-asked")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector('.chg-pre .chip.hairline[data-check="unrecorded"]')).not.toBeNull());
     // 에이전트가 일지 없는 파일을 하나 더 고쳤다 — 맡긴 묶음과 다르다.
     fx.groups = [entryGroup("20260820/Bugs/1000_bug_a.md", "one", ["src/w1.ts"]), looseGroup(["src/a.ts", "src/b.ts", "src/c.ts"])];
     act(() => recentChangesStore.push(1, { path: "src/c.ts", op: "A", ts: 9, read: false }));
-    await waitFor(() => expect(container.querySelector(".chg-banner.is-asked")).toBeNull());
+    await waitFor(() => expect(container.querySelector('.chg-pre .chip.hairline[data-check="unrecorded"]')).toBeNull());
     expect(primaries(container)).toEqual([t("diff.unrecorded.ask")]);
   });
 });
@@ -88,7 +89,7 @@ describe("clearing notes", () => {
     }
     const { container, getByText } = renderDiffScreen();
     render(<Count />);
-    await waitFor(() => expect(container.querySelector(".chg-banner")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector('.chg-pre [data-check="unrecorded"]')).not.toBeNull());
     act(() => {
       startNote(1, { file: "src/a.ts", side: "new", line: 1, code: "x" });
       saveNote(1, "one");
@@ -105,11 +106,12 @@ describe("clearing notes", () => {
   });
 });
 
-describe("the band looks the same in both themes", () => {
-  it("is a thin warn rule with a faint fill, not a --warn-soft slab", () => {
+describe("no warn slab in either theme", () => {
+  it("the old band is gone and the line lays no surface — the chip is the exception", () => {
     const css = readFileSync(join(__dirname, "..", "features", "diff", "changes.css"), "utf8");
-    const rule = /\n\.chg-banner \{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(rule).toMatch(/border: 1px solid color-mix\(in srgb, var\(--warn\) 45%/);
-    expect(rule).not.toMatch(/var\(--warn-soft\)/);
+    expect(css).not.toMatch(/\n\.chg-banner\b/);
+    const rule = /\n\.chg-pre \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).not.toBe("");
+    expect(rule).not.toMatch(/background|border/);
   });
 });

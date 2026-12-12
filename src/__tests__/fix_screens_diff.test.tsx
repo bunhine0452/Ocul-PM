@@ -85,8 +85,8 @@ describe("RC-09 — the banner asks for an entry with the same verb as Today and
     fx.groups = [entryGroup("20260820/Bugs/1000_bug_a.md", "one", ["src/w1.ts"]), looseGroup(["src/a.ts", "src/b.ts"])];
     seed(["src/w1.ts", "src/a.ts", "src/b.ts"].map((path) => ({ path, op: "M" as const })));
     const { container } = renderDiffScreen();
-    await waitFor(() => expect(container.querySelector(".chg-banner")).not.toBeNull());
-    const ask = [...container.querySelectorAll(".chg-banner .btn")].map((b) => b.textContent);
+    await waitFor(() => expect(container.querySelector('.chg-pre [data-check="unrecorded"]')).not.toBeNull());
+    const ask = [...container.querySelectorAll(".chg-pre .btn")].map((b) => b.textContent);
     expect(ask).toContain(t("today.check.askJournal"));
     expect(ask).toContain(t("terminal.askRecord"));
   });

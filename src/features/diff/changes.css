@@ -2,7 +2,7 @@
    changes.css — 변경 화면 (4.0): 왼쪽 목록 + 오른쪽 diff
 
    목록은 예외부터다: 「일지 없음」(어느 일지에도 없는 변경)이 먼저 서고, 그다음 「일지에 있음」이
-   일지별로 묶인다(검증 없는 묶음이 앞). 오른쪽은 일지 없는 파일을 골랐을 때만 띠가 diff 위에 선다.
+   일지별로 묶인다(검증 없는 묶음이 앞). 위를 가로지르는 머리 한 줄이 브랜치 · HEAD 와 합치기 전 점검을 말한다.
    diff 렌더러(PatchView)와 +N/−M(.diff-stat)은 일지 상세와 같은 것을 쓴다.
    ============================================================ */
 
@@ -32,6 +32,24 @@
 .chg-head-sha:hover { background: var(--bg-hover); }
 .chg-head-sha:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
 .chg-head-base { font-variant-numeric: tabular-nums; }
+/* 합치기 전 점검 (12-12 #premerge-line) — 걸린 것만 칩(영수증 규칙 4), 수는 tabular. 예전의 「일지 없음」 띠(옅은
+   경고색 테 + 바탕, diff 위)는 이 줄로 들어왔다: 면을 깔지 않는다(면은 예외에만 — 칩이 이미 예외다). 동작(「일지
+   맡기기」 · 「직접 기록」)은 줄 끝. */
+.chg-pre { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.chg-pre-label { font-size: var(--fs-4); font-weight: var(--fw-strong); color: var(--text-2); white-space: nowrap; }
+.chg-pre-n { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.chg-pre-act { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
+.chg-pre-wait { font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
+/* 다 괜찮다 — 회색 ✓ 의 접힌 한 줄(통과는 색으로 외치지 않는다, 규칙 1). 펴면 본 것이 숫자로(규칙 5). */
+.chg-pre-fold {
+  appearance: none; -webkit-appearance: none; border: none; background: transparent;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: 24px; margin: 0 calc(-1 * var(--space-1)); padding: 0 var(--space-1); border-radius: var(--radius-xs);
+  font: inherit; font-size: var(--fs-4); color: var(--text-2); cursor: pointer;
+}
+.chg-pre-fold:hover { background: var(--bg-hover); }
+.chg-pre-fold:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.chg-pre-all { font-size: var(--fs-4); color: var(--text-2); }
 
 /* 목록 칸의 폭은 일지 · 계획 목록과 한 토큰(--panel-w) — 탭을 옮기면 경계가 같은 자리에 선다. 스크롤바 자리는 없다
    (일지 목록과 같은 규칙, journal.css `.jl-list` 주석 · 11-15 V-03) — `scrollbar-gutter: stable` 이 늘 10px 를 잡아
@@ -121,23 +139,11 @@
 
 /* ── 오른쪽 ───────────────────────────────────────────────────────────────── */
 .chg-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-card); outline: none; }
-/* 일지 없음 띠 (11-15 #diff-primary) — 두 테마 같은 모양: 옅은 경고색 테 하나 + 아주 옅은 바탕. 바탕을
-   --warn-soft 한 겹으로 두던 때 다크에서 탁한 올리브(카드와 1.37:1), 라이트에서 거의 안 보였다(1.11:1). */
-.chg-banner {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4);
-  margin: var(--space-5) var(--space-8) 0; padding: var(--space-3) var(--space-5);
-  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: var(--radius-m);
-  background: color-mix(in srgb, var(--warn) 5%, var(--bg-card));
-}
-/* 맡긴 뒤 — 머리카락 선 하나, 바탕 없음. 일지가 오면 사라진다. */
-.chg-banner.is-asked { border-color: var(--sep-strong); background: transparent; }
-.chg-banner-n { font-family: var(--mono); font-size: var(--fs-3); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; color: var(--text); }
-.chg-banner-text { flex: 1 1 200px; min-width: 0; font-size: var(--fs-4); font-weight: var(--fw-strong); }
 /* 파일 머리줄 — 두 묶음: 이것이 무엇인가(경로 · 종류 · 숫자)와 동작. 둘이 한 줄에 서지 못하면 동작 묶음이
    다음 줄 오른쪽으로 꺾이고, 그 줄도 모자라면 묶음 안에서 꺾인다. 한 줄로 밀어 넣던 때 720px 창(목록 284 +
    본문 436)에서 머리줄이 넘치고 파일 이름 폭이 0 이었다(en 은 「Ignore whitespace」 까지 칸 밖으로 잘렸다). */
 /* 왼쪽 여백 24 — 일지 상세 · 계획 문서의 시작선과 같다(11-15 V-11). 16 이던 때 ⌘2 → ⌘3 → ⌘4 로 오가면 목록 경계
-   다음의 첫 글자가 8px 뛰었다. 띠(.chg-banner)도 같은 선에서 시작한다. */
+   다음의 첫 글자가 8px 뛰었다. */
 .chg-fh {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--space-8); border-bottom: 1px solid var(--sep);
@@ -188,7 +194,7 @@
 @media (max-width: 640px) {
   .chg-split { flex-direction: column; }
   .chg-list { width: auto; max-width: none; max-height: 38%; border-right: 0; border-bottom: 1px solid var(--sep); }
-  .chg-banner { margin: var(--space-4) var(--space-4) 0; }
+  .chg-top { padding: var(--space-1) var(--space-4); }
   .chg-fh { padding: var(--space-3) var(--space-4); }
   /* 패치 아래 줄(screens.css 의 기준 설명 · 잘린 diff 영수증)도 머리줄과 같은 선으로. 실리는 순서와 무관하게 이기도록 칸을 붙인다. */
   .chg-main .diff-foot { padding: 14px var(--space-4); }

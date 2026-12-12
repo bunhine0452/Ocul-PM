@@ -1033,6 +1033,11 @@ export const en: Record<keyof typeof ko, string> = {
   "diff.head.copyTitle": "Click to copy this commit's hash",
   "diff.head.copied": "Copied {sha}",
   "diff.head.copyFailed": "Couldn't copy the hash",
+  "diff.pre.title": "Before merging",
+  "diff.pre.verdict": "Check failed",
+  "diff.pre.stale": "Changed since pass",
+  "diff.pre.evidenceTitle": "Entries with no command run and no read mark",
+  "diff.pre.clearTitle": "Click to see what was checked",
 
   // ── Planner ─────────────────────────────────────────────────────────────
   "plan.status.todo": "To do",

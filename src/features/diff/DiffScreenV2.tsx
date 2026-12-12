@@ -24,7 +24,7 @@ import { DiffBody } from "./DiffBody";
 import { DiffEntryFooter } from "./DiffEntryFooter";
 import { DiffFileHead } from "./DiffFileHead";
 import { NoRepoState } from "./NoRepoState";
-import { UnrecordedBanner } from "./UnrecordedBanner";
+import { PremergeLine } from "./PremergeLine";
 import { firstPick, groupKey, missingGroupKeys, recordRequestText, sortGroups, splitChanges } from "./changeGroups";
 import { generatedSet, type DiffBaseline } from "./changeList";
 import {
@@ -39,24 +39,26 @@ import {
   useDiffNotes,
 } from "./diffNoteStore";
 import { ignoreWhitespaceStore, markAsked, useAskedKey } from "./diffSessionStore";
+import { buildPremergeChecks } from "./premerge";
 import { BranchReceiptButton } from "./ReceiptButton";
 import { useDiffChanges } from "./useDiffChanges";
 import { useDiffFile } from "./useDiffFile";
 import { useDiffHandoff } from "./useDiffHandoff";
 import { useDiffKeys } from "./useDiffKeys";
 import { useGroupEntries } from "./useGroupEntries";
+import { usePlanDigest } from "./usePlanDigest";
 import { useViewedMarks } from "./useViewedMarks";
 import "./changes.css";
 
 // 변경 화면 (4.0) — 왼쪽 목록 + 오른쪽 diff. 목록은 「일지 없음」(어느 일지에도 없는 변경)이 먼저이고
-// 그다음 「일지에 있음」 이 일지별이다(검증 없는 묶음이 앞). 일지 없는 파일을 고르면 diff 위에 띠가 서서
-// 에이전트에게 맡기거나 직접 한 건 남기게 한다.
+// 그다음 「일지에 있음」 이 일지별이다(검증 없는 묶음이 앞). 머리 한 줄(12-12)이 브랜치 · HEAD 와 합치기 전
+// 점검을 말하고, 일지 없는 변경이 있으면 그 줄 끝에서 에이전트에게 맡기거나 직접 한 건 남기게 한다.
 //
 // 이 파일은 배치와 화면 동작만 갖는다: 목록·기준선은 `useDiffChanges`, 고른 파일 한 장은 `useDiffFile`,
 // 건너온 지정은 `useDiffHandoff`, 키는 `useDiffKeys`, 머리줄은 `DiffFileHead`, 본문 분기는 `DiffBody`.
 // 키는 컨테이너가 듣는다 — 전역 keydown 이 아니다.
 //
-// 채운 단추는 하나다(영수증 규칙 3): 보낼 메모가 있으면 「메모 N개 맡기기」, 없으면 띠의 「일지 맡기기」
+// 채운 단추는 하나다(영수증 규칙 3): 보낼 메모가 있으면 「메모 N개 맡기기」, 없으면 머리 줄의 「일지 맡기기」
 // (목록이 비었으면 빈 화면의 「최근 커밋」). 세 흐름(메모 · 일지 없는 변경 · 이 파일)이 같은 작성기
 // (`requestSendToClaude` — 미리보기와 받는 세션)를 지난다 — 맡기기만 미리보기 없이 바로 넣던 때가 있었다.
 
@@ -87,6 +89,7 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
   }, [list.groups, changes, entries]);
   const generated = useMemo(() => generatedSet(changes, list.marked), [changes, list.marked]);
   const missing = useMemo(() => new Set(missingGroupKeys(buckets.groups, entries)), [buckets.groups, entries]);
+  const plan = usePlanDigest(projectId);
   // 볼 것이 없다(11-22) — 일지 없는 변경이 없고, 모든 묶음의 일지 요약을 읽었고, 검증 없는 묶음이 없다. 요약을 못
   // 읽은 묶음이 하나라도 있으면 말하지 않는다(못 읽으면 빈 지도라 「검증 없음」 도 안 선다 — 모르는 것이다).
   const allClear =
@@ -376,9 +379,8 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
   });
 
   // 머리 한 줄 (12-12 #branch-head) — 브랜치 · HEAD · 무엇과 견주나. 브랜치는 이 화면이 이미 묻는 `git_status` 에서
-  // 온다(윗줄이 `branch={null}` 을 넘기던 자리). 저장소가 아니거나 목록을 못 물었으면 세우지 않는다.
-  const noRepo = list.repo === "none" || list.repo === "git_missing";
-  const showHead = !noRepo && !list.listError && (changes.length > 0 || !list.listLoading);
+  // 온다(윗줄이 `branch={null}` 을 넘기던 자리). 저장소인지 모르거나 아니거나 목록을 못 물었으면 세우지 않는다.
+  const showHead = list.repo === "ok" && !list.listError && (changes.length > 0 || !list.listLoading);
   const headBase: HeadBase =
     baseline === "last_commit"
       ? { kind: "last_commit" }
@@ -386,6 +388,19 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
         ? { kind: "working", n: workingChanges.length }
         : { kind: "clean" };
   const headCommit = list.lastCommitSettled ? (lastCommit ? { sha: lastCommit.sha, short_sha: lastCommit.short_sha } : null) : undefined;
+
+  // 합치기 전 점검 (12-12 #premerge-line) — 계획 쪽은 오늘 화면과 같은 집계, 변경 쪽은 이 목록. 일지 없음 띠는 이
+  // 줄로 들어왔다: 띠가 둘이 되지 않게, 그리고 일지 없는 파일을 고르지 않아도 맡길 수 있게.
+  const premerge = buildPremergeChecks(
+    {
+      digest: plan.digest,
+      unrecorded: buckets.known ? unrecorded.length : null,
+      asked,
+      noEvidence: buckets.known && entriesReady ? missing.size : null,
+    },
+    t,
+  );
+  const showTop = showHead || changes.length > 0;
 
   const askFile = () =>
     selected &&
@@ -436,9 +451,25 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
         ) : null}
       </Toolbar>
 
-      {showHead ? (
+      {showTop ? (
         <div className="chg-top">
-          <BranchHead branch={list.branch} head={headCommit} base={headBase} />
+          {showHead ? <BranchHead branch={list.branch} head={headCommit} base={headBase} /> : null}
+          <PremergeLine checks={premerge}>
+            {buckets.known && unrecorded.length > 0 ? (
+              <>
+                {asked ? (
+                  <span className="chg-pre-wait">{t("diff.unrecorded.waiting")}</span>
+                ) : (
+                  <button type="button" className={"btn sm" + (drafts.length === 0 ? " primary" : "")} onClick={askClaude}>
+                    {t("diff.unrecorded.ask")}
+                  </button>
+                )}
+                <button type="button" className="btn ghost sm" onClick={() => void openManual()}>
+                  {t("diff.unrecorded.manual")}
+                </button>
+              </>
+            ) : null}
+          </PremergeLine>
         </div>
       ) : null}
 
@@ -501,15 +532,6 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
           <div className="chg-main">
             {list.enrichError ? (
               <ErrorCard title={t("diff.enrichFailed")} error={list.enrichError} onRetry={list.retryEnrich} style={{ margin: 12 }} />
-            ) : null}
-            {selectedUnrecorded ? (
-              <UnrecordedBanner
-                count={unrecorded.length}
-                asked={asked}
-                primary={drafts.length === 0}
-                onAsk={askClaude}
-                onManual={() => void openManual()}
-              />
             ) : null}
             <DiffFileHead
               selected={selected}
