@@ -260,7 +260,7 @@ pub(super) const TEST_LAUNCHES: &[Fixtures] = &[
     ),
     (
         "terminal_tests.rs",
-        "터미널 시험의 `/bin/sh -c <script>` 한 자리 — 쓰기 줄 · 닫기 · 흐름 · 제목 · 종 · Codex 잇기 · 환경 시험(terminal_io.rs · terminal_env.rs · window/attention.rs 가 부른다)이 printf · sleep · cat · stty · trap 만 돌린다. 기기 밖에 닿지 않는다.",
+        "터미널 시험의 `/bin/sh -c <script>` 한 자리 — 쓰기 줄 · 닫기 · 흐름 · 제목 · 종 · Codex 잇기 · 환경 시험(terminal_io.rs · terminal_env.rs · window/attention.rs 가 부른다)이 printf · sleep · cat · stty · trap 만 돌린다. 쳐 넣는 줄 시험(terminal_launch_tests.rs) 하나는 이 자리로 `exec /bin/tcsh -f -c` 를 띄워 tcsh 의 printf 로 임시 파일에 쓰는 한 줄만 돌린다(tcsh 가 있는 기계에서만). 기기 밖에 닿지 않는다.",
         &[("sh", "CommandBuilder::new(\"/bin/sh\")")],
     ),
     (
