@@ -225,6 +225,17 @@ describe("plan.mjs — the shot plan does not make findings of its own", () => {
     expect(opens(shots.find((x) => x.name === "04-planner-light"))).toHaveLength(1);
   });
 
+  it("no shot repeats another under a different name", async () => {
+    // 되돌리면 깨진다: 71-today-expanded(계획 화면을 찍었다) 되살리기, 누를 단추가 없는 날에 73- 찍기.
+    const kit = await load();
+    const one = kit.buildPlan({ fx, outDir: tmp, base: "http://x" }).shots.map((x) => x.name);
+    expect(new Set(one).size).toBe(one.length);
+    expect(one.some((n) => n.startsWith("71-"))).toBe(false);
+    expect(one).not.toContain("73-today-bytime-dark");
+    const busy = { ...fx, journals: [...fx.journals, { workday: "20261213", evidence: 2, files_count: 1, relative_path: "20261213/Chore/c.md" }] };
+    expect(kit.buildPlan({ fx: busy, outDir: tmp, base: "http://x" }).shots.map((x) => x.name)).toContain("73-today-bytime-dark");
+  });
+
   it("the journal shot opens an entry with proof even when the last day has none", async () => {
     const { shots } = (await load()).buildPlan({ fx, outDir: tmp, base: "http://x" });
     expect(opens(shots.find((x) => x.name === "03-journal-light"))[0]).toContain("20261212/Bugfix/b.md");
