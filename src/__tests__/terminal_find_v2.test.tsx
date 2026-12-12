@@ -127,6 +127,22 @@ describe("find bar", () => {
     expect(screen.getByText(t("terminal.find.badRegex"))).toBeInTheDocument();
   });
 
+  it("emptying the input (or breaking the regex) clears what the last search painted — and nothing before a search", () => {
+    render(<TermFindBar id={1} seq={1} claude={false} onClose={() => {}} />);
+    const toggle = screen.getByRole("button", { name: t("terminal.find.regex") });
+    // 아직 찾은 것이 없다 — 사람이 끌어 고른 선택을 건드리지 않는다.
+    fireEvent.click(toggle);
+    expect(store.decorCleared).toEqual([]);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "error" } });
+    expect(store.decorCleared).toEqual([]);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "" } });
+    expect(store.decorCleared).toEqual([1]);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "fail" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "fail(" } });
+    expect(store.decorCleared).toEqual([1, 1]);
+    expect(screen.getByText(t("terminal.find.badRegex"))).toBeInTheDocument();
+  });
+
   it("picking another pane clears the old pane's highlights", async () => {
     store.set([info(1, "zsh")]);
     const { container } = render(<TerminalScreen projectId={1} workday={null} />);

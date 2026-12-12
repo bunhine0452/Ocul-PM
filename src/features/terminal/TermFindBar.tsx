@@ -45,6 +45,8 @@ export function TermFindBar({ id, seq, claude, onClose }: TermFindBarProps) {
   const input = useRef<HTMLInputElement | null>(null);
   const latest = useRef({ query, caseSensitive, regex });
   latest.current = { query, caseSensitive, regex };
+  /** 이 막대가 찾아서 칠한 것이 화면에 있다 — 찾을 것이 없어지면 그것만 지운다(사람이 끌어 고른 선택은 두고). */
+  const painted = useRef(false);
 
   useEffect(() => {
     input.current?.focus();
@@ -68,9 +70,13 @@ export function TermFindBar({ id, seq, claude, onClose }: TermFindBarProps) {
   const badRegex = regex && query !== "" && !validRegex(query);
   const go = (back: boolean, q = query, cs = caseSensitive, re = regex, incremental = false) => {
     if (!q || (re && !validRegex(q))) {
+      // 칸을 비웠거나 정규식이 깨졌다 — 수만 지우던 때는 앞 낱말의 칠과 지금 곳이 화면에 그대로 남았다.
+      if (painted.current) clearFindDecor(id);
+      painted.current = false;
       setResult(null);
       return;
     }
+    painted.current = true;
     findInTerm(id, q, back, { caseSensitive: cs, regex: re, incremental });
   };
   const close = () => {
