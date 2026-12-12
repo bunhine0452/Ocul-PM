@@ -238,7 +238,7 @@ describe("영어 모드 전 화면 순회 — 한글이 남지 않는다", () =>
   it("변경 diff", async () => {
     const { container } = render(
       <Wrap>
-        <DiffScreenV2 projectId={1} projectRoot="/repo" branch={null} onOpenEntry={noop} />
+        <DiffScreenV2 projectId={1} projectRoot="/repo" onOpenEntry={noop} />
       </Wrap>,
     );
     await expectEnglish(container, "Diff");

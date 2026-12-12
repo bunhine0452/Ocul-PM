@@ -18,6 +18,7 @@ import { requestSendToClaude } from "@/features/terminal/sendToClaude";
 import { useT } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { localWorkdayKey } from "@/lib/workday";
+import { BranchHead, type HeadBase } from "./BranchHead";
 import { ChangeFileList } from "./ChangeFileList";
 import { DiffBody } from "./DiffBody";
 import { DiffEntryFooter } from "./DiffEntryFooter";
@@ -63,8 +64,6 @@ interface DiffScreenV2Props {
   projectId: number;
   /** Absolute project root — required by fileOpenApi.inExternalEditor. */
   projectRoot: string | null;
-  /** 윗줄이 넘기지만 쓰지 않는다 — 걷은 부제(브랜치 · 커밋)의 자리. 커밋은 목록 머리가 말한다. */
-  branch?: string | null;
   /** Jump to a journal entry (path relative to the journal root). */
   onOpenEntry?: (relativePath: string) => void;
 }
@@ -376,6 +375,18 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     bodyRef,
   });
 
+  // 머리 한 줄 (12-12 #branch-head) — 브랜치 · HEAD · 무엇과 견주나. 브랜치는 이 화면이 이미 묻는 `git_status` 에서
+  // 온다(윗줄이 `branch={null}` 을 넘기던 자리). 저장소가 아니거나 목록을 못 물었으면 세우지 않는다.
+  const noRepo = list.repo === "none" || list.repo === "git_missing";
+  const showHead = !noRepo && !list.listError && (changes.length > 0 || !list.listLoading);
+  const headBase: HeadBase =
+    baseline === "last_commit"
+      ? { kind: "last_commit" }
+      : workingChanges.length > 0
+        ? { kind: "working", n: workingChanges.length }
+        : { kind: "clean" };
+  const headCommit = list.lastCommitSettled ? (lastCommit ? { sha: lastCommit.sha, short_sha: lastCommit.short_sha } : null) : undefined;
+
   const askFile = () =>
     selected &&
     requestSendToClaude({
@@ -424,6 +435,12 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
           />
         ) : null}
       </Toolbar>
+
+      {showHead ? (
+        <div className="chg-top">
+          <BranchHead branch={list.branch} head={headCommit} base={headBase} />
+        </div>
+      ) : null}
 
       {changes.length === 0 ? (
         <div className="scroll">
