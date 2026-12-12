@@ -7,6 +7,7 @@
 import { COMMAND } from "./evidence";
 import type { Journal } from "./journal";
 import { journalKey, type Plan } from "./plan";
+import { weakenedSection, type WeakenedFile, type WeakenedText } from "./weakened";
 
 export interface ReceiptInput {
   branch: string;
@@ -20,6 +21,8 @@ export interface ReceiptInput {
   unrecorded: string[];
   /** 살아 있는 계획 전부 — 이 가지의 일지가 걸린 것만 싣는다. */
   plans: Plan[];
+  /** 검증을 약하게 만든 변경 — 파일마다(`weakened.ts`). 없거나 비면 그 칸이 없다. */
+  weakened?: WeakenedFile[];
 }
 
 export interface ReceiptText {
@@ -36,6 +39,8 @@ export interface ReceiptText {
   more: (n: number) => string;
   footer: string;
   when: (iso: string) => string;
+  /** 「검증을 약하게 만든 변경」 칸의 말 — 없으면 그 칸을 싣지 않는다. */
+  weakened?: WeakenedText;
 }
 
 const MAX_FILES = 20;
@@ -47,6 +52,8 @@ export function receiptMarkdown(r: ReceiptInput, t: ReceiptText): string {
   if (r.baseLabel) head.push("← " + code(r.baseLabel));
   out.push(`### ${t.title} · ${head.join(" ")}`);
   out.push(t.meta(r.commits, r.files));
+  // 리뷰어가 가장 먼저 볼 것 — 시험 · CI 를 약하게 만든 변경(12-12). 있을 때만, 머리 바로 아래.
+  if (r.weakened && r.weakened.length > 0 && t.weakened) out.push("", ...weakenedSection(r.weakened, t.weakened));
 
   const mine = new Set(r.journals.map((j) => j.path));
   const plans = r.plans.filter((p) => p.updates.some((u) => u.journal !== null && mine.has(journalKey(u.journal))));

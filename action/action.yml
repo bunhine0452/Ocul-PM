@@ -37,6 +37,8 @@ outputs:
     description: Changed files that no journal entry mentions.
   failing:
     description: Plans tied to this branch whose last check command failed.
+  weakened:
+    description: Changed files that weaken the checks (a skipped test, fewer test lines, a swallowed CI failure, a lowered coverage threshold).
 runs:
   using: node20
   main: index.cjs

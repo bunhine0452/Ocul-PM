@@ -8,6 +8,7 @@ import { parseJournal, type Journal } from "../../extension/src/model/journal";
 import { livePlans } from "../../extension/src/model/overview";
 import { journalKey, parsePlan, type Plan } from "../../extension/src/model/plan";
 import { receiptMarkdown, type ReceiptText } from "../../extension/src/model/receipt";
+import { WEAKENED_TEXT, weakenedOf } from "./weakened";
 
 export interface Branch {
   branch: string;
@@ -19,6 +20,8 @@ export interface Branch {
   planFiles: string[];
   /** 프로젝트 폴더 기준 경로의 글 — 없으면 null. */
   read: (path: string) => string | null;
+  /** 기준과 갈라진 뒤의 `git diff -U0` 글 — 검증 약화 칸의 재료. 못 읽었으면 없다. */
+  patch?: string;
 }
 
 export interface Receipt {
@@ -29,6 +32,8 @@ export interface Receipt {
   unrecorded: string[];
   /** 이 PR 의 일지가 걸린 계획 가운데 마지막 확인 명령이 실패한 것의 제목. */
   failing: string[];
+  /** 검증을 약하게 만든 변경이 있는 파일 수 — `build` 가 늘 채운다. */
+  weakened?: number;
 }
 
 export type Lang = "en" | "ko";
@@ -114,9 +119,10 @@ export function build(b: Branch, lang: Lang): Receipt {
     .filter((p) => p.verdict !== null && !p.verdict.passed)
     .map((p) => p.title);
 
+  const weakened = weakenedOf(b.patch);
   const markdown = receiptMarkdown(
-    { branch: b.branch, baseLabel: b.baseLabel, commits: b.commits, files: work.length, journals, unrecorded, plans },
-    TEXT[lang],
+    { branch: b.branch, baseLabel: b.baseLabel, commits: b.commits, files: work.length, journals, unrecorded, plans, weakened },
+    { ...TEXT[lang], weakened: WEAKENED_TEXT[lang] },
   );
   return {
     markdown: `${MARKER}\n${markdown}`,
@@ -124,6 +130,7 @@ export function build(b: Branch, lang: Lang): Receipt {
     proven: journals.filter((j) => j.evidence >= COMMAND).length,
     unrecorded,
     failing,
+    weakened: weakened.length,
   };
 }
 
