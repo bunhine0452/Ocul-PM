@@ -18,11 +18,11 @@
 /* 12-05 원장: 줄은 면 가장자리에서 8px 안쪽 한 세로선에 선다(날짜 · 묶음 이름 · 줄 · 키 안내). 화면은 창 높이를
    다 쓴다 — 키 안내가 내용 길이를 따라 떠다니지 않고 늘 창 아래에 선다. */
 .page.tdy {
-  --card-pad-x: var(--space-4); --tdy-lead: 72px;
+  --card-pad-x: var(--space-4); --tdy-lead: 84px;
   display: flex; flex-direction: column; min-height: 100%;
   padding: var(--space-7) var(--space-8) 0;
 }
-.page.tdy:lang(en) { --tdy-lead: 84px; }
+.page.tdy:lang(en) { --tdy-lead: 100px; }
 .page.tdy:focus,
 .page.tdy:focus-visible { outline: none; }
 
@@ -82,9 +82,43 @@
 .tdy-week-n { min-height: 1.3em; font-weight: var(--fw-body); color: var(--text-2); }
 .tdy-week-off { width: 15px; height: 15px; }
 
-/* 맨 위의 볼 것 하나는 한 단 크게 선다(12-06) — 지금 볼 것이 무엇인지가 목록보다 먼저 읽힌다. */
-.tdy-rows.is-ex > .tdy-row:first-child:not(.tdy-next) { padding-block: var(--space-5); }
-.tdy-rows.is-ex > .tdy-row:first-child:not(.tdy-next) .tdy-row-title { font-size: var(--fs-6); }
+/* ── 편 볼 것 (12-13 #focus-one) — 맨 위 볼 것 하나만 종이 위에 크게 ─────────────────────
+   머리(칩 · 출처 · 시각 · 1 / N) · 제목(확인 명령이면 결과 끝 줄, 기계 글씨 굵게) · 기계 글씨 판(꺼진 면) · 동작(채운
+   단추 하나 + 조용한 단추). 종이는 바깥으로 넓어진다 — 안의 글은 아래 원장 줄과 같은 세로선에 선다. */
+.tdy-rows.is-ex > .tdy-row.tdy-focus {
+  grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); min-width: 0;
+  margin: 0 calc(var(--card-pad-x) - var(--space-7)) var(--space-4);
+  padding: var(--space-6) var(--space-7);
+  border-bottom: 0; background: var(--bg-card); border-radius: var(--radius-l);
+  box-shadow: 0 0 0 1px var(--border-card), var(--shadow-sheet);
+}
+/* 종이는 지금 행이어도 · 키보드로 들어와도 종이 그대로 — 포커스는 테두리 링이 말한다. */
+.tdy-row.tdy-focus:is([data-active], :focus-visible, :has(:focus-visible)) { background: var(--bg-card); }
+.tdy-row.tdy-focus:focus-visible { outline-offset: var(--focus-offset); }
+.tdy-f-t.tdy-wrap { white-space: normal; text-wrap: pretty; }
+.tdy-f-h { display: flex; align-items: center; gap: var(--space-4); min-width: 0; font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
+.tdy-f-src { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.tdy-f-pos { margin-left: auto; }
+.tdy-f-t {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--fs-7); font-weight: var(--fw-bold); line-height: var(--lh-tight); color: var(--text);
+}
+.tdy-f-t.is-machine { font-family: var(--mono); font-variant-numeric: tabular-nums; font-variant-ligatures: none; }
+/* 기계 글씨 판 — 꺼진 면 위의 고정폭, 줄은 자르지 않고 칸 끝에서 말줄임. 사람 말(노트 · 바뀐 파일 문장)만 본문 서체. */
+.tdy-f-ev {
+  display: grid; min-width: 0; padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-s); background: var(--bg-inset);
+  font-family: var(--mono); font-size: var(--fs-4); line-height: var(--lh-prose);
+  font-variant-numeric: tabular-nums; font-variant-ligatures: none; color: var(--text);
+}
+.tdy-f-ev-r { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.tdy-f-ev-sub { font-family: var(--font); color: var(--text-2); white-space: nowrap; }
+.tdy-f-dim { color: var(--text-2); }
+.tdy-f-note { margin-left: var(--space-5); font-family: var(--font); color: var(--text-2); }
+.tdy-f-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.tdy-f-acts .btn.primary { margin-right: var(--space-2); }
+.tdy-f-acts .btn.ghost { font-weight: var(--fw-strong); }
+.tdy-stale { padding: 0 var(--card-pad-x) var(--space-3); }
 
 /* 바깥 날씨 한 줄 (12-06) — 설정에서 켠 사람에게만. 지난 7일 아래 회색 글로 선다. */
 .tdy-weather { margin: 0; font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
@@ -100,7 +134,7 @@
   min-height: 28px; padding: 0 var(--card-pad-x) var(--space-3);
   border-bottom: 1px solid var(--sep-strong);
 }
-.tdy .tdy-card:is(.tdy-first, .tdy-notice, :has(.tdy-row[data-kind]:not([data-kind="next"]))) {
+.tdy .tdy-card:is(.tdy-first, .tdy-notice) {
   /* 종이는 바깥으로 넓어진다 — 안의 글은 다른 묶음과 같은 세로선에 그대로 선다. */
   --card-pad-x: calc(var(--space-4) * 2);
   margin-inline: calc(-1 * var(--space-4));
@@ -109,7 +143,7 @@
   border-radius: var(--radius-l);
   box-shadow: 0 0 0 1px var(--border-card), var(--shadow-card);
 }
-.tdy .tdy-card:is(.tdy-first, :has(.tdy-row[data-kind]:not([data-kind="next"]))) > .tdy-ch {
+.tdy .tdy-first > .tdy-ch {
   align-items: center; min-height: 38px; padding-bottom: 0;
   border-bottom-color: var(--border-card);
 }
@@ -161,11 +195,14 @@
 .tdy-row:focus-visible { outline-offset: var(--focus-offset-inset); }
 .tdy-row-t { flex: 1; min-width: 0; }
 /* 줄의 제목은 본문보다 한 단 크다(13 → 14, 12-06). 맨 위 볼 것은 그보다 한 단 더(15). */
-.tdy-row-title { font-size: var(--fs-5); font-weight: var(--fw-label); }
+.tdy-row-title { font-size: var(--fs-6); font-weight: var(--fw-label); line-height: var(--lh-tight); }
 .tdy-row-title,
 .tdy-row .tdy-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdy-row .tdy-wrap { white-space: normal; text-wrap: pretty; overflow: visible; }
-.tdy-acts { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.tdy-acts { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+/* 원장 줄의 동작은 오른쪽 끝의 조용한 글자 — 채운 단추는 편 볼 것의 것이다(영수증 규칙 3). */
+.tdy-acts .btn.ghost { color: var(--text-2); font-weight: var(--fw-strong); }
+.tdy-acts .btn.ghost:hover { color: var(--text); }
 /* 일지 행의 제목 = 그 일지 열기. 버튼이지만 글자처럼 — 밑줄은 hover 에만. */
 .tdy-row-open {
   display: block; width: 100%; padding: 0; border: 0; background: none;

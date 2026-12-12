@@ -355,7 +355,8 @@ describe("확인할 것 — 종류와 순서", () => {
 
     // 모든 행이 같은 첫 칸(상태 칩)에서 시작한다 — 판정 실패도 「실패」 칩 옆에 판정 줄이 선다(영수증 규칙 4, 11-04).
     await waitFor(() => expect(pills()).toHaveLength(5));
-    expect(checkCard().querySelector('[data-kind="verdict"] .vl.is-fail')).not.toBeNull();
+    // 맨 위 볼 것(실패)은 종이 위에 편다(12-13 #focus-one) — 결과 끝 줄이 그 제목이다.
+    expect(checkCard().querySelector('.tdy-focus[data-kind="verdict"] .chip.danger')).not.toBeNull();
     expect(pills()).toEqual([
       t("today.check.kind.verdict"),
       t("today.chip.noJournal"),
@@ -438,11 +439,15 @@ describe("확인할 것 — 종류와 순서", () => {
     await waitFor(() => expect(pills()).toEqual([t("today.check.kind.autoBlocked")]));
     const card = checkCard();
     expect(within(card).getByText(t("today.check.autoBlockedTitle", { n: 3 }))).toBeInTheDocument();
-    // 줄에는 가장 최근 것 하나 — 도구 이름은 본문 서체, 하려던 것만 고정폭. 나머지는 수로.
-    expect(within(card).getByText("git push --force origin main").className).toBe("mono");
-    expect(within(card).getByText("Bash").closest(".mono")).toBeNull();
-    expect(within(card).queryByText(/deploy\/prod\.env/)).toBeNull();
-    expect(card.textContent).toContain(t("today.check.autoBlockedMore", { first: "git push --force origin main", n: 2 }));
+    // 메타에는 가장 최근 것 하나 — 도구 이름은 본문 서체, 하려던 것만 고정폭. 나머지는 수로.
+    const meta = card.querySelector(".tdy-f-src") as HTMLElement;
+    expect(within(meta).getByText("git push --force origin main").className).toBe("mono");
+    expect(within(meta).getByText("Bash").closest(".mono")).toBeNull();
+    expect(meta.textContent).toContain(t("today.check.autoBlockedMore", { first: "git push --force origin main", n: 2 }));
+    // 편 볼 것의 판(12-13)이 막힌 행동을 하나씩 — 하려던 것은 판의 고정폭, 도구 이름은 본문 서체의 덧말.
+    const panel = card.querySelector(".tdy-f-ev") as HTMLElement;
+    expect([...panel.children].map((r) => r.textContent)).toEqual(["git push --force origin mainBash", "deploy/prod.envWrite", "mcp__db__drop_table"]);
+    expect(panel.querySelector(".tdy-f-note")?.textContent).toBe("Bash");
     fireEvent.click(within(card).getByRole("button", { name: t("today.check.dismissWaiting") }));
     await waitFor(() => expect(fx.blockedDismissed).toBe(1));
   });
@@ -516,7 +521,7 @@ describe("확인할 것 — 동작", () => {
       plans: [plan("a", { last_verdict: { passed: false, summary: "", ts: new Date().toISOString(), agent_id: "codex", item_id: "x" } })],
     });
     const { container } = renderToday();
-    await waitFor(() => expect(checkCard().querySelector('[data-kind="verdict"] .vl')).not.toBeNull());
+    await waitFor(() => expect(checkCard().querySelector('[data-kind="verdict"]')).not.toBeNull());
     const root = container.querySelector(".page.tdy") as HTMLElement;
     // 두 칸의 행은 한 목록 — 먼저 볼 것 다음에 검증 없는 일지.
     const rows = [...within(checkCard()).getAllByRole("listitem"), ...within(unreadCard()).getAllByRole("listitem")];
@@ -531,6 +536,11 @@ describe("확인할 것 — 동작", () => {
     // 판정 실패 행에서 Enter → 첫 동작 「다시 확인」(지금 코드에서 확인 명령을 다시 돌려 달라고 터미널에 맡긴다).
     fireEvent.keyDown(rows[0], { key: "Enter" });
     await waitFor(() => expect(runs[runs.length - 1]).toContain("`pnpm test`"));
+    // ⌘↩ → 둘째 동작 「Claude 에게 고치게 하기」(12-13). 행 안의 단추에서 누른 것은 그 단추의 것이라 행에서만.
+    const before = runs.length;
+    fireEvent.keyDown(rows[0], { key: "Enter", metaKey: true, ctrlKey: true });
+    await waitFor(() => expect(runs).toHaveLength(before + 1));
+    expect(runs[runs.length - 1]).toBe(t("today.check.fixPrompt", { plan: "a", check: "pnpm test", summary: t("today.check.noSummary") }));
 
     // 판정 행에서 v 는 아무것도 하지 않는다 — 확인함은 일지 행의 것.
     fireEvent.keyDown(rows[0], { key: "v" });

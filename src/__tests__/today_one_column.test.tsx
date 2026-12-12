@@ -100,7 +100,8 @@ describe("'next' is the last row of 'look first'", () => {
     expect(within(last).getByRole("button", { name: t("today.nextUp.run") })).toBeInTheDocument();
     // 칩 칸은 한 목록(subgrid) — 「다음」 이 따로 카드가 아니다.
     expect(last.parentElement).toBe(rows[0].parentElement);
-    expect(checkCard().querySelector(".tdy-cnt")?.textContent).toBe("1");
+    // 볼 것의 수는 머리의 큰 수다(12-13) — 「다음」 은 세지 않는다.
+    expect(document.querySelector(".tdy-hero-n")?.textContent).toBe("1");
   });
 });
 

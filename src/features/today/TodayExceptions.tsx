@@ -14,7 +14,7 @@
  * 고정폭이다(영수증 규칙 2).
  */
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Check, SquareTerminal } from "@/components/Icons";
 import { StaleNote } from "@/components/StaleNote";
@@ -27,86 +27,12 @@ import type { DigestItem, DigestPlan, JournalEntrySummary } from "@/lib/bindings
 import { verdictSub } from "@/features/planner/verdictState";
 import { blocked } from "@/lib/blocked";
 import { whenLabel } from "@/lib/whenLabel";
-import { countedExceptions, type TodayException, type TodaySplit } from "./todayModel";
-import { PILL, metaLine, mono, rowProps, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
+import type { TodayException, TodaySplit } from "./todayModel";
+import { TodayFocus } from "./TodayFocus";
+import { QuestionAnswer } from "./TodayQuestion";
+import { PILL, metaLine, rowProps, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
 
 export type { RowAction, RowNav } from "./todayRowText";
-
-/**
- * Claude 의 질문에 답하는 칸 (MCP ask_user) — 앱 안에서 Claude 의 말을 읽고 답하는 곳은 여기뿐이라 질문은
- * 잘리지 않고 다 보인다(편지처럼). 고를 답이 있으면 단추로, 직접 쓸 수도 있다. 답하면 기다리던 도구가 그 답을
- * Claude 에게 돌려준다(앱 안 · 바깥 터미널 모두). 「보내기」 는 보통 단추다 — 채운 단추는 화면에 하나(영수증
- * 규칙 3, 「터미널에서 실행」). 비어 있으면 단추 대신 ↩ 표시만 둔다. 쓴 답은 실제로 간 뒤에 비운다 — 못 보냈으면
- * 사람이 쓴 문장을 그대로 둬 처음부터 다시 쓰지 않게.
- */
-function QuestionAnswer({
-  ex,
-  onAnswer,
-  sentAt,
-  sending,
-  lead = false,
-}: {
-  ex: Extract<TodayException, { kind: "question" }>;
-  /** 답을 보낸다 — 갔으면 `true`. */
-  onAnswer: (id: string, answer: string) => Promise<boolean>;
-  /** 보낸 시각(`HH:MM`) — 보냈는데 질문이 아직 서 있으면 그 사실을 말한다. */
-  sentAt?: string;
-  sending: boolean;
-  /** 맨 위 볼 것이면 첫 고를 답이 채운 단추다. */
-  lead?: boolean;
-}) {
-  const { t } = useT();
-  const [text, setText] = useState("");
-  const options = ex.item.options ?? [];
-  const send = (answer: string, typedAnswer: boolean) => {
-    const a = answer.trim();
-    if (!a) return;
-    void onAnswer(ex.item.id, a).then((ok) => {
-      // 그사이 더 쓴 글은 지우지 않는다 — 보낸 그 글일 때만 비운다.
-      if (ok && typedAnswer) setText((cur) => (cur.trim() === a ? "" : cur));
-    });
-  };
-  const typed = text.trim() !== "";
-  return (
-    <div className="tdy-answer">
-      {options.map((o, i) => (
-        <button key={o} type="button" className={"btn sm tdy-option" + (lead && i === 0 ? " primary" : "")} disabled={sending} onClick={() => send(o, false)}>
-          {o}
-        </button>
-      ))}
-      <span className="tdy-answer-field">
-        <input
-          className="tdy-answer-input"
-          value={text}
-          placeholder={options.length > 0 ? t("today.check.answerOther") : t("today.check.answerPlaceholder")}
-          aria-label={t("today.check.answerPlaceholder")}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              send(text, true);
-            }
-          }}
-        />
-        {typed ? null : (
-          <span className="kbd tdy-answer-hint" title={t("today.check.sendHint")} aria-hidden="true">
-            ↩
-          </span>
-        )}
-      </span>
-      {typed ? (
-        <button type="button" className="btn sm" disabled={sending} onClick={() => send(text, true)}>
-          {t("send.submit")}
-        </button>
-      ) : null}
-      {sentAt ? (
-        <span className="tdy-sent">
-          {t("today.check.sent")} · {mono(sentAt)}
-        </span>
-      ) : null}
-    </div>
-  );
-}
 
 /**
  * 판정 실패 · 통과 뒤 바뀜 · 여기선 아직 — 끝 줄을 앞에, 아래 한 줄은 **어느 계획인지가 먼저**: 계획 이름(사람 말) ·
@@ -146,14 +72,15 @@ function VerdictRow({ ex }: { ex: Extract<TodayException, { kind: "verdict" | "s
   );
 }
 
-/** 행의 동작 칸 — 동작이 둘이어도 한 칸이라 subgrid 의 셋째 칸이 행마다 같은 선에 선다. */
-function RowActions({ actions, lead }: { actions: RowAction[]; lead: boolean }) {
-  // 맨 위 볼 것의 첫 동작(막히지 않은 것)이 화면의 채운 단추다 (12-06 — 「다음」 의 것이던 자리를 옮겼다).
-  const filled = lead ? actions.findIndex((a) => !a.reason) : -1;
+/**
+ * 원장 줄의 동작 칸 — 오른쪽 끝의 조용한 단추(글자처럼 선다). 채운 단추는 편 볼 것의 것이다(`TodayFocus`, 영수증
+ * 규칙 3). 동작이 둘이어도 한 칸이라 subgrid 의 셋째 칸이 행마다 같은 선에 선다.
+ */
+function RowActions({ actions }: { actions: RowAction[] }) {
   return (
     <div className="tdy-acts">
-      {actions.map((a, i) => (
-        <button key={a.id} type="button" className={"btn sm" + (i === filled ? " primary" : "")} disabled={a.busy} {...blocked(a.reason)} onClick={a.run}>
+      {actions.map((a) => (
+        <button key={a.id} type="button" className="btn ghost quiet sm" disabled={a.busy} {...blocked(a.reason)} onClick={a.run}>
           {a.busy && a.busyLabel ? a.busyLabel : a.label}
         </button>
       ))}
@@ -168,12 +95,9 @@ function ExceptionRow({
   onAnswer,
   sentAt,
   sending,
-  lead,
 }: {
   ex: TodayException;
   nav: RowNav;
-  /** 맨 위 볼 것 — 화면의 채운 단추가 이 행에 선다. */
-  lead: boolean;
   actions: RowAction[];
   onAnswer: (id: string, answer: string) => Promise<boolean>;
   sentAt?: string;
@@ -187,7 +111,7 @@ function ExceptionRow({
   return (
     <li {...rowProps(nav)} className="tdy-row" data-kind={ex.kind} aria-label={`${t(pill.key)}: ${title}`}>
       {/* 모든 행이 같은 첫 칸(상태 칩)에서 시작한다 — 판정 줄도 칩 옆에 선다(영수증 규칙 4, 11-04). */}
-      <span className={"chip sm " + pill.tone}>{t(pill.key)}</span>
+      <span className={"chip " + pill.tone}>{t(pill.key)}</span>
       <div className="tdy-row-t">
         {isVerdict ? (
           <VerdictRow ex={ex} />
@@ -202,11 +126,11 @@ function ExceptionRow({
                 {meta}
               </div>
             ) : null}
-            {ex.kind === "question" ? <QuestionAnswer ex={ex} onAnswer={onAnswer} sentAt={sentAt} sending={sending} lead={lead} /> : null}
+            {ex.kind === "question" ? <QuestionAnswer ex={ex} onAnswer={onAnswer} sentAt={sentAt} sending={sending} /> : null}
           </>
         )}
       </div>
-      {actions.length > 0 ? <RowActions actions={actions} lead={lead} /> : null}
+      {actions.length > 0 ? <RowActions actions={actions} /> : null}
     </li>
   );
 }
@@ -396,17 +320,18 @@ export function TodayExceptions({
 
   const { first, unread } = split;
   const empty = !firstRun && first.length === 0 && unread.length === 0;
-  // 머리의 수는 윗줄 탭 배지와 같은 수 · 같은 이름이다(`countedExceptions`, 11-23).
-  const counted = countedExceptions(first).length;
   if (first.length === 0 && !next && !empty && staleSince == null) return null;
   return (
-    <section className="card tdy-card" aria-labelledby="tdy-check-h">
-      <header className="tdy-ch">
-        <h2 id="tdy-check-h">{t("today.check.title")}</h2>
-        {counted > 0 ? <span className="tdy-cnt">{counted}</span> : null}
-        <span className="tdy-sp" />
-        {staleSince != null ? <StaleNote since={staleSince} onRetry={onRetry} /> : null}
-      </header>
+    <section className="card tdy-card tdy-check" aria-labelledby="tdy-check-h">
+      {/* 묶음 이름은 화면 읽기에만 — 머리의 「N 볼 것」 이 같은 말을 이미 크게 한다(12-13). 다시 읽다 실패했으면 그 한 줄. */}
+      <h2 id="tdy-check-h" className="tdy-sr">
+        {t("today.check.title")}
+      </h2>
+      {staleSince != null ? (
+        <div className="tdy-stale">
+          <StaleNote since={staleSince} onRetry={onRetry} />
+        </div>
+      ) : null}
       {empty ? (
         <div className="tdy-empty">
           <Check size={18} className="tdy-empty-ico" aria-hidden="true" />
@@ -434,18 +359,18 @@ export function TodayExceptions({
       ) : null}
       {first.length > 0 || next ? (
         <ul className="tdy-rows is-ex" aria-label={t("today.check.title")}>
-          {first.map((ex, i) => (
-            <ExceptionRow
-              key={ex.key}
-              ex={ex}
-              nav={navFor(i)}
-              actions={actionsFor(ex)}
-              onAnswer={onAnswer}
-              sentAt={ex.kind === "question" ? sent[ex.item.id] : undefined}
-              sending={ex.kind === "question" && isSending(ex.item.id)}
-              lead={i === 0}
-            />
-          ))}
+          {/* 맨 위 볼 것 하나만 종이 위에 크게(`TodayFocus`), 나머지는 종이 없는 원장 줄(12-13 #focus-one). */}
+          {first.map((ex, i) => {
+            const props = {
+              ex,
+              nav: navFor(i),
+              actions: actionsFor(ex),
+              onAnswer,
+              sentAt: ex.kind === "question" ? sent[ex.item.id] : undefined,
+              sending: ex.kind === "question" && isSending(ex.item.id),
+            };
+            return i === 0 ? <TodayFocus key={ex.key} {...props} total={first.length} /> : <ExceptionRow key={ex.key} {...props} />;
+          })}
           {next ? <NextRow next={next} nav={navFor(first.length)} onRun={onRunNext} running={isBusy("next")} filled={first.length === 0} /> : null}
         </ul>
       ) : null}
