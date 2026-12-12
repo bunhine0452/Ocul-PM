@@ -53,7 +53,9 @@ use crate::oculpm::spec::{
 ///                증거 등급(`evidence`, 042)이 새로 투영된다.
 ///            5 — 증거 등급의 「스스로 안 봤다」 말투가 늘었다 (2026-11-23, 「설치본에서 눈으로
 ///                보지는 않았다」 · 「실기기 확인은 안 했다」). 본문이 그대로인 행도 등급을 다시 매긴다.
-pub const COERCION_VERSION: i64 = 5;
+///            6 — 046 `evidence_gap`(등급 1 의 이유) 칸이 생겼고, 검증 칸의 `미확인:` 줄이 「안
+///                봤다」 의 첫 근거가 됐다 (2026-12-12). 본문이 그대로인 행도 두 칸을 다시 매긴다.
+pub const COERCION_VERSION: i64 = 6;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public types
@@ -287,6 +289,8 @@ struct CacheRowSnapshot {
     verified_stale: bool,
     /// 042 — 검증 칸의 증거 등급 (`oculpm::evidence`). 본문에서만 계산한다.
     evidence: i64,
+    /// 046 — 등급 1 의 이유 (`evidence::gap_code`, 0 이유 없음).
+    evidence_gap: i64,
     created_at: String,
     updated_at: Option<String>,
     body_markdown: String,
@@ -387,6 +391,7 @@ impl CacheRowSnapshot {
                     verified_by_user: fm.verified_by_user,
                     verified_stale: verified_stale(fm, disk_body_hash),
                     evidence: i64::from(crate::oculpm::evidence::evidence_level(&body.raw)),
+                    evidence_gap: crate::oculpm::evidence::gap_code(&body.raw),
                     created_at,
                     updated_at,
                     body_markdown: body.raw.clone(),
@@ -431,6 +436,7 @@ impl CacheRowSnapshot {
                     verified_by_user: false,
                     verified_stale: false,
                     evidence: 0,
+                    evidence_gap: 0,
                     created_at: String::new(),
                     updated_at: None,
                     body_markdown: body.raw.clone(),
@@ -477,6 +483,8 @@ struct EntryRow {
     verified_stale: bool,
     /// 042 컬럼 — 검증 칸의 증거 등급.
     evidence: i64,
+    /// 046 컬럼 — 등급 1 의 이유.
+    evidence_gap: i64,
     created_at: String,
     updated_at: Option<String>,
     file_mtime: i64,
@@ -508,6 +516,7 @@ fn entry_row_from(r: &rusqlite::Row<'_>) -> rusqlite::Result<EntryRow> {
         agent_session: r.get(18)?,
         verified_stale: r.get::<_, i64>(19)? != 0,
         evidence: r.get::<_, i64>(20).unwrap_or(0),
+        evidence_gap: r.get::<_, i64>(21).unwrap_or(0),
     })
 }
 
@@ -531,6 +540,9 @@ fn summary_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<JournalEntrySumma
         verified_by_user: r.get::<_, i64>("verified_by_user")? != 0,
         verified_stale: r.get::<_, i64>("verified_stale")? != 0,
         evidence: r.get::<_, i64>("evidence").unwrap_or(0).clamp(0, 2) as u8,
+        evidence_gap: crate::oculpm::evidence::gap_from_code(
+            r.get::<_, i64>("evidence_gap").unwrap_or(0),
+        ),
         created_at: r.get("created_at")?,
         updated_at: r.get("updated_at")?,
         tags: Vec::new(), // filled by list_entries' batch query
@@ -684,7 +696,7 @@ fn build_list_sql(
     let mut sql = String::from(
         "SELECT relative_path, workday, type, slug, status, difficulty, title, checkbox,
                 session_id, agent_id, agent_version, verified_by_user, verified_stale,
-                created_at, updated_at, parse_ok, parse_warnings, evidence
+                created_at, updated_at, parse_ok, parse_warnings, evidence, evidence_gap
          FROM oculpm_journal",
     );
     sql.push_str(&where_sql);

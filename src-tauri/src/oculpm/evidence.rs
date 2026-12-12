@@ -15,10 +15,38 @@ use regex::Regex;
 
 /// 검증 칸이 없다.
 pub const NONE: u8 = 0;
-/// 검증 칸은 있지만 명령 증거가 없거나, 스스로 「미검증」이라 적었다.
+/// 검증 칸은 있지만 명령 증거가 없거나, 스스로 「미검증」이라 적었다 — 둘 중 무엇인지는 [`Gap`].
 pub const SECTION: u8 = 1;
 /// 검증 칸에 명령·게이트 증거가 있고 미검증 선언이 없다.
 pub const COMMAND: u8 = 2;
+
+/// 등급 1 의 **이유** (12-12 `#no-command-wording`). 두 사실을 한 칩 「명령 없음」 으로 말했더니, 11-23 에
+/// 「안 봤다」 잣대가 엄격해진 뒤로 칩 바로 아래에 `Tests 25 passed` 가 보이는 일지가 생겼다. 캐시는 이 값을
+/// `oculpm_journal.evidence_gap`(046)에 둔다 — 0 은 이유 없음(등급 0 · 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gap {
+    /// 검증 칸에 돌린 명령의 흔적이 없다 — 「명령 없음」.
+    NoCommand = 1,
+    /// 명령은 있는데 스스로 안 봤다고 적었다 — 「안 봤다고 적음」.
+    SelfReportedUnverified = 2,
+}
+
+impl Gap {
+    /// 캐시 · 화면이 쓰는 수 (`receipt_cases.json` 의 `gap`).
+    pub fn code(self) -> u8 {
+        self as u8
+    }
+}
+
+/// 캐시 칸(`evidence_gap`)의 수 → 화면에 실을 값. 0 · 모르는 수는 `None`(이유 없음).
+pub fn gap_from_code(code: i64) -> Option<u8> {
+    matches!(code, 1 | 2).then_some(code as u8)
+}
+
+/// 본문 하나의 등급 1 이유를 캐시 칸의 수로 — 이유가 없으면 0.
+pub fn gap_code(body: &str) -> i64 {
+    evidence_gap(body).map_or(0, |g| i64::from(g.code()))
+}
 
 fn header() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
@@ -95,11 +123,21 @@ pub fn evidence_level(body: &str) -> u8 {
     let Some(section) = verification_section(body) else {
         return NONE;
     };
-    if command_evidence().is_match(section) && !self_unverified().is_match(section) {
+    if command_evidence().is_match(section) && !admits_unverified(section) {
         COMMAND
     } else {
         SECTION
     }
+}
+
+/// 등급 1 의 이유 — 등급 0(칸 없음) · 2(명령 증거)면 `None`. 명령도 없고 안 봤다고도 적었으면 「명령 없음」
+/// 이다: 돌린 것이 없다는 쪽이 더 센 사실이다.
+pub fn evidence_gap(body: &str) -> Option<Gap> {
+    let section = verification_section(body)?;
+    if !command_evidence().is_match(section) {
+        return Some(Gap::NoCommand);
+    }
+    admits_unverified(section).then_some(Gap::SelfReportedUnverified)
 }
 
 #[cfg(test)]
@@ -132,6 +170,39 @@ mod tests {
             COMMAND,
             "원인 칸의 「확인하지 않아서」는 검증 칸이 아니다"
         );
+    }
+
+    /// 12-12 화면 진단 — 「명령 없음」 칩 바로 아래에 `Tests 25 passed` 가 보였다. 이유를 가른다.
+    #[test]
+    fn level_one_says_why() {
+        assert_eq!(
+            evidence_gap("## 변경 요약\ncargo test 통과\n"),
+            None,
+            "칸 없음"
+        );
+        assert_eq!(
+            evidence_gap("## 검증\n`pnpm test` 12 passed\n"),
+            None,
+            "등급 2"
+        );
+        assert_eq!(
+            evidence_gap("## 검증\n눈으로 봤다.\n"),
+            Some(Gap::NoCommand)
+        );
+        assert_eq!(
+            evidence_gap(
+                "## 검증\n`pnpm vitest run` Tests 25 passed. 설치본에서 눈으로 보지는 않았다.\n"
+            ),
+            Some(Gap::SelfReportedUnverified),
+            "명령은 있고 스스로 안 봤다고 적었다"
+        );
+        assert_eq!(
+            evidence_gap("## 검증\n실기기 미확인.\n"),
+            Some(Gap::NoCommand),
+            "명령도 없으면 「명령 없음」 이 먼저다"
+        );
+        assert_eq!(Gap::NoCommand.code(), 1);
+        assert_eq!(Gap::SelfReportedUnverified.code(), 2);
     }
 
     #[test]

@@ -130,6 +130,11 @@ pub(super) const MIGRATIONS: &[(i64, &str)] = &[
         45,
         include_str!("../../migrations/045_drop_redundant_indexes.sql"),
     ),
+    // 증거 등급 1 의 이유 (명령 없음 · 안 봤다고 적음).
+    (
+        46,
+        include_str!("../../migrations/046_oculpm_journal_evidence_gap.sql"),
+    ),
 ];
 
 /// `ALTER TABLE … ADD COLUMN` 으로 더해진 **가산 컬럼**의 전수 목록 —
@@ -171,6 +176,11 @@ pub(super) const ADDITIVE_COLUMNS: &[(&str, &str, &str)] = &[
         "INTEGER NOT NULL DEFAULT 0",
     ),
     ("oculpm_journal", "evidence", "INTEGER NOT NULL DEFAULT 0"),
+    (
+        "oculpm_journal",
+        "evidence_gap",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
     ("projects", "icon", "TEXT"),
     ("projects", "color", "TEXT"),
     ("oculpm_journal_files", "lines_added", "INTEGER"),

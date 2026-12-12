@@ -555,4 +555,11 @@ fn journal_write_nudges_when_verification_has_no_outside_judge() {
     assert!(
         !write("chore", "chore", "## 변경 요약\nx\n\n## 검증\n눈으로 봄.\n").contains("바깥 심판")
     );
+    // 명령은 돌렸고 확인 못 한 것을 솔직히 적었다 — 「증거가 없다」 고 꾸짖으면 그 말을 지우는 쪽으로 배운다(12-12).
+    assert!(!write(
+        "said",
+        "bug",
+        "## 발생 원인\nx\n\n## 해결 방법\ny\n\n## 검증\n`cargo test` 12 passed. 실기기 확인은 안 했다.\n"
+    )
+    .contains("바깥 심판"));
 }

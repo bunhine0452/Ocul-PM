@@ -71,6 +71,16 @@ describe("PR receipt", () => {
     expect(r.markdown).toContain("**어느 일지에도 없는 변경 1개**\n- `src/c.ts`");
   });
 
+  it("does not call a journal that ran a command but says it did not check something 「no command」", () => {
+    const files = {
+      [J1]: journal("일지: 이유를 가른다", ["src/a.ts"], "`pnpm vitest run` Tests 25 passed. 설치본에서 눈으로 보지는 않았다."),
+      [J2]: journal("오늘: 줄을 접는다", ["src/b.ts"], "눈으로 봤다"),
+    };
+    const md = build(branch(files, [J1, J2, "src/a.ts", "src/b.ts"]), "ko").markdown;
+    expect(md).toContain("- · 일지: 이유를 가른다 — 명령은 돌렸지만 안 봤다고 적은 것이 있음");
+    expect(md).toContain("- · 오늘: 줄을 접는다 — 검증 칸에 돌린 명령 없음");
+  });
+
   it("skips a journal this branch deleted, a closed plan, and a plan no journal here is tied to", () => {
     const files = {
       [J1]: journal("터미널: 붙여넣기를 고친다", ["src/a.ts"], "`pnpm test` 12 passed"),

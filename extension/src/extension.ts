@@ -20,7 +20,7 @@ import { pluginInstallText } from "./model/start";
 import { ago } from "./model/time";
 import { Project } from "./project";
 import { trackedFolders } from "./store";
-import { agoText, receiptText, whenLabel } from "./text";
+import { agoText, noProofText, receiptText, whenLabel } from "./text";
 import { continueInTerminal, kindText, notifyArrival, pickInApp, plansWithNext } from "./bridge";
 import { BADGE, openNodeInApp, Panel, planIdOf, preview } from "./panel";
 
@@ -202,7 +202,7 @@ function renderFile(item: vscode.StatusBarItem): void {
 }
 
 function journalLine(j: Journal): string {
-  const proof = j.evidence >= COMMAND && j.proof ? code(j.proof) : `_${t("no command run in verification")}_`;
+  const proof = j.evidence >= COMMAND && j.proof ? code(j.proof) : `_${noProofText(j.gap)}_`;
   return `${j.evidence >= COMMAND ? "✓" : "·"} **${escape(j.title || j.path)}** · ${whenLabel(j.createdAt)}  \n${proof}`;
 }
 
@@ -240,7 +240,7 @@ async function fileHistory(arg?: vscode.Uri): Promise<void> {
     js.map<Pick>((j) => ({
       label: `${j.evidence >= COMMAND ? "$(pass)" : "$(circle-outline)"} ${j.title || j.path}`,
       description: whenLabel(j.createdAt),
-      detail: j.evidence >= COMMAND && j.proof ? j.proof : t("no command run in verification"),
+      detail: j.evidence >= COMMAND && j.proof ? j.proof : noProofText(j.gap),
       open: () => preview(p.store.journalUri(j.path)),
     })),
     { placeHolder: t("Journal entries that touched {0}", rel), matchOnDetail: true },

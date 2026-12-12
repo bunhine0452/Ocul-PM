@@ -16,6 +16,11 @@ fn evidence_and_proof() {
             c["level"].as_u64().unwrap(),
             "level: {body:?}"
         );
+        assert_eq!(
+            evidence::gap_code(body) as u64,
+            c["gap"].as_u64().unwrap(),
+            "gap: {body:?}"
+        );
         let proof = evidence::verification_section(body).and_then(super::race::proof_line);
         assert_eq!(proof.as_deref(), c["proof"].as_str(), "proof: {body:?}");
     }

@@ -24,10 +24,22 @@ function verificationSection(body) {
   const next = NEXT_HEADING.exec(rest);
   return next ? rest.slice(0, next.index) : rest;
 }
+function admitsUnverified(section) {
+  return SELF_UNVERIFIED.test(section);
+}
 function evidenceLevel(body) {
   const section = verificationSection(body);
   if (section === null) return NONE;
-  return COMMAND_EVIDENCE.test(section) && !SELF_UNVERIFIED.test(section) ? COMMAND : SECTION;
+  return COMMAND_EVIDENCE.test(section) && !admitsUnverified(section) ? COMMAND : SECTION;
+}
+var GAP_NONE = 0;
+var GAP_NO_COMMAND = 1;
+var GAP_SELF_UNVERIFIED = 2;
+function evidenceGap(body) {
+  const section = verificationSection(body);
+  if (section === null) return GAP_NONE;
+  if (!COMMAND_EVIDENCE.test(section)) return GAP_NO_COMMAND;
+  return admitsUnverified(section) ? GAP_SELF_UNVERIFIED : GAP_NONE;
 }
 function proofLine(section) {
   const lines = section.split("\n").map((l) => l.trim().replace(/^[-*]+/, "").trim());
@@ -113,6 +125,7 @@ function parseJournal(path, raw) {
     createdAt: scalar(fm, "created_at") ?? "",
     files: filesTouched(fm),
     evidence: evidenceLevel(body),
+    gap: evidenceGap(body),
     proof: section === null ? null : proofLine(section)
   };
 }
@@ -534,7 +547,7 @@ function receiptMarkdown(r, t) {
   out.push("", `**${t.journals(r.journals.length, ran)}**`);
   if (r.journals.length === 0) out.push(`- ${t.noJournals}`);
   for (const j of r.journals) {
-    const proof = j.evidence >= COMMAND && j.proof ? j.proof : t.noProof;
+    const proof = j.evidence >= COMMAND && j.proof ? j.proof : j.gap === GAP_SELF_UNVERIFIED ? t.saysUnchecked : t.noProof;
     out.push(`- ${j.evidence >= COMMAND ? "\u2713" : "\xB7"} ${j.title || j.path} \u2014 ${proof}`);
   }
   if (r.unrecorded.length > 0) {
@@ -594,6 +607,7 @@ var TEXT = {
     journals: (n, m) => `${n} journal entries (${m} with a command run)`,
     noJournals: "No journal entries on this branch",
     noProof: "no command run in verification",
+    saysUnchecked: "ran a command but says it did not check something",
     unrecorded: (n) => `${n} changes in no journal entry`,
     more: (n) => `${n} more`,
     footer: "Built by Ocul from this repository's .oculpm/ records, without an LLM",
@@ -609,6 +623,7 @@ var TEXT = {
     journals: (n, m) => `\uC791\uC5C5 \uC77C\uC9C0 ${n}\uD3B8 (\uBA85\uB839\uC744 \uB3CC\uB9B0 \uAC83 ${m}\uD3B8)`,
     noJournals: "\uC774 \uAC00\uC9C0\uC5D0 \uC791\uC5C5 \uC77C\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4",
     noProof: "\uAC80\uC99D \uCE78\uC5D0 \uB3CC\uB9B0 \uBA85\uB839 \uC5C6\uC74C",
+    saysUnchecked: "\uBA85\uB839\uC740 \uB3CC\uB838\uC9C0\uB9CC \uC548 \uBD24\uB2E4\uACE0 \uC801\uC740 \uAC83\uC774 \uC788\uC74C",
     unrecorded: (n) => `\uC5B4\uB290 \uC77C\uC9C0\uC5D0\uB3C4 \uC5C6\uB294 \uBCC0\uACBD ${n}\uAC1C`,
     more: (n) => `\uC678 ${n}\uAC1C`,
     footer: "\uC774 \uC800\uC7A5\uC18C\uC758 .oculpm/ \uAE30\uB85D\uC73C\uB85C Ocul \uC774 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4 \u2014 LLM \uC5C6\uC774",

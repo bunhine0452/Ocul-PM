@@ -137,13 +137,13 @@ impl<'a> JournalCache<'a> {
                             // (COERCION_VERSION 2 가 그 1회 재투영을 깨운다).
                             // 039 `verified_stale` 도 같다 (COERCION_VERSION 3). 증거 등급은
                             // 규칙이 바뀌면(COERCION_VERSION 5, 「안 봤다」 말투) 본문이 그대로여도
-                            // 다시 매겨야 한다.
+                            // 다시 매겨야 한다. 046 `evidence_gap` 도 같다 (COERCION_VERSION 6).
                             c.execute(
                                 "UPDATE oculpm_journal SET
                                    file_mtime = ?1, created_at = ?2, updated_at = ?3,
                                    slug = ?4, parse_warnings = ?5, parse_ok = ?6,
                                    agent_session = ?7, coercion_version = ?8,
-                                   verified_stale = ?9, evidence = ?12
+                                   verified_stale = ?9, evidence = ?12, evidence_gap = ?13
                                  WHERE project_id = ?10 AND relative_path = ?11",
                                 params![
                                     file_mtime,
@@ -158,6 +158,7 @@ impl<'a> JournalCache<'a> {
                                     pid,
                                     &rp,
                                     snap.evidence,
+                                    snap.evidence_gap,
                                 ],
                             )?;
                             return Ok(UpsertOutcomeRaw::MtimeOnly);
@@ -182,8 +183,8 @@ impl<'a> JournalCache<'a> {
                       title, checkbox, session_id, agent_id, agent_version, agent_session,
                       language, verified_by_user, created_at, updated_at, file_mtime,
                       body_markdown, body_md_hash, parse_ok, parse_warnings, coercion_version,
-                      verified_stale, evidence)
-                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25)
+                      verified_stale, evidence, evidence_gap)
+                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26)
                      ON CONFLICT(project_id, relative_path) DO UPDATE SET
                        workday = excluded.workday,
                        type = excluded.type,
@@ -207,7 +208,8 @@ impl<'a> JournalCache<'a> {
                        parse_warnings = excluded.parse_warnings,
                        coercion_version = excluded.coercion_version,
                        verified_stale = excluded.verified_stale,
-                       evidence = excluded.evidence",
+                       evidence = excluded.evidence,
+                       evidence_gap = excluded.evidence_gap",
                     params![
                         pid,
                         &rp,
@@ -234,6 +236,7 @@ impl<'a> JournalCache<'a> {
                         COERCION_VERSION,
                         snap.verified_stale as i64,
                         snap.evidence,
+                        snap.evidence_gap,
                     ],
                 )?;
 

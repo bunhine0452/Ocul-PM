@@ -67,5 +67,8 @@
   "Nothing needs your eyes": "볼 것이 없어요",
   "check passed {0}": "확인 명령 {0} 통과",
   "Check: {0}": "확인 명령: {0}",
-  "▶ types claude \"/oculpm:next {0}\" in a terminal": "▶ 를 누르면 터미널에 claude \"/oculpm:next {0}\" 을 쳐요"
+  "▶ types claude \"/oculpm:next {0}\" in a terminal": "▶ 를 누르면 터미널에 claude \"/oculpm:next {0}\" 을 쳐요",
+  "ran a command but says it did not check something": "명령은 돌렸지만 안 봤다고 적은 것이 있음",
+  "says not checked": "안 봤다고 적음",
+  "This entry ran a command but says it did not check something.": "이 일지는 명령을 돌렸지만, 에이전트가 직접 보지 못한 것이 있다고 적었어요."
 }

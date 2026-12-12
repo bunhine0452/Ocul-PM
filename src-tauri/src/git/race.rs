@@ -37,6 +37,10 @@ pub struct RaceLane {
     /// 그 가운데 가장 최근 일지의 제목 · 증거 등급(`evidence::NONE|SECTION|COMMAND`) · 검증 칸의 끝 줄.
     pub journal_title: Option<String>,
     pub evidence: u8,
+    /// 등급 1 의 이유 (`evidence::Gap` 의 수) — 칩이 「명령 없음」 과 「안 봤다고 적음」 을 가른다.
+    /// TS 는 선택 속성(`TermStatus.app` 과 같은 까닭).
+    #[specta(optional)]
+    pub evidence_gap: Option<u8>,
     pub proof: Option<String>,
     /// 만들 때만 — `.worktreeinclude` 로 레인에 복사한 git 무시 파일의 이름(`race_include`). 내용은 싣지 않는다.
     /// TS 는 선택 속성(`TermStatus.app` 과 같은 까닭) — 목록(`lanes`)에는 없다.
@@ -56,6 +60,7 @@ impl RaceLane {
             journals: 0,
             journal_title: None,
             evidence: 0,
+            evidence_gap: None,
             proof: None,
             included: None,
         }
@@ -264,6 +269,7 @@ fn read_evidence(root: &Path, lane: &mut RaceLane) {
     let title = crate::oculpm::markdown::parse_body(&body).title;
     lane.journal_title = (!title.is_empty()).then_some(title);
     lane.evidence = crate::oculpm::evidence::evidence_level(&body);
+    lane.evidence_gap = crate::oculpm::evidence::evidence_gap(&body).map(|g| g.code());
     lane.proof = crate::oculpm::evidence::verification_section(&body).and_then(proof_line);
 }
 

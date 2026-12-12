@@ -37,3 +37,14 @@ export function evidenceStateOf(e: EvidenceInput): EvidenceState {
 export function isEvidenceMissing(e: EvidenceInput): boolean {
   return evidenceStateOf(e) === "missing";
 }
+
+/** 등급 1 의 이유 — `oculpm/evidence.rs` 의 `Gap` (1 명령 없음 · 2 명령은 있는데 안 봤다고 적음). */
+export const GAP_SAYS_UNCHECKED = 2;
+
+/**
+ * 등급 1 이 「명령은 돌렸는데 스스로 안 봤다고 적음」 인가 (12-12 #no-command-wording). 아니면 「명령 없음」 이다.
+ * 둘을 한 칩으로 말하던 때, 칩 바로 아래에 `Tests 25 passed` 가 보이는 일지가 생겼다.
+ */
+export function saysUnchecked(e: { evidence: number; evidence_gap?: number | null }): boolean {
+  return e.evidence === 1 && e.evidence_gap === GAP_SAYS_UNCHECKED;
+}

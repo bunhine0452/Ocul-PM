@@ -28,10 +28,28 @@ export function verificationSection(body: string): string | null {
   return next ? rest.slice(0, next.index) : rest;
 }
 
+/** 검증 칸이 스스로 「안 봤다」 고 적었는가 (`evidence::admits_unverified`). */
+export function admitsUnverified(section: string): boolean {
+  return SELF_UNVERIFIED.test(section);
+}
+
 export function evidenceLevel(body: string): Evidence {
   const section = verificationSection(body);
   if (section === null) return NONE;
-  return COMMAND_EVIDENCE.test(section) && !SELF_UNVERIFIED.test(section) ? COMMAND : SECTION;
+  return COMMAND_EVIDENCE.test(section) && !admitsUnverified(section) ? COMMAND : SECTION;
+}
+
+/** 등급 1 의 이유 (`evidence::Gap`) — 0 이유 없음(등급 0 · 2) · 1 명령 없음 · 2 명령은 있는데 안 봤다고 적음. */
+export const GAP_NONE = 0;
+export const GAP_NO_COMMAND = 1;
+export const GAP_SELF_UNVERIFIED = 2;
+export type Gap = typeof GAP_NONE | typeof GAP_NO_COMMAND | typeof GAP_SELF_UNVERIFIED;
+
+export function evidenceGap(body: string): Gap {
+  const section = verificationSection(body);
+  if (section === null) return GAP_NONE;
+  if (!COMMAND_EVIDENCE.test(section)) return GAP_NO_COMMAND;
+  return admitsUnverified(section) ? GAP_SELF_UNVERIFIED : GAP_NONE;
 }
 
 /** 검증 칸의 끝 줄 — 결과가 보통 거기 있다 (`git::race::proof_line`). 120자에서 자른다. */
