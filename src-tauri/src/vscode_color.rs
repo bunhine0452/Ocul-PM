@@ -165,7 +165,9 @@ pub fn apply(root: &Path, color: Option<&str>) -> Result<VscodeColorOutcome, Str
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    std::fs::write(&path, text).map_err(|e| e.to_string())?;
+    // 같은 폴더의 임시 파일 → rename. 이 파일에는 사용자의 다른 설정이 함께 있다 — 자르고 쓰는 `fs::write` 는
+    // 쓰는 도중 앱이 죽거나 디스크가 차면 그 설정까지 반쪽으로 남긴다(`claude_theme.rs` 와 같은 쓰기).
+    crate::oculpm::atomic_io::write_atomic(&path, text.as_bytes()).map_err(|e| e.to_string())?;
     Ok(done)
 }
 
@@ -275,5 +277,31 @@ mod tests {
             VscodeColorOutcome::Skipped
         );
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ /* keep */ }");
+    }
+
+    /// 쓰기는 임시 파일 → rename 이다 — 남의 설정이 든 파일을 다시 쓴 뒤에도 폴더에는 그 파일 하나뿐이고
+    /// 다른 키는 그대로다.
+    #[test]
+    fn apply_rewrites_through_a_temp_file_and_leaves_no_litter() {
+        let dir = tempfile::tempdir().unwrap();
+        let vscode = dir.path().join(".vscode");
+        std::fs::create_dir_all(&vscode).unwrap();
+        let file = vscode.join("settings.json");
+        std::fs::write(&file, "{\"editor.tabSize\": 2}\n").unwrap();
+        assert_eq!(
+            apply(dir.path(), Some("teal")).unwrap(),
+            VscodeColorOutcome::Applied
+        );
+        let names: Vec<String> = std::fs::read_dir(&vscode)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, vec!["settings.json".to_string()]);
+        let v = parse(&std::fs::read_to_string(&file).unwrap());
+        assert_eq!(v["editor.tabSize"], 2);
+        assert_eq!(
+            v["workbench.colorCustomizations"]["statusBar.background"],
+            "#0f9a99"
+        );
     }
 }
