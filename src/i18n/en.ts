@@ -1028,6 +1028,7 @@ export const en: Record<keyof typeof ko, string> = {
   "diff.noBaseline": "There's neither a previous version nor current contents to compare.",
   "diff.newFileNote": "A new file that has never been committed, so the whole file is shown. After a commit, only the changes appear.",
   "diff.noChanges": "No changes · same as {base}",
+  "diff.modeOnly": "Same content, only the file mode changed · {from} → {to}",
   "diff.baseSnapshot": "what the app first saw",
   "diff.baseHead": "the last commit",
   "diff.footerLastCommit": "What the last commit changed. Review what was just committed.",

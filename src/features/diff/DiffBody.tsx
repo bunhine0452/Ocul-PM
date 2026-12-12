@@ -18,7 +18,7 @@ import type { DiffResult } from "@/lib/bindings";
 import type { DiffMode } from "@/contexts/WorkspaceContext";
 import { BinaryFileView } from "./BinaryFileView";
 import type { DiffBaseline } from "./changeList";
-import { langFromPath } from "./diffParse";
+import { langFromPath, modeChange } from "./diffParse";
 import { PatchView, type PatchNotes } from "./PatchView";
 
 interface DiffBodyProps {
@@ -77,11 +77,15 @@ export const DiffBody = memo(function DiffBody({
   // 덩이가 없으면 바뀐 줄이 없다 — 왜 없는지를 맞게 말한다. 「공백만」 은 공백 무시로 읽은 git 패치가 통째로
   // 빈 때뿐이다(백엔드는 공백까지 보면 바뀐 추적 파일에만 그 답을 준다. 스냅샷 · 새 파일 갈래엔 공백 무시가
   // 걸리지 않는다). 기준본 없는 빈 새 파일(`__init__.py` · `.gitkeep`)은 「커밋과 같아요」 가 아니다.
+  // 권한만 바뀐 파일(`chmod +x`)도 덩이가 없다 — 「바뀐 것이 없어요」 는 거짓이라 무엇이 바뀌었는지 말한다.
   if (!/^@@/m.test(src.patch)) {
+    const mode = src.source === "git" ? modeChange(src.patch) : null;
     const empty =
       src.source === "new_file"
         ? t("diff.emptyNewFile")
-        : ignoreWhitespace && src.source === "git" && src.patch.trim() === ""
+        : mode
+          ? t("diff.modeOnly", mode)
+          : ignoreWhitespace && src.source === "git" && src.patch.trim() === ""
           ? t("diff.onlyWhitespace")
           : t("diff.noChanges", { base: src.source === "snapshot" ? t("diff.baseSnapshot") : t("diff.baseHead") });
     return (
