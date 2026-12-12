@@ -2,7 +2,8 @@
  * 하늘을 그리는 셰이더 (12-06). 그림 파일이 없다 — 화소마다 계산한다.
  *
  * 구름은 겹친 잡음 두 겹이고, 빛(달 · 해) 쪽으로 한 번 더 읽어 밝은 면과 그늘을 가른다. 비는 굵기와 속도가 다른
- * 세 겹의 짧은 선, 별은 격자 칸마다 하나씩 흩은 점이다. 끝에 한 화소 미만의 잡음을 더해 색 띠가 서지 않게 한다.
+ * 세 겹의 짧은 선 — 위쪽 띠에서만 떨어지고 지난 7일 칸 높이에서 사라진다(12-13, 그 글자 위로 줄기가 지나가지 않게).
+ * 별은 격자 칸마다 하나씩 흩은 점이다. 끝에 한 화소 미만의 잡음을 더해 색 띠가 서지 않게 한다.
  */
 
 export const SKY_VERTEX = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
@@ -44,7 +45,7 @@ void main(){
     float y = fract(q.y * (1.6 + fi * .9) + T * (1.5 + rr * 1.1 + fi * .45) + rr * 13.);
     float xw = abs(fract(q.x * sc) - .5);
     acc += smoothstep(.10 - fi * .02, 0., xw) * smoothstep(0., .04, y) * smoothstep(.30, .04, y) * step(.45, rr) * (.55 - fi * .14); }
-  col += rain * acc * vec3(.72, .8, .95) * .42;
+  col += rain * acc * vec3(.72, .8, .95) * .42 * smoothstep(.4, .78, uv.y);
   col = mix(col, vec3(.30, .35, .43), rain * .16 * (1. - uv.y));
   col += (h(gl_FragCoord.xy + fract(T)) - .5) / 255.;
   gl_FragColor = vec4(col, 1.);
