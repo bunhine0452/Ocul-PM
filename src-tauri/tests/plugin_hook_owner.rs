@@ -302,6 +302,56 @@ fn the_how_many_plans_tail_survives_the_budget_cut() {
     assert!(text.contains("활성 플랜 5개 중 최근 갱신 3개만"), "{text}");
 }
 
+/// 꼬리 두 줄까지 합쳐 계획 절이 1,600 안이다 — 꼬리를 자르기 뒤에 그냥 붙이면 그 길이만큼 넘는다
+/// (tech-backlog `#love-hook-tail`). 절단 표식 한 줄은 계약대로 예산 밖이다.
+#[test]
+fn the_tail_lines_count_against_the_budget() {
+    let p = project();
+    // 항목 줄은 ASCII — 글자로 세는 awk(gawk)와 바이트로 세는 awk(macOS)가 본문에서 같은 수를 낸다.
+    // 한 줄이 115 라 본문은 1,600 에서 115 안쪽까지 차고(24줄 상한보다 글자 상한이 먼저 걸린다),
+    // 긴 계획 이름으로 꼬리 두 줄을 약 190자로 늘려 두면 옛 훅은 어느 awk 에서든 넘는다.
+    let long = "x".repeat(100);
+    let human = format!("human-{}", "n".repeat(74));
+    let items: String = (1..=8)
+        .map(|i| format!("- [ ] {long} {i} {{#i{i}}}\n"))
+        .collect();
+    for (name, updated) in [
+        ("a", "2026-11-01"),
+        ("b", "2026-11-02"),
+        ("c", "2026-11-03"),
+        ("d", "2026-11-04"),
+        ("e", "2026-11-05"),
+    ] {
+        write(
+            p.path(),
+            &format!(".oculpm/planner/{name}.md"),
+            &plan_md(updated, true, &items),
+        );
+    }
+    write(
+        p.path(),
+        &format!(".oculpm/planner/{human}.md"),
+        &plan_md("2026-11-06", true, "- [ ] [사용자] 눈으로 본다 {#h1}\n"),
+    );
+    let text = context(p.path());
+    let marker = "…(생략 — 전체는 plan_status 도구)";
+    assert!(
+        text.contains(marker),
+        "자르기가 일어나야 이 시험이 뜻이 있다: {text}"
+    );
+    assert!(
+        text.contains("사람 몫만 남은 계획") && text.contains("활성 플랜 5개 중 최근 갱신 3개만"),
+        "{text}"
+    );
+    let section = text.split("```").nth(1).unwrap_or_default();
+    let counted: usize = section
+        .lines()
+        .filter(|l| !l.is_empty() && *l != marker)
+        .map(|l| l.chars().count() + 1)
+        .sum();
+    assert!(counted <= 1600, "{counted}자: {text}");
+}
+
 /// 서브에이전트는 한 줄 — 계획 이름과 도구 이름만, 400바이트 이하. 계획 블록 · 일지 · 후보는 없다.
 #[test]
 fn a_subagent_gets_one_short_line() {
