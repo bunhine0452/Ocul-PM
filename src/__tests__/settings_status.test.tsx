@@ -112,10 +112,16 @@ describe("the four sections", () => {
     ]);
   });
 
-  it("row action buttons are bordered, never ghost", async () => {
+  // 12-13 시안 2판: 원장 줄의 동작은 조용한 단추 한 벌 — 줄마다 테두리 단추가 서던 것(11-15)을 걷었다. 채운 단추는 없다.
+  it("row action buttons are one kind — quiet, never filled", async () => {
     const { container } = renderPage();
     await waitFor(() => expect(container.querySelectorAll(".prefs-row .btn").length).toBeGreaterThan(3));
-    for (const b of container.querySelectorAll(".prefs-row .btn")) expect(b.className).not.toMatch(/\bghost\b/);
+    // 명령 상자의 「복사」 는 줄의 동작이 아니라 값(명령 상자, 여러 화면이 같이 쓰는 `CopyCommand`)의 것이다.
+    for (const b of container.querySelectorAll(".prefs-row .btn")) {
+      if (b.closest(".copy-cmd")) continue;
+      expect(b.className).toMatch(/\bquiet\b/);
+      expect(b.className).not.toMatch(/\bprimary\b/);
+    }
   });
 
   it("choices are radio groups", () => {

@@ -109,7 +109,7 @@ export function ProjectSection({ id, arrived }: { id: string; arrived?: number }
     rules = <span className="chip sm">{t("prefs.project.off")}</span>;
     // 테두리 단추 — 줄의 동작은 다 같은 모양이다(영수증 규칙 3 · DataSection 의 설치 단추와 같은 이유).
     rulesAction = (
-      <button type="button" className="btn sm" onClick={() => requestOculpmActivate()}>
+      <button type="button" className="btn ghost quiet" onClick={() => requestOculpmActivate()}>
         {t("prefs.project.turnOn")}
       </button>
     );
@@ -123,7 +123,7 @@ export function ProjectSection({ id, arrived }: { id: string; arrived?: number }
       </>
     );
     rulesAction = (
-      <button type="button" className="btn sm" onClick={() => void upgrade()} disabled={busy}>
+      <button type="button" className="btn ghost quiet" onClick={() => void upgrade()} disabled={busy}>
         {t("prefs.project.upgrade")}
       </button>
     );
@@ -144,7 +144,7 @@ export function ProjectSection({ id, arrived }: { id: string; arrived?: number }
       <PrefsRow
         label={t("prefs.project.where")}
         actions={
-          <button type="button" className="btn sm" onClick={() => void reveal()}>
+          <button type="button" className="btn ghost quiet" onClick={() => void reveal()}>
             {t("prefs.project.reveal")}
           </button>
         }
@@ -155,7 +155,7 @@ export function ProjectSection({ id, arrived }: { id: string; arrived?: number }
         label={t("prefs.data.cache")}
         meta={t("prefs.data.rebuildHint")}
         actions={
-          <button type="button" className="btn sm" onClick={() => void rebuild()} disabled={rebuilding}>
+          <button type="button" className="btn ghost quiet" onClick={() => void rebuild()} disabled={rebuilding}>
             {t("prefs.data.rebuild")}
           </button>
         }

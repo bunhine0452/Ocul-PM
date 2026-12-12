@@ -78,14 +78,14 @@ export function AgentMcpRow({ target, tick }: { target: AgentMcpTarget; tick: nu
   else if (probe.value.registered) {
     body = <span className="chip sm ok">{t("prefs.agents.mcpRegistered")}</span>;
     actions = (
-      <button type="button" className="btn sm prefs-unreg" disabled={busy} onClick={() => void toggle(false)}>
+      <button type="button" className="btn ghost quiet prefs-unreg" disabled={busy} onClick={() => void toggle(false)}>
         {t("prefs.agents.mcpUnregister")}
       </button>
     );
   } else if (!probe.value.binary_found) body = <span className="prefs-dim">{t("prefs.agents.mcpNoBinary")}</span>;
   else
     actions = (
-      <button type="button" className="btn sm" disabled={busy} onClick={() => void toggle(true)}>
+      <button type="button" className="btn ghost quiet" disabled={busy} onClick={() => void toggle(true)}>
         {t("prefs.agents.mcpRegister")}
       </button>
     );

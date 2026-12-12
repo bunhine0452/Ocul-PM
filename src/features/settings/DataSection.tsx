@@ -73,25 +73,25 @@ export function UpdateRow() {
   else if (status.kind === "packageManaged") state = t("prefs.data.packageManaged", { format: status.format });
   else if (status.kind === "noBuild") state = t("prefs.data.noBuild");
 
-  // 줄의 동작은 테두리 단추 하나다 — 설치 · 재시작도 채우지 않는다(영수증 규칙 3, 11-15 검수): 「기록 켜기」 와 한
+  // 줄의 동작은 조용한 단추 하나다(12-13 시안 2판) — 설치 · 재시작도 채우지 않는다(영수증 규칙 3, 11-15 검수): 「기록 켜기」 와 한
   // 쪽에 채운 단추가 둘 섰다. 할 일이라는 표시는 맨 위 「고칠 것」 줄이 한다.
   const action =
     status.kind === "awaiting" ? (
-      <button type="button" className="btn sm" onClick={() => void restartNow()}>
+      <button type="button" className="btn ghost quiet" onClick={() => void restartNow()}>
         {t("update.restartNow")}
       </button>
     ) : status.kind === "available" ? (
-      <button type="button" className="btn sm" onClick={() => void install()}>
+      <button type="button" className="btn ghost quiet" onClick={() => void install()}>
         {t("prefs.data.install", { version: status.version })}
       </button>
     ) : status.kind === "packageManaged" || status.kind === "noBuild" ? (
-      <a className="btn sm" href={RELEASES_PAGE} target="_blank" rel="noreferrer">
+      <a className="btn ghost quiet" href={RELEASES_PAGE} target="_blank" rel="noreferrer">
         {t("prefs.data.releases")}
       </a>
     ) : (
       <button
         type="button"
-        className="btn sm"
+        className="btn ghost quiet"
         onClick={() => void check()}
         disabled={working}
       >
@@ -133,7 +133,7 @@ function LogsRow() {
     <PrefsRow
       label={t("prefs.data.logs")}
       actions={
-        <button type="button" className="btn sm" onClick={() => void open()}>
+        <button type="button" className="btn ghost quiet" onClick={() => void open()}>
           {t("prefs.project.reveal")}
         </button>
       }
@@ -214,7 +214,7 @@ export function AppSection({ id, arrived }: { id: string; arrived?: number }) {
               : t("prefs.data.cacheSize", { size: formatBytes(size) })
         }
         actions={
-          <button type="button" className="btn sm" onClick={() => void compact()} disabled={busy}>
+          <button type="button" className="btn ghost quiet" onClick={() => void compact()} disabled={busy}>
             {t("prefs.data.compact")}
           </button>
         }

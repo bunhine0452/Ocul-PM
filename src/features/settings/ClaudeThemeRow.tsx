@@ -83,7 +83,7 @@ export function ClaudeThemeRow({ tick }: { tick: number }) {
       // 말했다. 읽지 못한 동안은 쓰지 않으니 끌 것도 없다(11-15 재검수).
       actions={
         ready ? (
-          <button type="button" className="btn sm" onClick={() => save("claudeTheme", on ? "off" : "on")}>
+          <button type="button" className="btn ghost quiet" onClick={() => save("claudeTheme", on ? "off" : "on")}>
             {on ? t("prefs.claudeTheme.turnOff") : t("prefs.claudeTheme.turnOn")}
           </button>
         ) : undefined

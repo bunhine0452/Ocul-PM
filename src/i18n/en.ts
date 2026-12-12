@@ -336,6 +336,7 @@ export const en: Record<keyof typeof ko, string> = {
   "prefs.data.noLogs": "No log folder — file logging didn't start",
   // 11-15 settings as a status sheet — the "to fix" line · agents check again · compacting without a known size.
   "prefs.fixes": "To fix",
+  "prefs.toc": "Settings sections",
   "prefs.recheck": "Check again",
   "prefs.data.compactedPlain": "Cache compacted",
 
