@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { type UiV2View } from "@/contexts/WorkspaceContext";
-import { navViewForKey, NAV_BUS } from "@/lib/navRegistry";
+import { navViewForKey, NAV_BUS, NEXT_EXCEPTION_KEY } from "@/lib/navRegistry";
 import { isCheatsheetOpen, requestCheatsheet, requestScreenKeys } from "@/lib/projectActions";
 import { isModalOpen, isScreenKeysKey, readChord } from "@/lib/kbd";
 
@@ -8,6 +8,7 @@ import { isModalOpen, isScreenKeysKey, readChord } from "@/lib/kbd";
 //   ⌘1~⌘5 : 화면 전환 — navRegistry 배열 순서(=탭 표시 순서)에 자동 부여.
 //   ⌘K : 팔레트 (세션 · 화면 · 동작 · 프로젝트 · 일지 · 계획).
 //   ⌘J : 기다리는 세션으로 (`features/shell/jumpWaiting`, 11-15).
+//   ⌘E : 다음 볼 것으로 — 오늘 목록의 차례, 다시 누르면 그다음 (`features/shell/nextException`, 12-12).
 //   ⌘O : 최근 프로젝트 목록 (윗줄의 프로젝트 이름 버튼).
 //   ⌘, : 설정 화면.
 //   ⌘/ : 단축키 치트시트 — 다시 누르면 닫는다.
@@ -31,6 +32,8 @@ interface Options {
   onNavForward?: () => void;
   /** ⌘J — 가장 오래 기다린 세션으로. 다시 누르면 다음 세션. */
   onJumpWaiting?: () => void;
+  /** ⌘E — 오늘 목록의 다음 볼 것으로. 다시 누르면 그다음. */
+  onNextException?: () => void;
   enabled?: boolean;
 }
 
@@ -41,6 +44,7 @@ export function useGlobalShortcuts({
   onNavBack,
   onNavForward,
   onJumpWaiting,
+  onNextException,
   enabled = true,
 }: Options) {
   useEffect(() => {
@@ -79,6 +83,13 @@ export function useGlobalShortcuts({
         onJumpWaiting();
         return;
       }
+      // ⌘E — 다음 볼 것으로 (터미널 안의 Windows·Linux 는 Ctrl+Shift+E). 누르고 있어 되풀이된 키는 한 번으로 친다 —
+      // 차례를 줄줄이 건너뛰지 않게.
+      if (key === NEXT_EXCEPTION_KEY && !c.shift && !c.alt && onNextException) {
+        e.preventDefault();
+        if (!e.repeat) onNextException();
+        return;
+      }
       // ⌘[ / ⌘] — 화면 뒤로/앞으로.
       if (!c.shift && !c.alt && (c.key === "[" || c.key === "]")) {
         const go = c.key === "[" ? onNavBack : onNavForward;
@@ -109,5 +120,5 @@ export function useGlobalShortcuts({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onOpenPalette, onClosePalette, uiV2Nav, onNavBack, onNavForward, onJumpWaiting, enabled]);
+  }, [onOpenPalette, onClosePalette, uiV2Nav, onNavBack, onNavForward, onJumpWaiting, onNextException, enabled]);
 }

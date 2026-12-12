@@ -52,6 +52,8 @@ const GLOBAL: ShortcutGroup = {
     // 기다리는 세션으로 — 다시 누르면 다음 (features/shell/jumpWaiting.ts). 터미널 안의 그 밖 OS 는 Ctrl+Shift+J.
     // 이름은 「기다림」 계열이다 — 「내 차례」 는 오늘 화면의 계획 사람 몫(누르면 계획으로)이라 다른 것을 가리켰다.
     { keys: "⌘J", labelKey: "keys.jumpWaiting" },
+    // 다음 볼 것으로 — 오늘 목록의 차례, 다시 누르면 그다음 (features/shell/nextException.ts, 12-12). 터미널 안의 그 밖 OS 는 Ctrl+Shift+E.
+    { keys: "⌘E", labelKey: "keys.nextException" },
     { keys: "⌘O", labelKey: "keys.switchProject" },
     // ⌃숫자 · ⇧⌘숫자는 화면 전환 · 스크린샷과 겹친다 (features/shell/projectKeys.ts).
     // 누르고 있으면 최근 순 창 목록, 톡 누르면 직전 창 (features/shell/WindowSwitcher.tsx).

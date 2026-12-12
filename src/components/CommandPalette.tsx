@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Command } from "cmdk";
 import {
   Settings as SettingsIcon,
+  ArrowRight,
   BookText,
   ChevronRight,
   Code2,
@@ -15,7 +16,14 @@ import {
   type IconComponent,
 } from "@/components/Icons";
 import { useOptionalWorkspace, type UiV2View } from "@/contexts/WorkspaceContext";
-import { NAV_DESTINATIONS, NAV_BUS, navShortcutLabel, type OpenEntityDetail } from "@/lib/navRegistry";
+import {
+  NAV_DESTINATIONS,
+  NAV_BUS,
+  navShortcutLabel,
+  nextExceptionShortcutLabel,
+  requestNextException,
+  type OpenEntityDetail,
+} from "@/lib/navRegistry";
 import { tAll, useT } from "@/i18n";
 import type { HomeBrief, JournalSearchHit, PlanSummary, Project, ProjectAttention } from "@/lib/bindings";
 import { oculpmApi } from "@/api/oculpm";
@@ -281,6 +289,19 @@ export function CommandPalette({
   // ── 동작 — 창 어디서나 쓰는 동사. ⌘O 목록에만 있던 편집기 · 창 정리 · 프로젝트 색을 여기서도.
   const currentColor = projectColorOf(projects?.find((p) => p.id === currentProjectId)?.color);
   const actionItems: CommandItem[] = [
+    // 다음 볼 것으로 — ⌘E 와 같은 길(12-12). 오늘의 「먼저 볼 것」 으로도 찾힌다. 볼 것이 없으면 셸이 아무것도 하지 않는다.
+    ...(ws
+      ? [
+          {
+            id: "act-next-exception",
+            label: t("palette.nextException"),
+            keywords: [...tAll("palette.nextException"), ...tAll("keys.nextException"), ...tAll("today.check.title")],
+            icon: ArrowRight,
+            shortcut: nextExceptionShortcutLabel(),
+            onSelect: run(requestNextException),
+          },
+        ]
+      : []),
     {
       id: "act-cheatsheet",
       label: t("palette.cheatsheet"),

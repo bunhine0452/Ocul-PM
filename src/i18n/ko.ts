@@ -446,6 +446,7 @@ export const ko = {
   "palette.searching": "일지 찾는 중",
   "palette.cheatsheet": "단축키 전체",
   "palette.projectColor": "프로젝트 색 바꾸기",
+  "palette.nextException": "다음 볼 것으로",
   "palette.waiting": "기다림",
   "palette.list": "명령 목록",
   // ⌘K 「지금 화면」 묶음 · ? 작은 시트 (11-23, love-round P1).
@@ -1282,6 +1283,7 @@ export const ko = {
   "keys.termNewline": "Claude 입력에서 줄바꿈",
   "keys.startAdd": "폴더 열기",
   "keys.jumpWaiting": "기다리는 세션으로 (다시 누르면 다음)",
+  "keys.nextException": "다음 볼 것으로 (다시 누르면 그다음)",
   // 줄 옮기기 한 이름 — 오늘 · 시작 화면(일지 · 계획 · 변경은 무엇을 옮기는지 「… 사이 이동」 으로 부른다).
   "keys.rowMove": "줄 사이 이동",
   // 오늘 (11-15) — `TodayScreenV2` 의 keydown 이 듣는 키. 화면 안에서만, v · r · ↩ 는 포커스가 행에 있을 때만.
