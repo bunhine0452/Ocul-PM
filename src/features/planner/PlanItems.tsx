@@ -43,12 +43,22 @@ export function refocusItem(root: HTMLElement | null, itemId: string) {
   const before = itemBoxes(root);
   const own = boxOf(before, itemId);
   const at = own ? before.indexOf(own) : 0;
-  requestAnimationFrame(() => {
+  const land = () => {
     const now = document.activeElement;
     if (!root.isConnected || (now && now !== document.body)) return;
     const boxes = itemBoxes(root);
     (boxOf(boxes, itemId) ?? boxes[Math.min(at, boxes.length - 1)] ?? root).focus();
+  };
+  requestAnimationFrame(land);
+  // 단계가 접히는 것은 상태 저장이 끝난 **뒤**다(12-12) — 느린 러너에선 첫 프레임에 고른 상자가 그 뒤에 사라져 포커스가
+  // body 로 떨어진 채 남았다(planner_focus 가 CI 에서만 흔들린 까닭). 잠깐 본문의 줄 변화를 지켜보다가 포커스가 body 로
+  // 떨어지면 같은 규칙으로 한 번 더 옮긴다. 다른 것이 포커스를 가졌으면(확인 상자 · 팔레트 · 사람이 누른 곳) 건드리지 않는다.
+  if (typeof MutationObserver === "undefined") return;
+  const watch = new MutationObserver(() => {
+    if (document.activeElement === document.body || document.activeElement == null) land();
   });
+  watch.observe(root, { childList: true, subtree: true });
+  setTimeout(() => watch.disconnect(), 2000);
 }
 
 interface ItemProps {
