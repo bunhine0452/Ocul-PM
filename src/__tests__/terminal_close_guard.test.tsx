@@ -10,13 +10,17 @@ const api = vi.hoisted(() => ({
   windowSessions: [] as TermInfo[],
   allSessions: [] as TermInfo[],
   calls: [] as string[],
+  endFails: false,
 }));
 
 vi.mock("@/api/terminal", () => ({
   terminalApi: {
     list: async () => api.windowSessions,
     overview: async () => api.allSessions,
-    endWindow: async () => void api.calls.push("endWindow"),
+    endWindow: async () => {
+      api.calls.push("endWindow");
+      if (api.endFails) throw new Error("ipc");
+    },
     onCloseAsked: async (cb: (a: TermCloseAsked) => void) => {
       api.ask = cb;
       return () => {
@@ -67,6 +71,7 @@ beforeEach(() => {
   setLangSetting("ko");
   api.ask = null;
   api.calls.length = 0;
+  api.endFails = false;
   api.windowSessions = [];
   api.allSessions = [];
 });
@@ -89,6 +94,19 @@ describe("창 닫기 확인", () => {
     // 끝난 세션 · 빈 셸은 걸린 것이 아니다 — 무언가 도는 것만 낱개로, 탭과 같은 번호 · 이름으로 보인다.
     expect(screen.getByText(`1 claude · ${t("terminal.state.permission")}`)).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: t("terminal.closeAsk.confirm") }));
+    });
+    await waitFor(() => expect(api.calls).toEqual(["endWindow", "closeThisWindow"]));
+  });
+
+  it("세션 끝내기가 실패해도 창 닫기는 이어 간다 — 남은 세션은 백엔드가 다시 묻는다", async () => {
+    api.endFails = true;
+    api.windowSessions = [session(1, 1)];
+    render(<Host />);
+    await waitFor(() => expect(api.ask).not.toBeNull());
+    await act(async () => api.ask?.({ alive: 1, quit: false }));
+    await screen.findByText(t("terminal.closeAsk.title", { n: 1 }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t("terminal.closeAsk.confirm") }));
     });
