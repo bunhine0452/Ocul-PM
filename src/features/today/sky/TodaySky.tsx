@@ -17,13 +17,24 @@ const FADE_MS = 900;
 const FRAME_MS = 1000 / 30;
 const MAX_DPR = 1.5;
 
-type Painter = (scene: SkyScene, seconds: number) => void;
+interface Painter {
+  paint: (scene: SkyScene, seconds: number) => void;
+  /** GL 컨텍스트를 돌려준다 — 화면을 떠날 때. */
+  release: () => void;
+}
 
 function createPainter(canvas: HTMLCanvasElement): Painter | null {
   // jsdom 에는 WebGL 이 없다 — `getContext` 를 부르면 「구현 안 됨」 을 콘솔에 적는다.
   if (typeof WebGLRenderingContext === "undefined") return null;
   const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
   if (!gl) return null;
+  // 웹뷰가 한 페이지에 주는 GL 컨텍스트는 몇 개뿐이고, 넘치면 **가장 오래된 것**(터미널의 것일 수 있다)을 뺏는다.
+  // 캔버스를 떼기만 하면 컨텍스트는 GC 가 올 때까지 살아 있다 — 오늘 화면을 드나들 때마다 하나씩 쌓였다.
+  const release = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
+  const fail = () => {
+    release();
+    return null;
+  };
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type);
     if (!s) return null;
@@ -34,12 +45,12 @@ function createPainter(canvas: HTMLCanvasElement): Painter | null {
   const vs = compile(gl.VERTEX_SHADER, SKY_VERTEX);
   const fs = compile(gl.FRAGMENT_SHADER, SKY_FRAGMENT);
   const program = gl.createProgram();
-  if (!vs || !fs || !program) return null;
+  if (!vs || !fs || !program) return fail();
   gl.attachShader(program, vs);
   gl.attachShader(program, fs);
   gl.bindAttribLocation(program, 0, "a");
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return fail();
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -50,7 +61,7 @@ function createPainter(canvas: HTMLCanvasElement): Painter | null {
   const uT = at("T");
   const uniforms = SKY_UNIFORMS.map((name) => [name, at(name)] as const);
 
-  return (scene, seconds) => {
+  const paint: Painter["paint"] = (scene, seconds) => {
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -68,6 +79,7 @@ function createPainter(canvas: HTMLCanvasElement): Painter | null {
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
+  return { paint, release };
 }
 
 export function TodaySky({ state }: { state: Pick<SkyState, "weather" | "night"> }) {
@@ -81,8 +93,9 @@ export function TodaySky({ state }: { state: Pick<SkyState, "weather" | "night">
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const paint = createPainter(canvas);
-    if (!paint) return;
+    const painter = createPainter(canvas);
+    if (!painter) return;
+    const { paint } = painter;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let raf = 0;
     let last = 0;
@@ -119,6 +132,7 @@ export function TodaySky({ state }: { state: Pick<SkyState, "weather" | "night">
       window.removeEventListener("focus", start);
       document.removeEventListener("visibilitychange", start);
       kick.current = () => {};
+      painter.release();
     };
   }, []);
 
