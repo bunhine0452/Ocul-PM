@@ -440,18 +440,74 @@ fn nushell_reads_the_environment_in_its_own_syntax() {
     assert_eq!(typed_for("nu", empty), "claude\r");
     assert_eq!(typed_for("nu", Launch::Resume), "claude --continue\r");
     assert_eq!(typed_for("nu", Launch::Check("pnpm test")), "pnpm test\r");
+    assert_eq!(typed_for("xonsh", run), typed_line(run));
     for shell in ["tcsh", "csh", "xonsh"] {
-        assert_eq!(typed_for(shell, run), typed_line(run), "{shell}");
+        assert_eq!(typed_for(shell, empty), "claude\r", "{shell}");
         assert_eq!(
             typed_for(shell, Launch::Conversation),
             typed_line(Launch::Conversation),
             "{shell}"
         );
     }
-    // 세션을 여는 길(`attach_launch`)이 그 줄을 돌려준다 — 인자는 줄이 없을 때의 것만 붙는다.
-    let mut cmd = CommandBuilder::new("nu");
-    let typed = attach_launch(&mut cmd, "nu", Some(run), &["-l"]);
-    assert_eq!(typed.as_deref(), Some("claude $env.OCULPM_PROMPT\r"));
+    // 세션을 여는 길(`attach_launch`)이 그 줄을 돌려준다 — 명령은 만들기만 하고 띄우지 않는다.
+    #[cfg(unix)]
+    {
+        let mut cmd = super::super::tests::sh("true");
+        let typed = attach_launch(&mut cmd, "nu", Some(run), &["-l"]);
+        assert_eq!(typed.as_deref(), Some("claude $env.OCULPM_PROMPT\r"));
+    }
+}
+
+/// csh 계열에 쳐 넣는 「다음」 줄은 프롬프트를 `:q` 로 푼다 — 큰따옴표 안에서 풀면 여러 줄 프롬프트에서 셸이
+/// `Unmatched '"'.` 로 줄째 거절해 claude 가 돌지 않았다. 대화 번호(한 줄)는 예전 꼴 그대로다.
+#[test]
+fn csh_types_the_prompt_as_one_quoted_word() {
+    let run = Launch::of(Some("다음 항목"), false, false, None).unwrap();
+    for shell in ["csh", "tcsh"] {
+        assert_eq!(
+            typed_for(shell, run),
+            "claude $OCULPM_PROMPT:q\r",
+            "{shell}"
+        );
+    }
+}
+
+/// 진짜 tcsh 로 — 줄바꿈 · 따옴표 · `$` · 백틱 · `*` 가 든 프롬프트가 인자 하나로 그대로 간다. 쳐 넣는 줄의
+/// `claude` 자리에 인자를 그대로 적는 printf 를 세운다(변수는 같은 셸이 같은 꼴로 푼다). 프롬프트는 앱과 같은
+/// 길(`start` 가 `OCULPM_PROMPT` 로 싣는다)로 간다.
+#[cfg(unix)]
+#[test]
+fn tcsh_passes_a_multiline_prompt_through_whole() {
+    use super::super::tests::{sh, wait_until};
+    let tcsh = std::path::Path::new("/bin/tcsh");
+    if !tcsh.exists() {
+        eprintln!("tcsh 가 없다 — 건너뛴다");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let got = dir.path().join("got");
+    let prompt = "첫 줄 \"a b\" 'q'\n둘째 줄  $HOME `x` * 끝";
+    let run = Launch::of(Some(prompt), false, false, None).unwrap();
+    let line = typed_for("tcsh", run)
+        .trim_end()
+        .replace("claude ", "printf '%s' ");
+    let script = format!("{line} > '{}'", got.display());
+    // 시험이 띄우는 셸의 한 자리(`sh`)를 지난다 — sh 는 그 글을 tcsh 에 인자 하나로 넘기기만 한다.
+    let mut cmd = sh("exec /bin/tcsh -f -c \"$OCULPM_TCSH_LINE\"");
+    cmd.env("OCULPM_TCSH_LINE", &script);
+    let spec = OpenSpec {
+        prompt: Some(prompt.into()),
+        ..spec("w", 1)
+    };
+    let sessions = TermSessions::default();
+    sessions
+        .start(spec, cmd, "claude".into(), None, |_| {})
+        .unwrap();
+    wait_until(
+        || std::fs::read_to_string(&got).is_ok_and(|s| s == prompt),
+        "tcsh 가 여러 줄 프롬프트를 인자 하나로 넘기지 않았다",
+    );
+    sessions.close_all();
 }
 
 /// 꼴이 아닌 번호로는 세션을 열지 않는다 — 셸을 띄우기 전에 돌아온다.

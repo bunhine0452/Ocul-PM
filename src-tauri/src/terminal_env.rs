@@ -360,8 +360,18 @@ pub(super) fn typed_line(launch: Launch<'_>) -> String {
 /// `$env.이름` 으로 읽는다. POSIX 꼴 그대로 쳐 넣으면 claude 가 프롬프트 대신 `$OCULPM_PROMPT` 라는 글자를, 잇기는
 /// 대화 번호 대신 `$OCULPM_RESUME` 을 받았다. 변수 하나는 인자 하나로 간다(줄바꿈 · 따옴표가 있어도). 변수를 쓰지
 /// 않는 줄(빈 `claude` · `claude --continue` · 확인 명령)과 다른 셸은 [`typed_line`] 그대로.
+///
+/// csh 계열은 큰따옴표 안에서 푼 값에 줄바꿈이 있으면 `Unmatched '"'.` 로 줄째 거절한다(/bin/csh · /bin/tcsh 로
+/// 잼) — 여러 줄 프롬프트면 claude 가 아예 돌지 않았다. `:q` 는 푼 값을 낱말 하나로 묶는다(줄바꿈 · 따옴표 · `*` 그대로).
+/// 대화 번호는 한 줄(UUID)이라 그대로 둔다.
 pub(super) fn typed_for(shell: &str, launch: Launch<'_>) -> String {
     match (shell, launch) {
+        (
+            "csh" | "tcsh",
+            Launch::Run {
+                prompt_empty: false,
+            },
+        ) => format!("claude ${PROMPT_ENV}:q\r"),
         (
             "nu",
             Launch::Run {
