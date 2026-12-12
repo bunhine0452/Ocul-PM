@@ -1,7 +1,8 @@
 // 세션 저장소가 엔진의 사건을 화면 쪽에 잇는다 (11-15 합류 G-05 · G-03).
 //
-//  - 「최근 소식 없음」 — 출력 · 상태 사건마다 활동 시각을 적는다(`noteTermActivity`). 적는 곳이 시험뿐이라 실제
-//    앱에서는 30분 넘게 아무 소식이 없는 「작업 중」 세션도 평소처럼 보였다(활동 시각을 모르면 말하지 않는다).
+//  - 「조용함 n분」 — 출력 · 상태 사건마다 활동 시각을 적는다(`noteTermActivity`). 적는 곳이 시험뿐이라 실제
+//    앱에서는 오래 아무 소식이 없는 「작업 중」 세션도 평소처럼 보였다(활동 시각을 모르면 말하지 않는다).
+//  - 「한도 걸림」 — Claude 가 도는 세션의 출력에서 한도 문구를 읽고(`usageLimit.ts`), 다시 일하면 거둔다.
 //  - Shift+Enter — 세션을 열 때 붙인 에이전트 신호(`watchAgentScreen`)를 브리지에 넘긴다. 브리지는 첫 마운트에
 //    붙으니, 그 전에 온 claude 의 탐침도 세션 쪽이 이미 봤다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -115,7 +116,11 @@ describe("quiet (terminal.state.quiet) — the store notes every output and stat
     h.onEvent!({ kind: "output", data: "x", n: 1 });
     expect(word()).toBeNull();
     clock.mockReturnValue(T0 + 31 * 60_000);
-    expect(word()).toBe(t("terminal.state.quiet"));
+    expect(word()).toBe(t("terminal.state.quiet", { n: 31 }));
+    clock.mockReturnValue(T0 + 9 * 60_000);
+    expect(word()).toBeNull(); // 10분 안은 조용하다고 말하지 않는다
+    clock.mockReturnValue(T0 + 12 * 60_000);
+    expect(word()).toBe(t("terminal.state.quiet", { n: 12 }));
     h.onEvent!({ kind: "output", data: "still going", n: 11 });
     expect(word()).toBeNull();
   });
@@ -132,6 +137,31 @@ describe("quiet (terminal.state.quiet) — the store notes every output and stat
     closeTerm(7);
     clock.mockReturnValue(T0 + 10 * QUIET_AFTER_MS);
     expect(isQuiet(info)).toBe(false); // 모르는 것은 「소식 없음」 이라 말하지 않는다
+  });
+});
+
+describe("usage limit — read from a Claude session's output, shown in the tab's word, gone when it works again", () => {
+  const IDLE = { state: "idle", kind: null, msg: null, since: "2026-11-15T09:00:00Z" };
+
+  it("an ANSI-painted limit line split over two chunks reads as 「limit · resets 15:00」, dim; working again clears it", async () => {
+    const now = new Date(2026, 10, 15, 13, 0).getTime();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    await openTerm(1);
+    h.onEvent!({ kind: "status", status: IDLE });
+    h.onEvent!({ kind: "output", data: "\x1b[2m⎿  You\u2019ve hit your \x1b[1mlim", n: 1 });
+    h.onEvent!({ kind: "output", data: "it\x1b[22m · resets 3pm (Asia/Seoul)\x1b[0m\r\n", n: 1 });
+    const view = sessionView(t, session(), true, 1);
+    expect(view.word).toBe(t("terminal.state.limitUntil", { time: "15:00" }));
+    expect(view).toMatchObject({ mark: "live", tone: null });
+    h.onEvent!({ kind: "status", status: { ...IDLE, state: "working" } });
+    expect(sessionView(t, session(), true, 1).word).toBeNull();
+  });
+
+  it("a shell session's output is never read for it — only Claude's", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(new Date(2026, 10, 15, 13, 0).getTime());
+    await openTerm(1);
+    h.onEvent!({ kind: "output", data: "cat notes.txt\r\nUsage limit reached\r\n", n: 1 });
+    expect(sessionView(t, session(), true, 1).word).toBeNull();
   });
 });
 

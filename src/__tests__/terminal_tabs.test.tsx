@@ -133,14 +133,16 @@ describe("terminal tabs say only the exceptions", () => {
     expect(sessionNumber(14)).toBe(4);
   });
 
-  it("'working' with no output or status for over 30 minutes reads as no recent news — measured from the last activity", () => {
+  it("'working' with no output or status for over 10 minutes reads as quiet for n minutes — measured from the last activity", () => {
     const working = { state: "working", kind: null, msg: null, since: minutesAgo(31) };
     store.set([info(1, "claude", { status: working }), info(2, "claude", { status: working }), info(3, "claude", { status: working })]);
     noteTermActivity(1, Date.now() - 31 * 60_000);
     // 31분째 working 이어도 1분 전에 출력했으면 일하는 중이다(`since` 는 그 상태로 들어선 시각일 뿐).
     noteTermActivity(2, Date.now() - 60_000);
     render(<TerminalScreen projectId={1} workday={null} />);
-    expect(pickOf(1).textContent).toContain(t("terminal.state.quiet"));
+    expect(pickOf(1).textContent).toContain(t("terminal.state.quiet", { n: 31 }));
+    // 흐린 낱말 — 색은 예외에만(영수증 규칙 1).
+    expect(pickOf(1).querySelector(".tm-meta")?.className).toBe("tm-meta");
     expect(pickOf(2).querySelector(".tm-meta")).toBeNull();
     expect(pickOf(2).title).toContain(t("terminal.state.working"));
     // 활동을 모르면(엔진이 아직 안 적었으면) 「소식 없음」 이라 말하지 않는다.
