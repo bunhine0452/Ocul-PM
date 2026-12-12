@@ -86,14 +86,37 @@ struct Args {
     limit: usize,
 }
 
+/// `since` · `until` 을 workday 꼴(`YYYYMMDD`)로 맞춘다.
+///
+/// 두 경로 모두 workday 와 **문자열로** 견준다. 그래서 `2026-12-01` 을 그대로 두면 다섯째 글자에서
+/// 숫자가 늘 `-` 보다 커, `since` 는 아무것도 거르지 않고 `until` 은 그해 일지를 전부 걸러 「일치하는
+/// 일지가 없습니다」 가 된다 — 없는 게 아니라 날짜 꼴이 달랐을 뿐인데. 흔한 구분자(`-` `/` `.`)와 뒤에
+/// 붙은 시각은 받아 주고, 그래도 여덟 자리 숫자가 아니면 조용히 틀리지 않고 거절한다.
+fn workday_bound(args: &Value, key: &str) -> Result<Option<String>, String> {
+    let Some(raw) = arg_str(args, key) else {
+        return Ok(None);
+    };
+    let date = raw.split(['T', ' ']).next().unwrap_or(raw);
+    let digits: String = date
+        .chars()
+        .filter(|c| !matches!(c, '-' | '/' | '.'))
+        .collect();
+    if digits.len() == 8 && digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Ok(Some(digits));
+    }
+    Err(format!(
+        "'{key}' 는 YYYYMMDD 여야 합니다 (받은 값: {raw}) — 예: 20261201"
+    ))
+}
+
 fn parse_args(args: &Value) -> Result<Args, String> {
     Ok(Args {
         tokens: tokenize(arg_str(args, "query")),
         file: arg_str(args, "file")
             .map(|s| s.replace('\\', "/").to_lowercase())
             .filter(|s| !s.is_empty()),
-        since: arg_str(args, "since").map(str::to_string),
-        until: arg_str(args, "until").map(str::to_string),
+        since: workday_bound(args, "since")?,
+        until: workday_bound(args, "until")?,
         types: str_array(args, "types")
             .iter()
             .map(|s| parse_entry_type(s))
