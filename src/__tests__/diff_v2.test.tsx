@@ -461,13 +461,16 @@ describe("변경 목록 — 기록 없음 먼저 · 일지별 묶음", () => {
     expect(sections[1].querySelectorAll(".chg-grp")).toHaveLength(2);
   });
 
-  it("처음에는 기록 없는 파일부터 골라 배너를 띄운다 — 최근 변경이 위", async () => {
+  it("처음에는 기록 없는 파일부터 고르고 머리 줄에 「일지 없음」 이 선다 — 최근 변경이 위", async () => {
     seedMixed();
-    const { container, findByText } = renderDiff();
-    expect(await findByText(/이 변경을 남긴 일지가 없어요/)).toBeInTheDocument();
+    const { container, findByTitle } = renderDiff();
+    expect(await findByTitle(/이 변경을 남긴 일지가 없어요/)).toBeInTheDocument();
     const rows = container.querySelectorAll(".chg-list section:first-of-type .chg-name");
     expect(Array.from(rows).map((r) => r.textContent)).toEqual(["src/today.tsx", "src/ko.ts"]);
-    expect(container.querySelector('.chg-item[aria-current="true"] .chg-name')?.textContent).toBe("src/today.tsx");
+    // 줄은 묶음을 알자마자 서고, 처음 고르기는 일지 요약 · 생성 표지를 기다린다.
+    await waitFor(() =>
+      expect(container.querySelector('.chg-item[aria-current="true"] .chg-name')?.textContent).toBe("src/today.tsx"),
+    );
   });
 
   it("일지 묶음 행은 제목 · 파일 수 · 증거를 말한다 (명령 있음 ✓ / 증거 없음 !)", async () => {
@@ -486,10 +489,11 @@ describe("변경 목록 — 기록 없음 먼저 · 일지별 묶음", () => {
     expect(grp[1].textContent).toContain("✓ 명령");
   });
 
-  it("일지 묶음을 펼쳐 파일을 고르면 배너가 사라지고 그 일지의 검증 줄이 선다", async () => {
+  // 12-12 #premerge-line: 일지 없음은 고른 파일이 아니라 변경 전체의 사실이라 머리 줄에 그대로 남는다.
+  it("일지 묶음을 펼쳐 파일을 고르면 그 일지의 검증 줄이 서고, 일지 없음은 머리 줄에 남는다", async () => {
     seedMixed();
-    const { container, findByText, queryByText } = renderDiff();
-    await findByText(/이 변경을 남긴 일지가 없어요/);
+    const { container, findByTitle, queryByTitle } = renderDiff();
+    await findByTitle(/이 변경을 남긴 일지가 없어요/);
     const first = container.querySelector(".chg-grp") as HTMLElement;
     expect(first.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(first);
@@ -497,14 +501,14 @@ describe("변경 목록 — 기록 없음 먼저 · 일지별 묶음", () => {
     const nested = container.querySelectorAll(".chg-item.nested");
     expect(nested).toHaveLength(2);
     fireEvent.click(nested[0]);
-    await waitFor(() => expect(queryByText(/이 변경을 남긴 일지가 없어요/)).toBeNull());
-    expect(container.querySelector(".diff-entry-foot")).not.toBeNull();
+    await waitFor(() => expect(container.querySelector(".diff-entry-foot")).not.toBeNull());
+    expect(queryByTitle(/이 변경을 남긴 일지가 없어요/)).not.toBeNull();
   });
 
   it("「일지 맡기기」 는 기록 없음 묶음의 파일 목록을 기록 요청으로 작성기(받는 세션 · 미리보기)에 넘긴다", async () => {
     seedMixed();
-    const { findByText, getByText } = renderDiff();
-    await findByText(/이 변경을 남긴 일지가 없어요/);
+    const { findByTitle, getByText } = renderDiff();
+    await findByTitle(/이 변경을 남긴 일지가 없어요/);
     fireEvent.click(getByText("일지 맡기기"));
     await waitFor(() => expect(asked).toHaveLength(1));
     const text = asked[0];
@@ -517,8 +521,8 @@ describe("변경 목록 — 기록 없음 먼저 · 일지별 묶음", () => {
 
   it("「직접 기록」 은 수동 일지 작성기를 그 파일들로 미리 채워 연다", async () => {
     seedMixed();
-    const { findByText, getByText, container } = renderDiff();
-    await findByText(/이 변경을 남긴 일지가 없어요/);
+    const { findByText, findByTitle, getByText, container } = renderDiff();
+    await findByTitle(/이 변경을 남긴 일지가 없어요/);
     fireEvent.click(getByText("직접 기록"));
     expect(await findByText("일지 직접 쓰기")).toBeInTheDocument();
     const chips = Array.from(container.ownerDocument.querySelectorAll(".entry-files .scope-chip.on")).map(
@@ -527,13 +531,13 @@ describe("변경 목록 — 기록 없음 먼저 · 일지별 묶음", () => {
     expect(chips.sort()).toEqual(["src/ko.ts", "src/today.tsx"]);
   });
 
-  it("기록 없는 파일이 없으면 배너도 「기록 없음」 묶음도 없다", async () => {
+  it("기록 없는 파일이 없으면 머리 줄의 「일지 없음」 도 「기록 없음」 묶음도 없다", async () => {
     groupsResult = [entryGroup("20260820/Bugs/1000_bug_a.md", "하나뿐인 일지", ["src/a.ts"]), untracked([])];
     seedRecentChanges([{ path: "src/a.ts", op: "M" }]);
-    const { container, queryByText } = renderDiff();
+    const { container, queryByTitle } = renderDiff();
     await waitFor(() => expect(container.querySelectorAll(".chg-bh")).toHaveLength(1));
     expect(container.querySelector(".chg-bh")?.textContent).toBe("일지에 있음1개 파일 · 일지 1");
-    expect(queryByText(/이 변경을 남긴 일지가 없어요/)).toBeNull();
+    expect(queryByTitle(/이 변경을 남긴 일지가 없어요/)).toBeNull();
   });
 });
 
@@ -644,8 +648,8 @@ describe("PR-UI 4 — Diff a11y", () => {
         op: "M" as const,
       })),
     );
-    const { container, findByText } = renderDiff();
-    await findByText(/이 변경을 남긴 일지가 없어요/);
+    const { container, findByTitle } = renderDiff();
+    await findByTitle(/이 변경을 남긴 일지가 없어요/);
     expect(summarize(await axe(container, AXE_OPTIONS))).toEqual([]);
   });
 });

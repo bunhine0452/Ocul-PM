@@ -1041,6 +1041,12 @@ export const ko = {
   "diff.head.copyTitle": "누르면 이 커밋의 해시를 복사해요",
   "diff.head.copied": "{sha} 해시 복사됨",
   "diff.head.copyFailed": "해시를 복사하지 못했어요",
+  // 합치기 전 점검 한 줄 — 걸린 것만 칩, 다 괜찮으면 접힌 회색 ✓.
+  "diff.pre.title": "합치기 전 점검",
+  "diff.pre.verdict": "확인 명령 실패",
+  "diff.pre.stale": "통과 뒤 바뀜",
+  "diff.pre.evidenceTitle": "돌린 명령도 읽음 표시도 없는 일지예요",
+  "diff.pre.clearTitle": "누르면 무엇을 봤는지 펼쳐요",
 
   // ── 플래너 ──────────────────────────────────────────────────────────────
   "plan.status.todo": "할 일",
