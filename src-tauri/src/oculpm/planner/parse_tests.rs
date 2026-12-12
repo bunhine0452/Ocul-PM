@@ -397,3 +397,24 @@ fn parser_cases_table() {
         }
     }
 }
+
+/// BOM 으로 시작하는 계획(윈도우 메모장 저장)도 머리말을 읽는다 — 예전에는 울타리를 못 찾아 `status: done`
+/// 이 경고 없이 active 로, 제목은 H1 · id 로 떨어졌다.
+#[test]
+fn bom_before_the_frontmatter_does_not_lose_it() {
+    let md = "---\nid: closed-plan\ntitle: \"닫힌 계획\"\nstatus: done\nowner: codex\n---\n\n## P {#p}\n- [x] 한 일 {#a}\n";
+    let plain = parse_plan(md, "from-file");
+    assert_eq!(plain.frontmatter.status, PlanStatus::Done);
+    for text in [
+        format!("\u{feff}{md}"),
+        format!("\u{feff}{}", md.replace('\n', "\r\n")),
+    ] {
+        let p = parse_plan(&text, "from-file");
+        assert_eq!(p.frontmatter.id, "closed-plan");
+        assert_eq!(p.frontmatter.title, "닫힌 계획");
+        assert_eq!(p.frontmatter.status, PlanStatus::Done);
+        assert_eq!(p.frontmatter.owner, "codex");
+        assert_eq!(p.items.len(), plain.items.len());
+        assert_eq!(p.warnings, plain.warnings);
+    }
+}

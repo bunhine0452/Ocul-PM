@@ -268,9 +268,9 @@ impl ParsedPlan {
 pub fn parse_plan(markdown: &str, fallback_id: &str) -> ParsedPlan {
     let mut warnings: Vec<String> = Vec::new();
 
-    // 윈도우 체크아웃(`core.autocrlf`)의 CRLF 도 LF 로 편 뒤 읽는다 — 아래 줄
-    // 수술(`fold_wrapped_items`)은 `\n` 만 안다 (#fs-crlf-parsers).
-    let markdown = eol::to_lf(markdown);
+    // CRLF(`core.autocrlf` 체크아웃)는 LF 로 펴고(줄 수술은 `\n` 만 안다, #fs-crlf-parsers) 머리의 BOM 은
+    // 뗀다 — 울타리 앞의 BOM 은 머리말(id · title · status)을 경고 없이 잃게 했다. 일지 파서는 그대로다.
+    let markdown = eol::to_lf(markdown.strip_prefix('\u{feff}').unwrap_or(markdown));
     // Reuse the journal frontmatter fence-splitter (generic). We ignore its
     // journal-shaped `parsed`/warnings and re-parse the raw YAML as a plan.
     let (pf, body) = parse_frontmatter_and_body(&markdown);
