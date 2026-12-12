@@ -139,6 +139,8 @@ const DIFF: ShortcutGroup = {
     { keys: "n / p", labelKey: "keys.diffHunks" },
     { keys: "⌥n", labelKey: "keys.diffNextNote" },
     { keys: "v", labelKey: "keys.diffViewed" },
+    // 맥락 펼치기 · 평소 보기 (12-12 #fold-context) — 파일 머리의 토글과 같은 일.
+    { keys: "c", labelKey: "keys.diffContext" },
     { keys: "e", labelKey: "keys.diffEditor" },
   ],
 };

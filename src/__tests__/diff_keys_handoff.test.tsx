@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 vi.mock("@/lib/bindings", async () => (await import("./helpers/diffFx")).bindingsMock());
 vi.mock("@/features/terminal/sendToClaude", async () => (await import("./helpers/diffFx")).sendMock());
 
+import { WIDE_CONTEXT } from "@/features/diff/contextFold";
 import { saveNote, startNote } from "@/features/diff/diffNoteStore";
 import { t } from "@/i18n";
 import { buildShortcutGroups } from "@/lib/shortcutRegistry";
@@ -160,6 +161,13 @@ describe("keys the cheatsheet promises are keys the screen hears", () => {
       "keys.diffViewed": async () => {
         press(split(), "v");
         await waitFor(() => expect(container.querySelector('.chg-item[aria-current="true"]')?.classList.contains("is-viewed")).toBe(true));
+      },
+      "keys.diffContext": async () => {
+        const lastContext = () => fx.computeCalls[fx.computeCalls.length - 1]?.[5];
+        press(split(), "c");
+        await waitFor(() => expect(lastContext()).toBe(WIDE_CONTEXT));
+        press(split(), "c");
+        await waitFor(() => expect(lastContext()).toBe(null));
       },
       "keys.diffEditor": async () => {
         press(split(), "e");

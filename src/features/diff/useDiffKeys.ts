@@ -5,8 +5,9 @@
  *
  *   j / k   파일        [ / ]   일지 묶음       n / p   파일 안 덩이
  *   ⌥n      다음 메모   e       편집기에서 그 줄  v       봤음
+ *   c       맥락 펼치기 · 평소 보기 (12-12 #fold-context)
  *
- * 두벌식이면 한 글자 키가 ㅓ · ㅏ · ㅜ · ㅔ · ㄷ · ㅍ 로 온다(`e.key`) — 라틴 글자가 아니면 자리(`e.code`)로
+ * 두벌식이면 한 글자 키가 ㅓ · ㅏ · ㅜ · ㅔ · ㄷ · ㅍ · ㅊ 로 온다(`e.key`) — 라틴 글자가 아니면 자리(`e.code`)로
  * 라틴 글자를 되찾는다. `readChord` 는 맥 · 비-mac 무수식 갈래 모두 `e.key` 를 그대로 돌려주므로 이 훅이
  * 직접 한다. 라틴 글자면 `e.key` 를 그대로 쓴다(드보락 · AZERTY 는 자리가 아니라 글자가 맞다).
  */
@@ -38,6 +39,8 @@ export interface DiffKeyDeps {
   /** 메모가 달린 파일 — 「⌥n」 이 지금 파일에 메모가 없을 때 건너갈 곳. */
   notedFiles: ReadonlySet<string>;
   toggleViewed: () => void;
+  /** 고른 파일의 「맥락 펼치기」 — 막혀 있으면(새 파일 · 이진 파일) 부르는 쪽이 아무것도 안 한다. */
+  toggleWide: () => void;
   openEditorAt: (line: number | null) => void;
   listRef: RefObject<HTMLDivElement | null>;
   bodyRef: RefObject<HTMLDivElement | null>;
@@ -121,6 +124,11 @@ export function useDiffKeys(d: DiffKeyDeps): (e: KeyboardEvent<HTMLElement>) => 
         if (!d.selected) return;
         e.preventDefault();
         d.toggleViewed();
+        return;
+      case "c":
+        if (!d.selected) return;
+        e.preventDefault();
+        d.toggleWide();
         return;
     }
   };

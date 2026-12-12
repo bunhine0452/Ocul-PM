@@ -398,6 +398,14 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
   // 공백 무시는 git 갈래에만 걸린다 — 스냅샷 · 기준본 없는 새 파일 · 바이너리를 보는 중이면 막고 이유를 말한다.
   const wsBlocked =
     file.diff && file.diff.path === selected && file.diff.source.source !== "git" ? t("diff.ignoreWhitespaceGitOnly") : null;
+  // 맥락 펼치기는 줄 diff(git · 스냅샷)에만 — 새 파일은 이미 통째로 보이고 이진 파일에는 줄이 없다(12-12 #fold-context).
+  const shownSource = file.diff && file.diff.path === selected ? file.diff.source.source : null;
+  const wideBlocked =
+    shownSource != null && shownSource !== "git" && shownSource !== "snapshot" ? t("diff.wideNoLines") : null;
+  const { toggleWide: flipWide } = file;
+  const toggleWide = useCallback(() => {
+    if (!wideBlocked) flipWide();
+  }, [wideBlocked, flipWide]);
 
   const onKeyDown = useDiffKeys({
     buckets,
@@ -416,6 +424,7 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     patch: diffPatch,
     notedFiles,
     toggleViewed,
+    toggleWide,
     openEditorAt: openBodyAt,
     listRef,
     bodyRef,
@@ -590,10 +599,13 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
               mode={diffMode}
               ignoreWhitespace={ignoreWhitespace}
               wsBlocked={wsBlocked}
+              wide={file.wide}
+              wideBlocked={wideBlocked}
               onToggleViewed={toggleViewed}
               onAsk={() => void askFile()}
               onMode={setMode}
               onIgnoreWhitespace={(next) => ignoreWhitespaceStore.set(next)}
+              onToggleWide={toggleWide}
               onOpenEditor={onOpenEditor}
             />
             <div className={"diff-code" + (file.slow && diffPath !== selected ? " is-stale" : "")} ref={bodyRef}>
@@ -609,6 +621,7 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
                   projectId={projectId}
                   notes={noteTarget}
                   ignoreWhitespace={file.diffWs}
+                  wide={file.diffWide}
                   onOpenLine={openLine}
                   onOpenEditor={onOpenEditor}
                 />
