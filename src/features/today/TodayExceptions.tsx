@@ -275,7 +275,8 @@ interface TodayExceptionsProps {
   staleSince: number | null;
   onRetry: () => void;
   navFor: (index: number) => RowNav;
-  actionsFor: (ex: TodayException) => RowAction[];
+  /** 행의 동작 — `lead` 는 맨 위에 편 볼 것(그 자리에만 서는 동작이 있다). */
+  actionsFor: (ex: TodayException, lead?: boolean) => RowAction[];
   /** Claude 의 질문에 답한다 (MCP ask_user) — 갔으면 `true`. */
   onAnswer: (id: string, answer: string) => Promise<boolean>;
   /** 질문 id → 보낸 시각. */
@@ -371,7 +372,7 @@ export function TodayExceptions({
             const props = {
               ex,
               nav: navFor(i),
-              actions: actionsFor(ex),
+              actions: actionsFor(ex, i === 0),
               onAnswer,
               sentAt: ex.kind === "question" ? sent[ex.item.id] : undefined,
               sending: ex.kind === "question" && isSending(ex.item.id),
