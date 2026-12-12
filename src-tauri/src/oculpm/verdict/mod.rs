@@ -48,6 +48,8 @@ pub mod check;
 /// 증거 대조 — 일지의 검증 칸이 적은 명령이 그 대화의 실행 기록에 없는 대화 (확인 게이트의 둘째 사유).
 pub mod claims;
 pub mod cli;
+/// 명령 원장 — 대화마다 돌린 명령 · 종료 상태 · 시각만 `.oculpm/index/commands/` 에 (대화가 정리돼도 대조가 돈다).
+pub mod command_ledger;
 mod collect;
 pub mod ledger;
 pub mod markers;

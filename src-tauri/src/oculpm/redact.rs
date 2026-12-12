@@ -118,7 +118,10 @@ use crate::oculpm::spec::OculpmConfig;
 ///
 /// 16 → 17 (2026-11-23, 합류 실측): `oculpm/mcp/tools/plan_update.rs` — `plan_update` 정의를 `tools/mod.rs`
 /// 800줄 한계 때문에 떼어 냈고, 새 `add` · `decision` · `verdict` 글이 계획 파일에 닿기 전에 가린다.
-pub const CALL_SITE_FILES: usize = 17;
+///
+/// 17 → 18 (2026-12-12): `oculpm/verdict/command_ledger.rs` — 명령 원장이 대화 기록의 셸 명령을
+/// `.oculpm/index/commands/` 에 남기기 전에 가린다 (dev-bench `{#command-ledger}`).
+pub const CALL_SITE_FILES: usize = 18;
 
 /// One match recorded by [`redact_text`]. Byte offsets reference the
 /// **original** input string (pre-redaction); they are at char boundaries

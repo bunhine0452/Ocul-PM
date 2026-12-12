@@ -24,7 +24,7 @@
 
 use std::path::PathBuf;
 
-use super::{collect_with_transcript, judge, Verdict};
+use super::{collect_with, command_ledger, judge, Verdict};
 
 pub fn run(args: &[String]) -> i32 {
     let mut root: Option<PathBuf> = None;
@@ -58,11 +58,16 @@ pub fn run(args: &[String]) -> i32 {
     }
 
     let now = crate::clock::now();
-    let verdict = judge(&collect_with_transcript(
+    // 트랜스크립트는 한 번만 읽는다 — 판정과 명령 원장(SessionEnd 가 대화의 끝까지 남긴다)이 함께 쓴다.
+    let read = transcript.as_deref().map(super::Transcript::read);
+    if let Some(read) = &read {
+        command_ledger::record(&root, conversation.trim(), read);
+    }
+    let verdict = judge(&collect_with(
         &root,
         conversation.trim(),
         now.as_second(),
-        transcript.as_deref(),
+        read.as_ref(),
     ));
     if ledger {
         super::ledger::append(&root, conversation.trim(), &verdict, now);
@@ -134,7 +139,14 @@ pub fn run_gate(args: &[String]) -> i32 {
     }
 
     let now = crate::clock::now();
-    let read = transcript.as_deref().map(super::Transcript::read);
+    let mut read = transcript.as_deref().map(super::Transcript::read);
+    // 명령 원장 (12-12 {#command-ledger}) — 대조가 대화 기록을 읽은 이 자리에서 남긴다. 원장이 먼저 안 명령
+    // (지금 트랜스크립트에서 사라진 앞선 기록)은 증거 대조에 「돈 것」 으로 보탠다.
+    if let Some(read) = read.as_mut() {
+        if let Some(ledger) = command_ledger::record(&root, conversation, read) {
+            command_ledger::credit_prior(read, &ledger);
+        }
+    }
     let journal = (!skip_journal).then(|| {
         judge(&super::collect_with(
             &root,
