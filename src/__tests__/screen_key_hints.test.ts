@@ -10,7 +10,7 @@ import { en } from "@/i18n/en";
 import { ko } from "@/i18n/ko";
 import { buildShortcutGroups } from "@/lib/shortcutRegistry";
 
-const JOURNAL = [["j", "k"], ["/"], ["v"], ["u"], ["[", "]"]];
+const JOURNAL = [["j", "k"], ["/"], ["v"], ["u"], ["[", "]"], ["r"]];
 const PLAN = [["j", "k"], ["[", "]"], ["r"]];
 
 /**

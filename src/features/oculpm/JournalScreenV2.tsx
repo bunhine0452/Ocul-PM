@@ -492,7 +492,7 @@ export function JournalScreenV2({
       e.preventDefault();
       detailActions.current?.stepFile(key === "]" ? 1 : -1);
     } else if (key === "r" || key === "R") {
-      // 이 일지를 쓴 Claude 대화를 이어서(머리의 「이 대화 이어서 R」). 대화가 없는 일지에서는 아무것도 하지 않는다.
+      // 이 일지를 쓴 Claude 대화를 이어서(머리의 「이 대화 이어서 r」). 대화가 없는 일지에서는 아무것도 하지 않는다.
       e.preventDefault();
       if (!e.repeat) detailActions.current?.resume();
     } else if (key === "Enter") {

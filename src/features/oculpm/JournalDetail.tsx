@@ -39,7 +39,7 @@ import { NAV_BUS, type OpenEntityDetail } from "@/lib/navRegistry";
 // 읽는 본문(검증 칸만 뺀 그대로) → 실제로 바뀐 것(인라인 diff) → 관련 일지. 근거가 본문 앞이다 — 본문이 긴 일지에서
 // 검증 상자가 800px 본문 뒤에 서 있었다(계획 문서가 판정 카드를 제목 아래 두는 이유와 같다).
 //
-// 머리에 보이는 동작은 둘이다 — 「이 대화 이어서 R」 · 「Claude 에게 보내기 ⌘↵」(조용한 단추 + 키). 나머지(일지 파일
+// 머리에 보이는 동작은 둘이다 — 「이 대화 이어서 r」 · 「Claude 에게 보내기 ⌘↩」(조용한 단추 + 키). 나머지(일지 파일
 // 열기 · 영수증 복사 · 영수증 HTML 저장 · 읽음 표시)는 ⌘K 「지금 화면」 에 선다(`PaletteOnly`) — 키(⇧⌘C · v)는 그대로다.
 // 바탕은 화면 바탕(--bg-content) 하나다 — 문서가 흰 종이로 뒤집히지 않고, 기계 판만 --bg-inset 이다.
 //
@@ -56,7 +56,7 @@ function whenParts(createdAt: string, lang: Lang): { date: string; time: string 
   return { date: workdayDate(`${m[1]}${m[2]}${m[3]}`, lang), time: m[4] };
 }
 
-/** 화면이 키로 부르는 상세의 동작 — v(읽음) · [ ](이전 · 다음 파일) · r(이 대화 이어서) · ⌘↵(Claude 에게 보내기). */
+/** 화면이 키로 부르는 상세의 동작 — v(읽음) · [ ](이전 · 다음 파일) · r(이 대화 이어서) · ⌘↩(Claude 에게 보내기). */
 export interface JournalDetailActions {
   toggleVerified: () => void;
   stepFile: (delta: number) => void;
@@ -222,7 +222,7 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
     [files.length],
   );
 
-  // 화면의 키(v · [ ] · r · ⌘↵)가 부를 동작. 렌더마다 갈아 끼운다 — 늘 지금 상태의 함수다. 검증 판이 없는
+  // 화면의 키(v · [ ] · r · ⌘↩)가 부를 동작. 렌더마다 갈아 끼운다 — 늘 지금 상태의 함수다. 검증 판이 없는
   // 일지(잡일 · 증거 0)에서 v 는 아무것도 하지 않는다 — 동작도 없이 디스크에 읽음을 쓰지 않게. r 은 대화가 있을 때만.
   useEffect(() => {
     if (!actionsRef) return;
@@ -328,13 +328,13 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
               className="btn ghost quiet jd-act"
               title={t("journal.resumeConversationTitle")}
               aria-label={t("journal.resumeConversation")}
-              aria-keyshortcuts="R"
+              aria-keyshortcuts="r"
               data-palette-action=""
               onClick={() => void resumeConversation()}
             >
               <SquareTerminal size={15} aria-hidden="true" />
               {t("journal.resumeConversation")}
-              <kbd className="kbd">R</kbd>
+              <kbd className="kbd">r</kbd>
             </button>
           ) : null}
           <button

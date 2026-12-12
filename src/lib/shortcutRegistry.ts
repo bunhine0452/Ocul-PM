@@ -111,6 +111,9 @@ const JOURNAL: ShortcutGroup = {
     { keys: "↩", labelKey: "keys.entryOpen" },
     { keys: "Esc", labelKey: "keys.entryBack" },
     { keys: "[ / ]", labelKey: "keys.entryFiles" },
+    // 상세 머리의 보이는 동작 둘(12-13 시안 2판) — 「이 대화 이어서 r」 · 「Claude 에게 보내기 ⌘↩」.
+    { keys: "r", labelKey: "keys.entryResume" },
+    { keys: "⌘↩", labelKey: "keys.entrySend" },
     { keys: "⌘N", labelKey: "keys.journalNew" },
   ],
 };
