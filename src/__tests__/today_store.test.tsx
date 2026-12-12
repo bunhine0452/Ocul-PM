@@ -66,6 +66,18 @@ describe("the store outlives the screen", () => {
   });
 });
 
+describe("the badge count and the card's big number are one rule", () => {
+  it("leaves the plugin-version row out of the count, like the number on the card", async () => {
+    // 플러그인이 옛 판 — 「먼저 볼 것」 에 줄은 서지만 지금 손댈 일이 아니라 수에는 넣지 않는다(`countedExceptions`).
+    fx.plugin = { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: true, installed_version: "3.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" };
+    fx.entries = [];
+    const { container } = renderToday(<Badge />);
+    await waitFor(() => expect(container.querySelectorAll(".tdy-rows .tdy-row")).toHaveLength(1));
+    expect(container.querySelector(".tdy-hero-n")?.textContent).toBe("0");
+    expect(screen.getByTestId("badge").textContent).toBe("0");
+  });
+});
+
 describe("one read per event, however many instances", () => {
   it("reads the plan digest once for the screen and the badge together, and once per plan event", async () => {
     renderToday(<Badge />);
