@@ -28,6 +28,7 @@
 /* ── 레일 ──────────────────────────────────────────────────── */
 .plv-rail {
   width: var(--panel-w); max-width: 45%; flex: none; overflow-y: auto;
+  display: flex; flex-direction: column;
   border-right: 1px solid var(--sep);
   background: var(--bg-window);
 }
@@ -39,6 +40,12 @@
   font-size: var(--fs-3); font-weight: var(--fw-strong); color: var(--text-2);
 }
 .plv-rail-list { margin: 0; padding: 0; list-style: none; }
+/* 키 안내 (12-12) — 레일 끝(변경 화면 `.chg-keys` 와 같은 여백). 계획이 적으면 칸 바닥에, 많으면 바닥에 붙은 채 목록이
+   그 위로 흐른다(오늘 화면의 `.tdy-keys` 와 같은 붙임). 바탕은 칸 그대로라 줄이 비치지 않는다. */
+.plv-keys {
+  margin: auto 0 0; padding: var(--space-5) var(--space-6);
+  position: sticky; bottom: 0; background: var(--bg-window);
+}
 .plv-li {
   display: flex; flex-direction: column; gap: var(--space-1);
   width: 100%; padding: var(--space-3) var(--space-6);
@@ -237,5 +244,6 @@
 @media (max-width: 640px) {
   .plv-body { flex-direction: column; }
   .plv-rail { width: auto; max-width: none; max-height: 36%; border-right: 0; border-bottom: 1px solid var(--sep); }
+  .plv-keys { display: none; }
   .plv-main { padding: var(--space-5) var(--space-4) 48px; }
 }

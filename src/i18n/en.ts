@@ -863,6 +863,7 @@ export const en: Record<keyof typeof ko, string> = {
   "journal.countOnly": "{n} {n|entry|entries}",
   "journal.filter.fix": "Bugs",
   "journal.pickOne": "Pick an entry on the left.",
+  "journal.keysHint": "j k move · / search · v read · u unverified only · [ ] changed files",
   "journal.planLink": "Plan \"{plan}\" {item}",
   "journal.verify.aria": "Verification",
   "journal.verify.title": "Verification",
@@ -1036,6 +1037,7 @@ export const en: Record<keyof typeof ko, string> = {
   "plan.statusFailed": "Could not change the status — {error}",
   // ── Plans 4.0 — done criteria · check command · last verdict (features/planner) ──
   "plan.list.aria": "Plans",
+  "plan.keysHint": "j k items · [ ] plans · r run next",
   "plan.list.active": "In progress {n}",
   "plan.list.closed": "Finished {n}",
   "plan.list.groupAttention": "Needs your eyes",

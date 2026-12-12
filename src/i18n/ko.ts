@@ -863,6 +863,8 @@ export const ko = {
   "journal.countOnly": "{n}건",
   "journal.filter.fix": "버그·에러",
   "journal.pickOne": "왼쪽에서 일지를 골라 보세요.",
+  // 키 안내 — 일지 화면이 실제로 듣는 키(JournalScreenV2 의 onKeyDown). ↩ · Esc 는 단추 · 목록의 관례라 뺀다.
+  "journal.keysHint": "j k 이동 · / 검색 · v 읽음 · u 검증 없는 것만 · [ ] 변경 파일",
   "journal.planLink": "계획 「{plan}」 {item}",
   "journal.verify.aria": "검증",
   "journal.verify.title": "검증",
@@ -1043,6 +1045,8 @@ export const ko = {
   "plan.statusFailed": "상태를 바꾸지 못했어요 — {error}",
   // ── 계획 4.0 — 완료 조건 · 확인 명령 · 마지막 판정 (features/planner) ──────
   "plan.list.aria": "계획 목록",
+  // 키 안내 — 계획 화면이 실제로 듣는 키(PlannerScreenV2 의 onKeyDown). ↩ 는 상태 상자의 단추 관례라 뺀다.
+  "plan.keysHint": "j k 항목 · [ ] 계획 · r 다음 실행",
   "plan.list.active": "진행 중 계획 {n}",
   "plan.list.closed": "끝난 계획 {n}",
   "plan.list.groupAttention": "먼저 볼 계획",
