@@ -192,9 +192,13 @@
 .key-hint { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .key-hint > span { margin-left: var(--space-2); }
 .key-hints-end { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-7); flex: none; }
-/* 창 바닥의 자리(`features/shell/ShellV2` 의 .key-bar) — 화면의 키 안내가 포털돼 선다. 안내가 없는 화면에서는 비어 사라진다. */
-.key-bar { flex: none; }
+/* 창 바닥의 자리(`features/shell/ShellV2` 의 .key-bar) — 화면의 키 안내가 포털돼 선다. 안내가 없는 화면에서는 비어 사라진다.
+   좁은 자리(≤640)에서는 접는다 — 키는 그대로 듣고 ⌘/ 표가 말한다. 자리가 곧 컨테이너라 창 폭을 묻지 않는다. */
+.key-bar { flex: none; container-type: inline-size; container-name: screen; }
 .key-bar:empty { display: none; }
+@container screen (max-width: 640px) {
+  .key-bar > .key-hints { display: none; }
+}
 
 /* 묶음 머리 한 모양 (12-13 시안 2판) — 일지 날짜 · 변경 묶음 · 오늘의 볼 것 · 계획의 단계가 같은 머리다(영수증 규칙 4).
    이름 15/700 · 바로 뒤에 수(.sec-head-count, 기계 글씨) · 오른쪽 끝에 덧말(.sec-head-end, 기계 글씨면 .mono) ·
