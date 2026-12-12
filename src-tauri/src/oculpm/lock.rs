@@ -184,12 +184,25 @@ impl LockGuard {
     ) -> Result<LockAcquisition, OculpmError> {
         match std::fs::read_to_string(path) {
             Ok(text) => {
-                let existing: LockFile =
-                    serde_json::from_str(&text).map_err(|source| OculpmError::JsonParse {
-                        path: path.to_path_buf(),
-                        source,
-                    })?;
-                let age = heartbeat_age_seconds(&existing.heartbeat_at)?;
+                // 읽을 수 없는 락 파일(0바이트 · 잘린 JSON · 시각이 아닌 하트비트)은
+                // **주인 없는 락**으로 회수한다. 오류로 올리면 고쳐 쓸 주체가 없어
+                // (하트비트는 깨진 파일을 안 건드린다) 손으로 지울 때까지 프로젝트가
+                // 안 열린다. 소유자는 늘 tmp + rename 으로 쓰니 반쪽 파일은 안 보인다.
+                let Some((existing, age)) = parse_existing(&text) else {
+                    tracing::warn!(
+                        target: "oculpm::lock",
+                        path = %path.display(),
+                        "[FLOW] 락 파일을 읽을 수 없다 — 주인 없는 락으로 보고 회수한다"
+                    );
+                    let guard = Self::write_fresh(path, evicted_notify)?;
+                    return Ok(LockAcquisition::Recovered {
+                        guard,
+                        info: ZombieInfo {
+                            previous_pid: 0,
+                            heartbeat_age_seconds: 0,
+                        },
+                    });
+                };
                 // PR-CI 실기기 확인(2026-07-20)에서 드러난 dev 마찰: Ctrl+C 등
                 // 비정상 종료는 graceful 락 해제를 못 타고, 재시작이 5분
                 // 하트비트 창 내내 read-only 로 밀렸다. 보유 PID 가 이 호스트에
@@ -389,6 +402,14 @@ fn heartbeat_age_seconds(heartbeat_at: &str) -> Result<i64, OculpmError> {
     })?;
     let now = crate::clock::now();
     Ok(now.duration_since(parsed).as_secs())
+}
+
+/// 디스크의 락 글 → (락, 하트비트 나이 초). JSON 이 깨졌거나 `heartbeat_at` 이
+/// 시각이 아니면 `None` — 부르는 쪽이 주인 없는 락으로 회수한다.
+fn parse_existing(text: &str) -> Option<(LockFile, i64)> {
+    let lock: LockFile = serde_json::from_str(text).ok()?;
+    let age = heartbeat_age_seconds(&lock.heartbeat_at).ok()?;
+    Some((lock, age))
 }
 
 /// 하트비트 한 틱의 결과 — 아직 우리가 주인인가.
@@ -770,3 +791,7 @@ mod tests {
         guard.release().await.unwrap();
     }
 }
+
+#[cfg(test)]
+#[path = "lock_unreadable_tests.rs"]
+mod unreadable_tests;
