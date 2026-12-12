@@ -31,7 +31,7 @@ cd src-tauri && cargo test   # bindings.ts 재생성 포함
 
 ## 릴리스
 
-버전을 올릴 때는 [docs/RELEASE.md](docs/RELEASE.md) 의 체크리스트를 따릅니다. 변경 내용은 **다섯 면**(버전 3파일 · `CHANGELOG.md` · `README.md` · `README.en.md` · `landing/index.html`)에 모두 반영돼야 하고, 랜딩은 git 연동이 없어 `cd landing && vercel --prod` 로 따로 배포합니다.
+버전을 올릴 때는 [docs/RELEASE.md](docs/RELEASE.md) 의 체크리스트를 따릅니다. 변경 내용은 **다섯 면**(버전 6파일 · `CHANGELOG.md` · `README.md` · `README.en.md` · 랜딩 `landing/index.html` 과 `landing/en/index.html`)에 모두 반영돼야 하고, 랜딩은 git 연동이 없어 `cd landing && vercel --prod` 로 따로 배포합니다.
 
 ## 알아두면 좋은 것
 
@@ -42,4 +42,4 @@ cd src-tauri && cargo test   # bindings.ts 재생성 포함
 
 ## 이슈
 
-버그 신고 시 앱 버전(설정 → 업데이트 탭)과 재현 단계를 함께 적어주세요. 기능 제안은 "어떤 문제를 풀고 싶은지"부터 시작해 주시면 논의가 빠릅니다.
+버그 신고 시 앱 버전(설정 → 앱 → 업데이트)과 재현 단계를 함께 적어주세요. 기능 제안은 "어떤 문제를 풀고 싶은지"부터 시작해 주시면 논의가 빠릅니다.
