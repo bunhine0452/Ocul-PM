@@ -1,0 +1,23 @@
+{
+  "_doc": "일지의 「이 대화 이어서」 가 받는 Claude 대화 번호의 문 — 웹뷰(features/terminal/conversation.ts, 단추를 숨긴다)와 Rust(terminal_env::is_conversation_id, 셸을 띄우기 전 마지막 문)가 이 표 하나로 판정한다. 번호는 일지 frontmatter 의 agent.session 그대로다.",
+  "ok": [
+    "d9c1ffd1-3dd4-426b-bb15-5b6dfb905b8c",
+    "D9C1FFD1-3DD4-426B-BB15-5B6DFB905B8C",
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "bad": [
+    { "why": "빈 값", "id": "" },
+    { "why": "우리 작업 시간대 번호(YYYYMMDD-NNN)", "id": "20261206-002" },
+    { "why": "하이픈 없는 32자", "id": "d9c1ffd13dd4426bbb155b6dfb905b8c" },
+    { "why": "앞에 공백", "id": " d9c1ffd1-3dd4-426b-bb15-5b6dfb905b8c" },
+    { "why": "끝에 줄바꿈", "id": "d9c1ffd1-3dd4-426b-bb15-5b6dfb905b8c\n" },
+    { "why": "셸 문법", "id": "d9c1ffd1-3dd4-426b-bb15-5b6dfb9$(id)" },
+    { "why": "16진수가 아닌 글자", "id": "g9c1ffd1-3dd4-426b-bb15-5b6dfb905b8c" },
+    { "why": "하이픈 자리가 어긋남", "id": "d9c1ffd13-dd4-426b-bb15-5b6dfb905b8c" },
+    { "why": "옵션처럼 시작", "id": "--resume-3dd4-426b-bb15-5b6dfb905b8c" },
+    { "why": "한 글자 모자람", "id": "d9c1ffd1-3dd4-426b-bb15-5b6dfb905b8" },
+    { "why": "한 글자 넘침", "id": "d9c1ffd1-3dd4-426b-bb15-5b6dfb905b8c0" },
+    { "why": "전각 숫자", "id": "d9c1ffd1-3dd4-426b-bb15-5b6dfb905b8１" },
+    { "why": "보이지 않는 글자", "id": "d9c1ffd1-3dd4-426b-bb15-5b6dfb905b8​" }
+  ]
+}

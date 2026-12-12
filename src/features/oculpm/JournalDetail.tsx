@@ -29,6 +29,7 @@ import { isConfirmed, isStaleVerified } from "./verified";
 import { useJournalEntryEvents } from "./useOculpmLive";
 import { useOpenInEditor } from "@/features/shell/useOpenInEditor";
 import { requestSendToClaude } from "@/features/terminal/sendToClaude";
+import { conversationOf, resumeConversationInTerminal } from "@/features/terminal/conversation";
 import { NAV_BUS, type OpenEntityDetail } from "@/lib/navRegistry";
 
 // 작업 일지 상세 (4.0 → 화면 검사 {#journal-body} → 11-15) — 한 건을 한 장에. 위에서 아래로: 무엇이었나
@@ -158,6 +159,17 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
     }
   }, [projectId, entry.relative_path, editorCmd, t]);
 
+  // 이 일지를 쓴 Claude 대화 — 번호가 UUID 꼴이고 Claude Code 가 쓴 일지일 때만 「이 대화 이어서」 가 선다(#journal-resume).
+  const conversation = conversationOf(detail?.frontmatter.agent);
+  const resumeConversation = async () => {
+    if (!conversation) return;
+    try {
+      await resumeConversationInTerminal(projectId, conversation);
+    } catch (e) {
+      toast.destructive(t("terminal.openFailed", { error: tError(toAppError(e)) }));
+    }
+  };
+
   const body = detail?.body_markdown ?? "";
   const level = detail?.evidence ?? entry.evidence;
   const judged = entry.type === "bug" || entry.type === "feature" || entry.type === "refactor";
@@ -278,6 +290,16 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
           <button type="button" className="btn sm" onClick={() => void openInEditor()} title={t("entry.openInEditorTitle")}>
             {t("journal.openFile")}
           </button>
+          {conversation ? (
+            <button
+              type="button"
+              className="btn sm"
+              title={t("journal.resumeConversationTitle")}
+              onClick={() => void resumeConversation()}
+            >
+              {t("journal.resumeConversation")}
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn sm"

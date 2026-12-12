@@ -49,7 +49,7 @@
 
 use portable_pty::CommandBuilder;
 
-use super::{CHECK_ENV, PROMPT_ENV};
+use super::{CHECK_ENV, PROMPT_ENV, RESUME_ENV};
 
 /// 셋이 다 비었을 때만 `LANG` 을 정한다 — 사용자가 고른 로캘은 무엇이든 그대로.
 const LOCALE_VARS: [&str; 3] = ["LANG", "LC_ALL", "LC_CTYPE"];
@@ -142,6 +142,9 @@ pub(super) enum Launch<'a> {
     Run { prompt_empty: bool },
     /// 업데이트 전 대화를 잇는다 — 그 폴더의 가장 최근 대화(`claude --continue`).
     Resume,
+    /// 일지가 적어 둔 대화를 잇는다 — `claude --resume "$OCULPM_RESUME"`. 번호는 환경 변수로 간다(`start` 가 싣는다).
+    /// 부르는 쪽이 [`is_conversation_id`] 를 지났다.
+    Conversation,
     /// 계획의 확인 명령 한 줄 — 확인 창에 보인 그대로(`OpenSpec::check`). 부르는 쪽이 [`is_one_line`] 을 지났다.
     /// 인자로 받는 셸에는 이 글이 아니라 `( eval "$OCULPM_CHECK" )`(fish 는 `eval …`)가 간다(글은 환경 변수로,
     /// `start` 가 싣는다).
@@ -152,8 +155,12 @@ impl<'a> Launch<'a> {
     pub(super) fn of(
         prompt: Option<&str>,
         resume: bool,
+        conversation: bool,
         check: Option<&'a str>,
     ) -> Option<Launch<'a>> {
+        if conversation {
+            return Some(Launch::Conversation);
+        }
         if resume {
             return Some(Launch::Resume);
         }
@@ -170,6 +177,8 @@ impl<'a> Launch<'a> {
     fn command(self, powershell: bool) -> String {
         match self {
             Launch::Resume => "claude --continue".to_string(),
+            Launch::Conversation if powershell => format!("claude --resume $env:{RESUME_ENV}"),
+            Launch::Conversation => format!("claude --resume \"${RESUME_ENV}\""),
             Launch::Run { prompt_empty: true } => "claude".to_string(),
             Launch::Run { .. } if powershell => format!("claude $env:{PROMPT_ENV}"),
             Launch::Run { .. } => format!("claude \"${PROMPT_ENV}\""),
@@ -187,6 +196,17 @@ pub(super) fn is_one_line(line: &str) -> bool {
         && !line
             .chars()
             .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') || is_invisible(c))
+}
+
+/// Claude 대화 번호(UUID)인가 — `8-4-4-4-12` 의 16진수 36자. 일지 frontmatter 의 `agent.session` 을 받으니 환경
+/// 변수로 셸에 넘기기 전에 꼴을 엄격히 본다. 웹뷰의 문(`features/terminal/conversation.ts`)과 같은 사례표
+/// (`terminal_resume_cases.json`)로 문다 — 웹뷰가 단추를 숨기고, 여기가 마지막 문이다.
+pub(super) fn is_conversation_id(id: &str) -> bool {
+    id.len() == 36
+        && id.char_indices().all(|(i, c)| match i {
+            8 | 13 | 18 | 23 => c == '-',
+            _ => c.is_ascii_hexdigit(),
+        })
 }
 
 /// Windows PowerShell 5.1 이 모르는 사슬인가 — 따옴표 밖의 `&&` · `||` (love-round 11-23). 둘은 PowerShell 7 에서야
@@ -448,7 +468,7 @@ mod tests {
     /// 예전 `run_line` 시험을 대신한다 — 「다음」 줄은 셸이 인자로 받고, 받지 못하는 셸만 쳐 넣는다.
     #[test]
     fn launch_lines_go_in_as_arguments_where_the_shell_can_take_them() {
-        let run = Launch::of(Some("다음 항목"), false, None).unwrap();
+        let run = Launch::of(Some("다음 항목"), false, false, None).unwrap();
         let args = launch_args("zsh", run).unwrap();
         assert_eq!(&args[..3], ["-l", "-i", "-c"]);
         let claude = format!("claude \"${PROMPT_ENV}\"\n{MISSING_POSIX}");
@@ -465,7 +485,7 @@ mod tests {
             format!("claude \"${PROMPT_ENV}\"\n{MISSING_FISH}\n{BACK}")
         );
         assert!(launch_args("zsh", Launch::Resume).unwrap()[3].contains("\nclaude --continue\n"));
-        let empty = Launch::of(Some(""), false, None).unwrap();
+        let empty = Launch::of(Some(""), false, false, None).unwrap();
         assert!(launch_args("bash", empty).unwrap()[3].contains("\nclaude\n"));
         // Windows 의 PowerShell — 붙는 줄이 없어 그대로(unix 의 pwsh 는 `-l` 이 앞에 선다, launch_tests).
         assert_eq!(
@@ -485,8 +505,11 @@ mod tests {
         assert!(typed_line(run).ends_with('\r'));
         assert_eq!(typed_line(empty), "claude\r");
         assert_eq!(typed_line(Launch::Resume), "claude --continue\r");
-        assert_eq!(Launch::of(None, false, None), None);
-        assert_eq!(Launch::of(Some("x"), true, None), Some(Launch::Resume));
+        assert_eq!(Launch::of(None, false, false, None), None);
+        assert_eq!(
+            Launch::of(Some("x"), true, false, None),
+            Some(Launch::Resume)
+        );
     }
 
     /// 확인 명령은 사람이 본 글 그대로 환경 변수로 가고, 셸은 하위 셸 하나에서 그 글만 따로 읽는다(`eval`) — 앱이
@@ -494,7 +517,7 @@ mod tests {
     #[test]
     fn a_check_line_goes_in_as_written() {
         let line = r#"pnpm test && cd src-tauri && cargo test -- "a b" $HOME # 메모 \"#;
-        let check = Launch::of(None, false, Some(line)).unwrap();
+        let check = Launch::of(None, false, false, Some(line)).unwrap();
         assert_eq!(check, Launch::Check(line));
         for shell in ["zsh", "bash", "fish", "sh"] {
             let script = &launch_args(shell, check).unwrap()[3];
@@ -514,9 +537,12 @@ mod tests {
         assert_eq!(launch_args("nu", check), None);
         assert_eq!(typed_line(check), format!("{line}\r"));
         // 잇기가 먼저다 — 확인 명령과 함께 오지 않지만, 와도 `claude --continue` 자리를 빼앗지 않는다.
-        assert_eq!(Launch::of(None, true, Some(line)), Some(Launch::Resume));
         assert_eq!(
-            Launch::of(Some("p"), false, Some(line)),
+            Launch::of(None, true, false, Some(line)),
+            Some(Launch::Resume)
+        );
+        assert_eq!(
+            Launch::of(Some("p"), false, false, Some(line)),
             Some(Launch::Check(line))
         );
     }

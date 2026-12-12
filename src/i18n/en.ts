@@ -909,6 +909,8 @@ export const en: Record<keyof typeof ko, string> = {
   "journal.readOn": "Read · {date}",
   "journal.parseWarnCount": "{n} unreadable {n|line|lines}",
   "journal.openFile": "Open entry file",
+  "journal.resumeConversation": "Continue this conversation",
+  "journal.resumeConversationTitle": "Opens the Claude conversation that wrote this entry in a new terminal session",
   "journal.related.missing": "Entry not found",
   "journal.manualMore": "More",
   "journal.manualFailed": "Couldn't write the entry — {error}",

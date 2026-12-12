@@ -79,11 +79,11 @@ pub fn term_focus_session(
 /// `resume` 이면 업데이트 전 대화를 잇는다(`claude --continue`, `term_take_resume`).
 /// `check` 이면 계획의 확인 명령 한 줄을 셸이 명령 인자로 받아 돌리고 셸로 남는다 — 사람이 확인 창에서 전문을
 /// 보고 누른 뒤에만 온다(11-15). 한 줄이 아니면 열지 않는다.
+/// `conversation` 이면 그 Claude 대화를 잇는다(`claude --resume`, 일지의 「이 대화 이어서」) — UUID 꼴이 아니면 열지 않는다.
 #[tauri::command]
 #[specta::specta]
 pub async fn term_open(
     window: tauri::WebviewWindow,
-    db: State<'_, Db>,
     project_id: u32,
     cols: u16,
     rows: u16,
@@ -91,11 +91,12 @@ pub async fn term_open(
     cwd: Option<String>,
     resume: bool,
     check: Option<TermCheck>,
+    conversation: Option<String>,
     on_event: Channel<TermEvent>,
 ) -> Result<TermInfo, AppError> {
-    // 앱 핸들 · 세션 표는 창에서 — specta 는 명령 인자를 10개까지만 받는다.
+    // 앱 핸들 · DB · 세션 표는 창에서 — specta 는 명령 인자를 10개까지만 받는다.
     let app = window.app_handle().clone();
-    let root = db.project_root(project_id).await?;
+    let root = app.state::<Db>().project_root(project_id).await?;
     let lane = cwd.clone();
     let cwd = match cwd {
         Some(lane) => super::race::lane_cwd(root, lane).await?,
@@ -112,6 +113,7 @@ pub async fn term_open(
         prompt,
         lane,
         resume,
+        conversation,
         check,
         front: Some(Box::new(move || is_front(&focus.0, &focus.1))),
     };

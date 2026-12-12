@@ -365,3 +365,74 @@ mod pty {
         }
     }
 }
+
+/// 대화 번호의 사례표 — 웹뷰 `conversation.ts` 와 같은 표(`terminal_resume_cases.json`).
+#[derive(serde::Deserialize)]
+struct ResumeCases {
+    ok: Vec<String>,
+    bad: Vec<ResumeBad>,
+}
+
+#[derive(serde::Deserialize)]
+struct ResumeBad {
+    why: String,
+    id: String,
+}
+
+/// 일지의 「이 대화 이어서」(12-12) — 대화 번호의 문은 웹뷰와 같은 사례표로 판정한다. UUID 꼴(8-4-4-4-12 의 16진수
+/// 36자)만 지나고, 우리 작업 시간대 번호 · 공백 · 셸 문법 · 보이지 않는 글자는 막는다.
+#[test]
+fn the_conversation_gate_shares_its_cases_with_the_webview() {
+    let cases: ResumeCases =
+        serde_json::from_str(include_str!("terminal_resume_cases.json")).expect("사례표");
+    assert!(!cases.ok.is_empty() && !cases.bad.is_empty());
+    for id in &cases.ok {
+        assert!(is_conversation_id(id), "{id}");
+    }
+    for case in &cases.bad {
+        assert!(!is_conversation_id(&case.id), "{}", case.why);
+    }
+}
+
+/// 번호는 환경 변수로 가고 셸은 `claude --resume "$OCULPM_RESUME"` 를 돌린다 — 다른 실행 줄과 같은 꼴(신호 트랩 ·
+/// 못 찾음 표지 · 로그인 셸로 돌아오기). 번호가 있으면 다른 실행보다 먼저다.
+#[test]
+fn a_conversation_resumes_by_its_id_through_the_environment() {
+    let launch = Launch::of(None, false, true, None).unwrap();
+    assert_eq!(launch, Launch::Conversation);
+    assert_eq!(
+        Launch::of(Some("p"), true, true, Some("pnpm test")),
+        Some(Launch::Conversation)
+    );
+    let zsh = &launch_args("zsh", launch).unwrap()[3];
+    assert!(
+        zsh.contains("\nclaude --resume \"$OCULPM_RESUME\"\n"),
+        "{zsh}"
+    );
+    assert!(zsh.contains(MISSING_POSIX) && zsh.ends_with(BACK), "{zsh}");
+    assert!(
+        launch_args("fish", launch).unwrap()[3].starts_with("claude --resume \"$OCULPM_RESUME\"\n")
+    );
+    assert_eq!(
+        args_for("pwsh", launch, false).unwrap(),
+        ["-NoExit", "-Command", "claude --resume $env:OCULPM_RESUME"]
+    );
+    let typed = if cfg!(windows) {
+        "claude --resume $env:OCULPM_RESUME\r"
+    } else {
+        "claude --resume \"$OCULPM_RESUME\"\r"
+    };
+    assert_eq!(typed_line(launch), typed);
+}
+
+/// 꼴이 아닌 번호로는 세션을 열지 않는다 — 셸을 띄우기 전에 돌아온다.
+#[test]
+fn open_refuses_a_conversation_that_is_not_an_id() {
+    let sessions = TermSessions::default();
+    let spec = OpenSpec {
+        conversation: Some("d9c1ffd1; rm -rf ~".into()),
+        ..spec("w", 1)
+    };
+    assert!(sessions.open(spec, |_| {}).is_err());
+    assert!(sessions.list("w").is_empty(), "세션이 생기지 않는다");
+}
