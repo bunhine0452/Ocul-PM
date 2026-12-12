@@ -304,7 +304,9 @@ impl LockGuard {
                         let write_now = ticks.is_multiple_of(pulses_per_write);
                         if matches!(heartbeat_pulse(&p, pid, write_now), Ok(Ownership::Lost)) {
                             evicted_clone.store(true, Ordering::SeqCst);
-                            evicted_notify.notify_waiters();
+                            // `notify_one` — 감독관(기다리는 쪽은 그 하나)이 틱을 도는
+                            // 중이면 `notify_waiters` 는 사라져 다음 60초 틱까지 밀렸다.
+                            evicted_notify.notify_one();
                             tracing::warn!(
                                 target: "oculpm::lock",
                                 path = %p.display(),
