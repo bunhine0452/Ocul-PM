@@ -25,7 +25,17 @@ import { DiffEntryFooter } from "./DiffEntryFooter";
 import { DiffFileHead } from "./DiffFileHead";
 import { NoRepoState } from "./NoRepoState";
 import { PremergeLine } from "./PremergeLine";
-import { firstPick, groupKey, missingGroupKeys, recordRequestText, sortGroups, splitChanges } from "./changeGroups";
+import {
+  failedGroupKeys,
+  firstPick,
+  groupKey,
+  leadPaths,
+  missingGroupKeys,
+  provenGroupKeys,
+  recordRequestText,
+  sortGroups,
+  splitChanges,
+} from "./changeGroups";
 import { generatedSet, type DiffBaseline } from "./changeList";
 import {
   applyResolution,
@@ -41,6 +51,7 @@ import {
 import { ignoreWhitespaceStore, markAsked, useAskedKey } from "./diffSessionStore";
 import { buildPremergeChecks } from "./premerge";
 import { BranchReceiptButton } from "./ReceiptButton";
+import { reviewFirstSet } from "./reviewOrder";
 import { useDiffChanges } from "./useDiffChanges";
 import { useDiffFile } from "./useDiffFile";
 import { useDiffHandoff } from "./useDiffHandoff";
@@ -83,21 +94,39 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
   const list = useDiffChanges(projectId);
   const { changes, baseline, lastCommit, lastCommitChanges, workingChanges } = list;
   const { entries, ready: entriesReady } = useGroupEntries(projectId, list.groups);
+  const plan = usePlanDigest(projectId);
+  // 확인 명령이 실패한 계획 — 그 계획에 걸린 일지 묶음이 목록 앞에 선다(12-12 #review-order).
+  const failedPlans = useMemo(
+    () => new Set((plan.digest?.plans ?? []).filter((p) => p.last_verdict && !p.last_verdict.passed).map((p) => p.plan_id)),
+    [plan.digest],
+  );
   const buckets = useMemo(() => {
     const b = splitChanges(list.groups, changes);
-    return { ...b, groups: sortGroups(b.groups, entries) };
-  }, [list.groups, changes, entries]);
+    return { ...b, groups: sortGroups(b.groups, entries, failedPlans) };
+  }, [list.groups, changes, entries, failedPlans]);
   const generated = useMemo(() => generatedSet(changes, list.marked), [changes, list.marked]);
   const missing = useMemo(() => new Set(missingGroupKeys(buckets.groups, entries)), [buckets.groups, entries]);
-  const plan = usePlanDigest(projectId);
+  // 검토 순서(12-12 #review-order) — 시험 · CI 가 맨 위 층, 실패한 계획 · 검증 없는 묶음은 처음 펼치고, 검증 선 묶음은
+  // 끝의 한 줄로 접힌다. 규칙은 `reviewOrder.ts` 의 표 하나.
+  const lead = useMemo(() => reviewFirstSet(changes.map((c) => c.path)), [changes]);
+  const attention = useMemo(
+    () => new Set([...failedGroupKeys(buckets.groups, failedPlans), ...missing]),
+    [buckets.groups, failedPlans, missing],
+  );
+  const provenAll = useMemo(
+    () => new Set(provenGroupKeys(buckets.groups, entries, failedPlans)),
+    [buckets.groups, entries, failedPlans],
+  );
   // 볼 것이 없다(11-22) — 일지 없는 변경이 없고, 모든 묶음의 일지 요약을 읽었고, 검증 없는 묶음이 없다. 요약을 못
   // 읽은 묶음이 하나라도 있으면 말하지 않는다(못 읽으면 빈 지도라 「검증 없음」 도 안 선다 — 모르는 것이다).
+  // 12-12: 확인 명령이 실패한 계획에 걸린 묶음이 있어도 말하지 않는다(계획 집계를 기다린다).
   const allClear =
     buckets.known &&
     entriesReady &&
+    plan.settled &&
     changes.length > 0 &&
     buckets.unrecorded.length === 0 &&
-    missing.size === 0 &&
+    attention.size === 0 &&
     buckets.groups.every((g) => g.entry_path != null && entries.has(normalizeJournalRef(g.entry_path)));
 
   // 처음 고르기는 묶음 · 생성 표지가 올 때까지(최대 300ms) 미룬다 — 가장 최근 파일을 먼저 골랐다가 일지
@@ -108,7 +137,7 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     return () => clearTimeout(id);
   }, []);
   const file = useDiffFile(projectId, changes, baseline, {
-    autoSelect: (buckets.known && entriesReady && list.markedReady) || waited,
+    autoSelect: (buckets.known && entriesReady && list.markedReady && plan.settled) || waited,
     ignoreWhitespace,
   });
   const { selected, select } = file;
@@ -149,6 +178,14 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
       new Set(changes.map((c) => c.path).filter((p) => (seenOpen || p !== selected) && viewStateFor(p) === "viewed")),
     [changes, selected, seenOpen, viewStateFor],
   );
+  // 검증 선 일지도 같은 규칙 — 접혀 있으면 고른 파일의 묶음만 제자리에 남는다(처음 고른 최근 파일 때문에 접은 줄이
+  // 늘 펼쳐지지 않게), 펼쳐 둔 동안은 그 안에 둔다.
+  const [provenOpen, setProvenOpen] = useState(false);
+  const provenFold = useMemo(() => {
+    if (provenOpen || !selected) return provenAll;
+    const mine = buckets.groups.filter((g) => g.files.includes(selected)).map(groupKey);
+    return mine.some((k) => provenAll.has(k)) ? new Set([...provenAll].filter((k) => !mine.includes(k))) : provenAll;
+  }, [provenOpen, selected, provenAll, buckets.groups]);
 
   // 에이전트가 방금 일지를 남겼으면 「일지 없음」 이 풀려야 한다 — 일지 이벤트에 묶음을 다시 받는다.
   useJournalEvents(projectId, changes.length > 0, list.retryEnrich);
@@ -164,11 +201,11 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
   );
   const autoOpened = useRef(new Set<string>());
   useEffect(() => {
-    const fresh = [...missing].filter((k) => !autoOpened.current.has(k));
+    const fresh = [...attention].filter((k) => !autoOpened.current.has(k));
     if (fresh.length === 0) return;
     for (const k of fresh) autoOpened.current.add(k);
     setOpen((prev) => new Set([...prev, ...fresh]));
-  }, [missing]);
+  }, [attention]);
   const selectedGroup = useMemo(
     () => (selected ? buckets.groups.find((g) => g.files.includes(selected)) ?? null : null),
     [selected, buckets.groups],
@@ -209,18 +246,21 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     onDone: onHandoffDone,
   });
 
-  // 처음 고르기 — 일지 없는 첫 파일, 없으면 검증 없는 첫 묶음의 첫 파일. 기준선이 바뀌면 다시 한 번.
+  // 처음 고르기 — 목록 맨 위와 같은 차례: 시험 · CI 의 첫 파일, 일지 없는 첫 파일, 예외 묶음(실패한 계획 · 검증
+  // 없음)의 첫 파일. 묶음 차례가 계획 집계에 달렸으니 그것도 기다린다. 기준선이 바뀌면 다시 한 번.
   const pickedFor = useRef<DiffBaseline | null>(null);
   useEffect(() => {
-    if (handingOff || !buckets.known || !entriesReady || !list.markedReady || pickedFor.current === baseline) return;
+    if (handingOff || !buckets.known || !entriesReady || !list.markedReady || !plan.settled || pickedFor.current === baseline)
+      return;
     pickedFor.current = baseline;
     // 본 뒤 그대로인 파일은 처음 고르지 않는다 — 다 봤으면 예전 규칙 그대로.
     const skip = new Set([...generated, ...viewedFold]);
-    const first = firstPick(buckets, missing, skip, changes) ?? firstPick(buckets, missing, generated, changes);
+    const top = leadPaths(buckets, changes, { lead });
+    const first = firstPick(buckets, attention, skip, changes, top) ?? firstPick(buckets, attention, generated, changes, top);
     if (first) select(first);
     // 고르는 순간의 봤음만 본다 — 고른 뒤 봤음을 눌러도 다시 고르지 않는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handingOff, buckets, baseline, entriesReady, list.markedReady, missing, generated, changes, select]);
+  }, [handingOff, buckets, baseline, entriesReady, list.markedReady, plan.settled, attention, generated, changes, lead, select]);
 
   const splitRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -368,6 +408,9 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     generatedOpen: genOpen,
     viewedFold,
     viewedOpen: seenOpen,
+    lead,
+    proven: provenFold,
+    provenOpen,
     selected,
     select: pick,
     patch: diffPatch,
@@ -528,6 +571,10 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
             commit={baseline === "last_commit" && lastCommit ? lastCommit : null}
             viewedCount={viewedN > 0 ? { n: viewedN, m: changes.length } : null}
             allClear={allClear}
+            lead={lead}
+            proven={provenFold}
+            provenOpen={provenOpen}
+            onToggleProven={() => setProvenOpen((v) => !v)}
           />
           <div className="chg-main">
             {list.enrichError ? (

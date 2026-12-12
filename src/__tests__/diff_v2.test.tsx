@@ -486,7 +486,12 @@ describe("변경 목록 — 기록 없음 먼저 · 일지별 묶음", () => {
     expect(grp[0].querySelector(".chg-ti")?.textContent).toBe("새 폴더 감시 경합");
     expect(grp[0].querySelector(".chg-count")?.textContent).toBe("2");
     expect(grp[0].textContent).toContain("· 검증 없음");
-    expect(grp[1].textContent).toContain("✓ 명령");
+    // 검증 선 일지는 끝의 「검증 선 일지 N」 한 줄로 접힌다(12-12 #review-order) — 펴면 그 묶음이 「✓ 명령」 을 말한다.
+    expect(grp[1].querySelector(".chg-ti")?.textContent).toBe("검증 선 일지");
+    expect(grp[1].querySelector(".chg-count")?.textContent).toBe("1");
+    fireEvent.click(grp[1]);
+    await waitFor(() => expect(container.querySelectorAll(".chg-grp")).toHaveLength(3));
+    expect(container.querySelectorAll(".chg-grp")[2].textContent).toContain("✓ 명령");
   });
 
   // 12-12 #premerge-line: 일지 없음은 고른 파일이 아니라 변경 전체의 사실이라 머리 줄에 그대로 남는다.

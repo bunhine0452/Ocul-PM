@@ -56,18 +56,38 @@ export function splitChanges(groups: ChangeGroup[] | null, changes: readonly Rec
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** 끝에 접히는 두 줄 — 「본 것」(11-23 내가 본 뒤로) · 「생성된 파일」. 둘 다 제자리에서 빠진다. */
+/**
+ * 목록을 바꾸는 접기 · 층 — 끝에 접히는 「본 것」(11-23 내가 본 뒤로) · 「생성된 파일」 · 「검증 선 일지」(12-12),
+ * 그리고 맨 위로 빠지는 시험 · CI(12-12 #review-order). 넷 다 제자리에서 빠진다.
+ */
 export interface ListFolds {
   generated?: ReadonlySet<string>;
   generatedOpen?: boolean;
   /** 본 것 — 지금 고른 파일은 빼고 넘긴다(고른 줄이 눈앞에서 사라지지 않게). 생성 파일이면 생성 줄이 이긴다. */
   viewed?: ReadonlySet<string>;
   viewedOpen?: boolean;
+  /** 맨 위 층(시험 · CI) — 이 경로들은 일지 없음 · 일지 묶음 자리에서 빠져 목록 맨 위에 선다. */
+  lead?: ReadonlySet<string>;
+  /** 검증 선 일지(묶음 열쇠) — 자리에서 빠져 끝의 「검증 선 일지 N」 한 줄로 접힌다. */
+  proven?: ReadonlySet<string>;
+  provenOpen?: boolean;
+}
+
+/** 맨 위 층(시험 · CI)의 파일들 — 원래 서던 차례대로, 본 것 · 생성 파일은 빼고. */
+export function leadPaths(buckets: ChangeBuckets, changes: readonly RecentChange[], folds: ListFolds = {}): string[] {
+  const lead = folds.lead ?? NONE;
+  if (lead.size === 0) return [];
+  const generated = folds.generated ?? NONE;
+  const viewed = folds.viewed ?? NONE;
+  const order = buckets.known
+    ? [...buckets.unrecorded, ...buckets.groups.flatMap((g) => g.files)]
+    : changes.map((c) => c.path).reverse();
+  return [...new Set(order)].filter((p) => lead.has(p) && !generated.has(p) && !viewed.has(p));
 }
 
 /**
- * 화면에 보이는 순서의 파일 경로들 — j/k 이동이 따른다. 펼친 묶음의 파일만 센다. 본 파일 · 잠금 · 생성 파일은
- * 제자리에서 빠지고, 끝의 「본 것」 · 「생성된 파일」 을 펼쳤을 때만 그 차례로 맨 뒤에 선다.
+ * 화면에 보이는 순서의 파일 경로들 — j/k 이동이 따른다. 시험 · CI 가 맨 위, 그다음 일지 없음, 펼친 묶음의 파일.
+ * 본 파일 · 잠금 · 생성 파일 · 검증 선 일지는 제자리에서 빠지고, 끝의 접힌 줄을 펼쳤을 때만 그 차례로 선다.
  */
 export function visiblePaths(
   buckets: ChangeBuckets,
@@ -77,13 +97,17 @@ export function visiblePaths(
 ): string[] {
   const generated = folds.generated ?? NONE;
   const viewed = folds.viewed ?? NONE;
-  const keep = (p: string) => !generated.has(p) && !viewed.has(p);
-  const rows = !buckets.known
-    ? changes.map((c) => c.path).reverse().filter(keep)
-    : [
-        ...buckets.unrecorded.filter(keep),
-        ...buckets.groups.flatMap((g) => (open.has(groupKey(g)) ? g.files.filter(keep) : [])),
-      ];
+  const lead = folds.lead ?? NONE;
+  const proven = folds.proven ?? NONE;
+  const keep = (p: string) => !generated.has(p) && !viewed.has(p) && !lead.has(p);
+  const filesOf = (g: ChangeGroup) => (open.has(groupKey(g)) ? g.files.filter(keep) : []);
+  const rows = [...leadPaths(buckets, changes, folds)];
+  if (!buckets.known) rows.push(...changes.map((c) => c.path).reverse().filter(keep));
+  else {
+    rows.push(...buckets.unrecorded.filter(keep));
+    rows.push(...buckets.groups.filter((g) => !proven.has(groupKey(g))).flatMap(filesOf));
+    if (folds.provenOpen) rows.push(...buckets.groups.filter((g) => proven.has(groupKey(g))).flatMap(filesOf));
+  }
   if (folds.viewedOpen) rows.push(...viewedPaths(buckets, changes, generated, viewed));
   if (folds.generatedOpen) rows.push(...generatedPaths(buckets, changes, generated));
   return rows;
@@ -120,49 +144,83 @@ export function groupKey(g: ChangeGroup): string {
   return g.entry_path ?? "__untracked";
 }
 
+const NO_PLANS: ReadonlySet<string> = new Set();
+
 /**
- * 묶음의 차례 (11-15 #diff-viewed) — 검증 없음 → 읽음 안 함 → 나머지. 두 번째 예외(검증 없는 일지)가
- * 접힌 묶음 메타 끝 작은 글자로만 서서, 차례로도 선택으로도 앞에 서지 않았다. 같은 칸 안은 백엔드
- * 차례(최신 일지 먼저) 그대로.
+ * 묶음의 차례 (11-15 #diff-viewed → 12-12 #review-order) — 확인 명령이 실패한 계획에 걸린 일지 → 검증 없음 →
+ * 나머지 → 검증 선 일지(명령 증거 · 지금 내용을 읽음). 두 번째 예외(검증 없는 일지)가 접힌 묶음 메타 끝 작은
+ * 글자로만 서서, 차례로도 선택으로도 앞에 서지 않던 때가 있었다. 같은 칸 안은 백엔드 차례(최신 일지 먼저) 그대로.
+ * 실패한 계획은 묶음의 `plan_refs`(계획 기록의 일지 연결)로 안다 — `failedPlans` 는 오늘 집계의 실패한 계획 id.
  */
-export function groupRank(g: ChangeGroup, summary: JournalEntrySummary | undefined): number {
-  if (summary && evidenceStateOf(summary) === "missing") return 0;
-  if (!(g.verified_by_user && !g.verified_stale)) return 1;
+export function groupRank(
+  g: ChangeGroup,
+  summary: JournalEntrySummary | undefined,
+  failedPlans: ReadonlySet<string> = NO_PLANS,
+): number {
+  if (g.plan_refs.some((r) => failedPlans.has(r.plan_id))) return 0;
+  const state = summary ? evidenceStateOf(summary) : null;
+  if (state === "missing") return 1;
+  if (state === "command" || state === "confirmed" || (!summary && g.verified_by_user && !g.verified_stale)) return 3;
   return 2;
 }
+
+const summaryIn = (entries: ReadonlyMap<string, JournalEntrySummary>, g: ChangeGroup) =>
+  g.entry_path ? entries.get(normalizeJournalRef(g.entry_path)) : undefined;
 
 export function sortGroups(
   groups: readonly ChangeGroup[],
   entries: ReadonlyMap<string, JournalEntrySummary>,
+  failedPlans: ReadonlySet<string> = NO_PLANS,
 ): ChangeGroup[] {
-  const summaryOf = (g: ChangeGroup) => (g.entry_path ? entries.get(normalizeJournalRef(g.entry_path)) : undefined);
   return groups
-    .map((g, i) => ({ g, i, rank: groupRank(g, summaryOf(g)) }))
+    .map((g, i) => ({ g, i, rank: groupRank(g, summaryIn(entries, g), failedPlans) }))
     .sort((a, b) => a.rank - b.rank || a.i - b.i)
     .map((x) => x.g);
 }
 
-/** 검증 없는 묶음의 열쇠들 — 처음 펼쳐 둔다. */
+/** 검증 없는 묶음의 열쇠들 — 처음 펼쳐 둔다. 합치기 전 점검의 「검증 없음」 수다. */
 export function missingGroupKeys(
   groups: readonly ChangeGroup[],
   entries: ReadonlyMap<string, JournalEntrySummary>,
 ): string[] {
   return groups
-    .filter((g) => g.entry_path && groupRank(g, entries.get(normalizeJournalRef(g.entry_path))) === 0)
+    .filter((g) => {
+      const s = summaryIn(entries, g);
+      return g.entry_path != null && s != null && evidenceStateOf(s) === "missing";
+    })
     .map(groupKey);
 }
 
+/** 확인 명령이 실패한 계획에 걸린 묶음의 열쇠들 — 맨 앞에 서고 처음 펼쳐 둔다. */
+export function failedGroupKeys(groups: readonly ChangeGroup[], failedPlans: ReadonlySet<string>): string[] {
+  if (failedPlans.size === 0) return [];
+  return groups.filter((g) => g.entry_path && g.plan_refs.some((r) => failedPlans.has(r.plan_id))).map(groupKey);
+}
+
+/** 검증 선 묶음의 열쇠들 — 끝의 「검증 선 일지 N」 한 줄로 접힌다(일이 증거와 함께면 한 줄로). */
+export function provenGroupKeys(
+  groups: readonly ChangeGroup[],
+  entries: ReadonlyMap<string, JournalEntrySummary>,
+  failedPlans: ReadonlySet<string> = NO_PLANS,
+): string[] {
+  return groups.filter((g) => g.entry_path && groupRank(g, summaryIn(entries, g), failedPlans) === 3).map(groupKey);
+}
+
 /**
- * 처음 고를 파일 — 일지 없는 첫 파일, 없으면 검증 없는 첫 묶음의 첫 파일, 그것도 없으면 가장 최근에
- * 바뀐 파일. 끝에 접힌 생성 파일은 고르지 않는다(고르면 접은 줄이 다시 펼쳐진다).
+ * 처음 고를 파일 — 맨 위 층(시험 · CI)의 첫 파일, 없으면 일지 없는 첫 파일, 그다음 예외 묶음(실패한 계획 · 검증
+ * 없음)의 첫 파일, 그것도 없으면 가장 최근에 바뀐 파일. 목록 맨 위와 처음 고르기가 같은 차례다. 끝에 접힌 생성
+ * 파일은 고르지 않는다(고르면 접은 줄이 다시 펼쳐진다).
  */
 export function firstPick(
   buckets: ChangeBuckets,
   missing: ReadonlySet<string>,
   generated: ReadonlySet<string>,
   changes: readonly RecentChange[] = [],
+  lead: readonly string[] = [],
 ): string | null {
   const keep = (p: string) => !generated.has(p);
+  const top = lead.find(keep);
+  if (top) return top;
   const loose = buckets.unrecorded.find(keep);
   if (loose) return loose;
   for (const g of buckets.groups) {

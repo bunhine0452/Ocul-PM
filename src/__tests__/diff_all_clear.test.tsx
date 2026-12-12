@@ -32,12 +32,13 @@ const clear = (el: HTMLElement) => el.querySelector(".chg-clear");
 const heads = (el: HTMLElement) => el.querySelectorAll(".chg-grp");
 
 describe("diff — nothing needs you", () => {
-  it("200 files in 40 verified journals: one grey line says so, and the list is 40 folded heads", async () => {
+  it("200 files in 40 verified journals: one grey line says so, and the other 39 fold into one row", async () => {
     seedBig(() => 2);
     const { container } = renderDiffScreen();
-    await waitFor(() => expect(heads(container)).toHaveLength(GROUPS));
     await waitFor(() => expect(clear(container)?.textContent).toBe(t("diff.allClear")));
-    // 증거가 선 묶음은 한 줄로 접혀 선다 — 고른 파일의 묶음 하나만 펴진다.
+    // 검증 선 묶음은 끝의 「검증 선 일지 N」 한 줄로 접힌다(12-12 #review-order) — 고른 파일의 묶음 하나만 제자리에 펴진다.
+    await waitFor(() => expect(container.querySelector(".chg-proven .chg-count")?.textContent).toBe(String(GROUPS - 1)));
+    expect(heads(container)).toHaveLength(2);
     await waitFor(() => expect(container.querySelectorAll(".chg-item.nested")).toHaveLength(PER_GROUP));
     expect(container.querySelector(".chg-warn")).toBeNull();
   });
@@ -45,7 +46,7 @@ describe("diff — nothing needs you", () => {
   it("stays silent when one journal has no verification", async () => {
     seedBig((g) => (g === 17 ? 0 : 2));
     const { container } = renderDiffScreen();
-    await waitFor(() => expect(heads(container)).toHaveLength(GROUPS));
+    await waitFor(() => expect(heads(container).length).toBeGreaterThan(0));
     await waitFor(() => expect(container.querySelector(".chg-warn")).not.toBeNull());
     expect(clear(container)).toBeNull();
   });
@@ -53,7 +54,7 @@ describe("diff — nothing needs you", () => {
   it("stays silent when a change is in no journal", async () => {
     seedBig(() => 2, ["src/stray.ts"]);
     const { container } = renderDiffScreen();
-    await waitFor(() => expect(heads(container)).toHaveLength(GROUPS));
+    await waitFor(() => expect(heads(container).length).toBeGreaterThan(0));
     await waitFor(() => expect(container.textContent).toContain(t("diff.unrecorded.label")));
     expect(clear(container)).toBeNull();
   });
