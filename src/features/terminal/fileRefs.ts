@@ -35,9 +35,11 @@ export interface FileRef {
  * 이름 글자는 유니코드 글자 · 숫자 · 결합 문자까지(`\p{L}\p{N}\p{M}`) — ASCII `\w` 만 받던 때는 `docs/설계/메모.md:12`
  * 처럼 한글이 든 경로가 통째로 링크가 되지 않았다(macOS 가 풀어 쓴 자모 · 악센트는 결합 문자로 온다). 확장자는
  * 그대로 ASCII — 문장 끝의 마침표 뒤 낱말을 확장자로 읽지 않게. 위치는 `u` 깃발에서도 UTF-16 자리라 `lineCells` 와 맞는다.
+ *
+ * 줄 번호는 `:12` 말고 tsc · MSBuild 의 `src/a.ts(12,5)` 꼴로도 온다 — 예전에는 경로만 링크가 되고 줄은 버렸다.
  */
 const FILE_REF =
-  /(?:^|[\s'"([<])((?:\.{1,2}\/)?(?:[\p{L}\p{N}\p{M}_.@+-]+\/)*[\p{L}\p{N}\p{M}_.@+-]+\.[A-Za-z]\w{0,9})(?::(\d+))?/gu;
+  /(?:^|[\s'"([<])((?:\.{1,2}\/)?(?:[\p{L}\p{N}\p{M}_.@+-]+\/)*[\p{L}\p{N}\p{M}_.@+-]+\.[A-Za-z]\w{0,9})(?::(\d+)|\((\d+)(?:,\d+)?\))?/gu;
 
 function isRejectable(path: string): boolean {
   if (path.startsWith("/") || path.startsWith("~")) return true; // 맨 글자 절대경로
@@ -51,7 +53,8 @@ export function scanFileRefs(text: string): FileRef[] {
   FILE_REF.lastIndex = 0;
   let match: RegExpExecArray | null;
   while ((match = FILE_REF.exec(text)) !== null) {
-    const [whole, rawPath, lineStr] = match;
+    const [whole, rawPath, colonLine, parenLine] = match;
+    const lineStr = colonLine ?? parenLine;
     const pathStart = match.index + whole.indexOf(rawPath);
     // URL 은 웹 링크 애드온 몫 — `https://x.com/a.js` 를 가로채지 않는다.
     if (/[a-zA-Z][a-zA-Z0-9+.-]*:\/\/\S*$/.test(text.slice(0, pathStart))) continue;
@@ -62,8 +65,8 @@ export function scanFileRefs(text: string): FileRef[] {
       path: rawPath.startsWith("./") ? rawPath.slice(2) : rawPath,
       line,
       start: pathStart,
-      // 줄 번호까지 범위에 — `foo.ts:42` 전체가 눌린다.
-      end: pathStart + rawPath.length + (lineStr ? lineStr.length + 1 : 0),
+      // 줄 번호까지 범위에 — `foo.ts:42` · `foo.ts(42,7)` 전체가 눌린다(일치는 줄 번호 꼴에서 끝난다).
+      end: match.index + whole.length,
     });
   }
   return out;

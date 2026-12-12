@@ -62,6 +62,19 @@ describe("fileRefs", () => {
     expect(scanFileRefs("고쳤어요.다음은 v4.16.0 이에요.")).toEqual([]);
   });
 
+  it("reads the line from the tsc form — src/a.ts(12,5) — and the whole of it is the link", () => {
+    const text = "src/a.ts(12,5): error TS2304, lib/b.rs(7) and call.ts() stay";
+    const refs = scanFileRefs(text);
+    expect(refs.map((r) => [r.path, r.line, text.slice(r.start, r.end)])).toEqual([
+      ["src/a.ts", 12, "src/a.ts(12,5)"],
+      ["lib/b.rs", 7, "lib/b.rs(7)"],
+      ["call.ts", null, "call.ts"],
+    ]);
+    const colon = "x src/lib/foo.ts:42:7";
+    const [ref] = scanFileRefs(colon);
+    expect([ref.line, colon.slice(ref.start, ref.end)]).toEqual([42, "src/lib/foo.ts:42"]);
+  });
+
   it("makes absolute paths relative to the project root, and refuses ones outside it", () => {
     expect(relativeToRoot("/repo/src/a.ts", "/repo")).toBe("src/a.ts");
     expect(relativeToRoot("/repo/src/a.ts", "/repo/")).toBe("src/a.ts");
