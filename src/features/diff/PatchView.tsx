@@ -200,7 +200,8 @@ function Hunk({
           ),
         );
   return (
-    <div className="dl-hunk">
+    // 맥락을 펼친 덩이는 하나라 n · p 가 덩이 머리 대신 바뀐 줄 묶음의 첫 줄로 간다(`useDiffKeys` 의 `hunkHeads`).
+    <div className="dl-hunk" data-wide={fold ? "" : undefined}>
       {hunk.header ? <div className="hunk-head">{hunk.header}</div> : null}
       {piecesOf(hunk, hi, notes, fold).map((p) =>
         "fold" in p ? (
@@ -273,7 +274,7 @@ const UnifiedRow = memo(function UnifiedRow({ line, note, onOpenLine, openTitle 
   const no = line.kind === "deletion" ? line.oldNo : line.newNo;
   return (
     <Fragment>
-      <div className={"dl" + kind}>
+      <div className={"dl" + kind} data-no={line.kind === "deletion" ? undefined : (no ?? undefined)}>
         <span className={"dl-gut" + kind} onClick={gutterClick(onOpenLine, no)} title={openTitle}>
           <NoteBits note={note} />
           {no}
@@ -323,7 +324,7 @@ function SplitRow({
   const rightKind = right?.kind === "addition" ? " add" : "";
   return (
     <Fragment>
-      <div className="dl split">
+      <div className="dl split" data-no={right?.newNo ?? undefined}>
         <span className={"dl-gut" + leftKind}>
           {right ? null : <NoteBits note={note} />}
           {left?.oldNo ?? ""}

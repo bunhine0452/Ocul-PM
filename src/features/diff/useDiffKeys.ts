@@ -48,6 +48,25 @@ export interface DiffKeyDeps {
 
 const isTyping = (el: HTMLElement) => el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable;
 
+/**
+ * 맥락을 펼친 덩이 안의 바뀐 줄 묶음마다 첫 줄 — 펼치면 덩이가 하나뿐이라 덩이 머리로는 n · p 가 서지 않는다.
+ * 한 줄 보기는 `.dl.add` · `.dl.del`, 나란히 보기는 그 안의 `.dl-x.add` · `.dl-x.del` 이 바뀐 줄이다. 접힌 묶음
+ * (`.dl-fold`)과 안 바뀐 줄이 묶음을 끊는다.
+ */
+export function changeStarts(hunk: HTMLElement): HTMLElement[] {
+  const starts: HTMLElement[] = [];
+  let inRun = false;
+  for (const el of hunk.querySelectorAll<HTMLElement>(".dl, .dl-fold")) {
+    if (el.classList.contains("meta")) continue;
+    const changed =
+      el.classList.contains("dl") &&
+      (el.classList.contains("add") || el.classList.contains("del") || el.querySelector(".dl-x.add, .dl-x.del") !== null);
+    if (changed && !inRun) starts.push(el);
+    inRun = changed;
+  }
+  return starts;
+}
+
 /** 한 글자 키를 라틴 글자로 — 한글 자모처럼 라틴이 아닌 글자는 자리(`KeyJ` → `j`)로 되찾는다. */
 export function latinKey(key: string, code: string | undefined): string {
   if (key.length !== 1 || /^[\x20-\x7e]$/.test(key)) return key;
@@ -170,7 +189,8 @@ export function useDiffKeys(d: DiffKeyDeps): (e: KeyboardEvent<HTMLElement>) => 
   /** 덩이 머리들과, 레이아웃이 있으면 지금 맨 위에 걸친 덩이의 순번(첫 머리 위면 -1). 레이아웃이 없으면 null. */
   function hunkHeads(): { heads: HTMLElement[]; at: number | null } {
     const box = d.bodyRef.current;
-    const heads = [...(box?.querySelectorAll<HTMLElement>(".hunk-head") ?? [])];
+    const wide = box?.querySelector<HTMLElement>(".dl-hunk[data-wide]") ?? null;
+    const heads = wide ? changeStarts(wide) : [...(box?.querySelectorAll<HTMLElement>(".hunk-head") ?? [])];
     if (!box || !heads.some((h) => h.getBoundingClientRect().height > 0)) return { heads, at: null };
     const top = box.getBoundingClientRect().top;
     const below = heads.findIndex((h) => h.getBoundingClientRect().top > top + 2);
@@ -192,6 +212,12 @@ export function useDiffKeys(d: DiffKeyDeps): (e: KeyboardEvent<HTMLElement>) => 
    */
   function currentLine(): number | null {
     if (!d.patch) return null;
+    if (d.bodyRef.current?.querySelector(".dl-hunk[data-wide]")) {
+      const { heads, at } = hunkHeads();
+      const head = heads[at == null ? hunkAt.current : Math.max(0, at)] ?? heads[0];
+      const no = Number(head?.dataset.no);
+      if (Number.isFinite(no) && no > 0) return no;
+    }
     const hunks = groupIntoHunks(classifyDiffLines(splitLegacyCut(d.patch).body)).filter((h) => h.header);
     const { at } = hunkHeads();
     const hunk = hunks[at == null ? hunkAt.current : Math.max(0, at)] ?? hunks[0];
