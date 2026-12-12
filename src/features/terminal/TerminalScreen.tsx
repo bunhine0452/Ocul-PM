@@ -69,6 +69,7 @@ import { sendOrQueue, toastQueued } from "./sendToClaude";
 import { SessionDot, SessionTabs, SessionWord } from "./SessionTabs";
 import { StatusBand, __resetStatusBandForTests, foldBand, hasBand, unfoldWorking } from "./StatusBand";
 import { TermToolbar } from "./TermToolbar";
+import { anyUsageLimit } from "./usageLimit";
 import {
   __resetSessionNumbersForTests,
   numberSessions,
@@ -247,8 +248,9 @@ export function TerminalScreen({
   const openingSplit = useRef(false);
   const records = useRecordsSince(projectId, workday, sessions);
   const { confirm, confirmDialog } = useConfirm();
-  // 「최근 소식 없음」(작업 중 30분) 이 제때 서도록 — 일하는 세션이 있을 때만 1분마다 다시 그린다.
-  useMinuteTick(sessions.some((s) => s.alive && s.status?.state === "working"));
+  // 「조용함 n분」(작업 중 10분) 이 제때 서고 늘도록, 「한도 걸림」 이 풀리는 때 걷히도록 — 일하는 세션이나 걸린 한도가
+  // 있을 때만 1분마다 다시 그린다.
+  useMinuteTick(sessions.some((s) => s.alive && s.status?.state === "working") || anyUsageLimit());
   // 글자 크기 (⌘= / ⌘- / ⌘0) — 설정에 남겨 모든 창이 같은 크기.
   const settingsCtx = useOptionalSettings();
   const fontPx = clampTermFont(settingsCtx?.settings.terminalFontSize ?? 13);

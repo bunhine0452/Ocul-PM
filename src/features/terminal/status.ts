@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { terminalApi, type TermInfo, type TermStatus } from "@/api/terminal";
 import type { I18nKey, TVars } from "@/i18n";
 import { laneNumberOf } from "./race";
+import { __resetUsageLimitsForTests, formatReset, usageLimitOf } from "./usageLimit";
 
 type Tr = (key: I18nKey, vars?: TVars) => string;
 
@@ -18,10 +19,10 @@ export function needsMe(status: TermStatus | null): boolean {
 }
 
 /**
- * 「작업 중」 인데 이만큼 아무 소식(출력 · 상태 사건)이 없으면 「최근 소식 없음」 — 30분 넘게 말이 없는
- * 「작업 중」 을 믿고 기다리지 않게. 멈췄는지는 화면을 봐야 안다.
+ * 「작업 중」 인데 이만큼 아무 소식(출력 · 상태 사건)이 없으면 흐린 「조용함 12분」 — 말이 없는 「작업 중」 을 믿고
+ * 기다리지 않게. 멈췄는지는 화면을 봐야 안다. 30분이던 것을 10분으로 당기고 몇 분째인지 말한다(12-12 #quiet-limit).
  */
-export const QUIET_AFTER_MS = 30 * 60_000;
+export const QUIET_AFTER_MS = 10 * 60_000;
 
 // 세션마다 마지막 활동(출력 조각 · 상태 사건) 시각 — 창(웹뷰) 하나에 하나. 적는 쪽은 세션의 사건을 받는
 // 엔진(`termStore` 의 사건 처리)이고, 세션을 닫으면 버린다. `status.since` 는 「그 상태로 들어선 시각」 이라 쉬지
@@ -43,15 +44,36 @@ export function forgetTermActivity(id: number): void {
  * 아니다 — 모르는 것을 「소식 없음」 이라 말하지 않는다.
  */
 export function isQuiet(info: TermInfo, now = Date.now()): boolean {
-  if (info.status?.state !== "working") return false;
+  return quietMinutes(info, now) != null;
+}
+
+/** 조용한 지 몇 분째인가 — 조용하지 않으면 `null`. */
+export function quietMinutes(info: TermInfo, now = Date.now()): number | null {
+  if (info.status?.state !== "working") return null;
   const last = activity.get(info.id);
-  return last != null && now - last > QUIET_AFTER_MS;
+  if (last == null || now - last <= QUIET_AFTER_MS) return null;
+  return Math.floor((now - last) / 60_000);
+}
+
+/**
+ * 사용 한도에 걸렸다 — 출력에서 알아본 Claude 의 한도 문구(`usageLimit.ts`). 「한도 걸림 · 15:00 풀림」, 풀리는 때를
+ * 못 읽었으면 「한도 걸림」. 걸리지 않았거나 풀렸으면 `null`.
+ */
+export function limitWord(tr: Tr, info: TermInfo, now = Date.now()): string | null {
+  if (!info.alive) return null;
+  const hit = usageLimitOf(info.id, now);
+  if (!hit) return null;
+  return hit.resetsAt == null
+    ? tr("terminal.state.limit")
+    : tr("terminal.state.limitUntil", { time: formatReset(hit.resetsAt, now) });
 }
 
 function stateWord(tr: Tr, info: TermInfo, status: TermStatus): string {
   switch (status.state) {
-    case "working":
-      return isQuiet(info) ? tr("terminal.state.quiet") : tr("terminal.state.working");
+    case "working": {
+      const quiet = quietMinutes(info);
+      return quiet != null ? tr("terminal.state.quiet", { n: quiet }) : tr("terminal.state.working");
+    }
     case "idle":
       return tr("terminal.state.idle");
     case "done":
@@ -153,6 +175,7 @@ export function __resetSessionNumbersForTests() {
   numbers.clear();
   lastNumber = 0;
   activity.clear();
+  __resetUsageLimitsForTests();
 }
 
 /** 점의 모양 — 살아 있음(회색) · 기다림(앰버 + 고리) · 끝남(빈 고리) · 실패(빨강). */
@@ -171,7 +194,8 @@ export interface SessionView {
 
 /**
  * 탭 · 칸 머리 · 띠가 같은 말을 하게 한 곳에서 판정한다 (영수증 규칙 1 — 색은 예외에만, 규칙 4 — 같은 뜻은
- * 같은 모양). 평상 낱말은 보이지 않고 툴팁으로, 살아 있는 세션의 점은 회색이다.
+ * 같은 모양). 평상 낱말은 보이지 않고 툴팁으로, 살아 있는 세션의 점은 회색이다. 한도 걸림 · 조용함은 흐린
+ * 낱말만 — 사람이 지금 할 일이 아니라 기다릴 까닭이다(색 없음, 움직임 없음).
  */
 export function sessionView(tr: Tr, info: TermInfo, worked: boolean, records: number): SessionView {
   const plain = sessionWord(tr, info);
@@ -181,6 +205,8 @@ export function sessionView(tr: Tr, info: TermInfo, worked: boolean, records: nu
     return { mark: failed ? "fail" : "ended", word: plain, tone: failed ? "danger" : null, norec, plain };
   }
   if (needsMe(info.status)) return { mark: "wait", word: plain, tone: "warn", norec, plain };
+  const limit = limitWord(tr, info);
+  if (limit) return { mark: "live", word: limit, tone: null, norec, plain };
   if (info.status?.state === "error") return { mark: "fail", word: plain, tone: "danger", norec, plain };
   if (isQuiet(info)) return { mark: "live", word: plain, tone: null, norec, plain };
   return { mark: "live", word: null, tone: null, norec, plain };

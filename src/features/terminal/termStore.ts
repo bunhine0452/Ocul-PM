@@ -33,7 +33,8 @@ import { peekEvent } from "./imagePeek";
 import { pushImeTrace } from "./imeTrace";
 import { attachImeBridge } from "./imeBridge";
 import { LAUNCH_WATCH_CHARS, announceLaunchFailure, launchFailure } from "./launchCheck";
-import { forgetTermActivity, noteTermActivity } from "./status";
+import { forgetTermActivity, isClaudeApp, noteTermActivity } from "./status";
+import { clearUsageLimit, forgetUsageLimit, noteUsageLimit } from "./usageLimit";
 import { afterFit, forgetCell, initialSize } from "./termSize";
 import { contrastFloor, observeTerminalTheme, readTerminalTheme } from "./termTheme";
 
@@ -306,8 +307,10 @@ export async function openTerm(
   };
   const onEvent = (ev: TermEvent) => {
     if (ev.kind === "output") {
-      // 「최근 소식 없음」 의 시계 — 출력 조각마다 시각 하나(Map 한 칸)라 값싸다. 표시는 화면의 분 틱이 다시 읽는다.
+      // 「조용함 n분」 의 시계 — 출력 조각마다 시각 하나(Map 한 칸)라 값싸다. 표시는 화면의 분 틱이 다시 읽는다.
       if (entry) noteTermActivity(entry.info.id);
+      // Claude 의 사용 한도 문구(`usageLimit.ts`) — Claude 가 도는 세션의 출력에서만 찾는다. 새로 보이면 탭을 다시 그린다.
+      if (entry && runsClaude(entry.info) && noteUsageLimit(entry.info.id, ev.data)) notify();
       const n = Number.isFinite(ev.n) ? ev.n : ev.data.length;
       if (flow.pending > DROP_BYTES) {
         flow.skipped += n;
@@ -342,6 +345,8 @@ export async function openTerm(
       noteTermActivity(entry.info.id);
       const prev = entry.info.status;
       if (ev.status?.state === "working") worked.add(entry.info.id);
+      // 다시 일을 시작했다 — 한도는 풀렸다(아니면 Claude 가 문구를 다시 쓴다).
+      if (ev.status?.state === "working" && prev?.state !== "working") clearUsageLimit(entry.info.id);
       entry.info = { ...entry.info, status: ev.status };
       // 설정 「일지가 안 와요」 — 훅 신호와 견줄 Claude 의 일한 때(11-23). 레인(cwd)의 Claude 는 그 worktree 의 인박스에 쓴다.
       if (cwd === null) noteWorked(entry.info);
@@ -778,5 +783,11 @@ export function closeTerm(id: number) {
   worked.delete(id);
   forgetAlerts(id);
   forgetTermActivity(id);
+  forgetUsageLimit(id);
   notify();
+}
+
+/** 안에서 Claude 가 도는가 — 「다음」 · 잇기로 띄웠거나, 셸에서 띄워 상태 신호(이름이 claude)를 보낸다. */
+function runsClaude(info: TermInfo): boolean {
+  return (info.label === "claude" || info.status != null) && isClaudeApp(info);
 }
