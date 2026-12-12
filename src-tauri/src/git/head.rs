@@ -162,7 +162,9 @@ pub(crate) fn head_tree(repo: &Path) -> Option<TreeSet> {
     let set: TreeSet = Arc::new(if key.starts_with("unborn:") {
         None
     } else {
-        super::nesting::head_tree_paths(repo)
+        // git 이 트리를 못 읽은 답(시간 초과 · 잠금)은 기억하지 않고 `None` 으로 돌려준다(호출부가 예전 방식으로
+        // 묻는다). 기억하면 「커밋 없음」 과 같은 값이라, HEAD 가 움직일 때까지 모든 파일이 「HEAD 에 없음」 이 된다.
+        Some(super::nesting::head_tree_paths(repo)?)
     });
     if let Ok(mut c) = TREES.lock() {
         c.insert(repo.to_path_buf(), (key, set.clone()));
@@ -187,6 +189,24 @@ mod tests {
 
     const A: &str = "0123456789abcdef0123456789abcdef01234567";
     const B: &str = "89abcdef0123456789abcdef0123456789abcdef";
+
+    /// git 이 트리를 못 읽은 답은 기억하지 않는다. 커밋 없는 가지(unborn)는 예전처럼 「없음」 으로 답한다.
+    #[test]
+    fn a_failed_tree_read_is_not_remembered_as_an_empty_head() {
+        let t = tempfile::tempdir().unwrap();
+        let g = t.path().join(".git");
+        write(&g.join("HEAD"), "ref: refs/heads/main\n");
+        assert_eq!(in_head(t.path(), "a.txt"), Some(false), "unborn");
+        // 가지가 커밋을 가리키지만 객체가 없어 `ls-tree` 가 실패하는 폴더.
+        write(&g.join("refs/heads/main"), &format!("{A}\n"));
+        assert_eq!(in_head(t.path(), "a.txt"), None);
+        let remembered = TREES
+            .lock()
+            .unwrap()
+            .get(t.path())
+            .map(|(key, _)| key.clone());
+        assert_ne!(remembered, Some(A.to_string()));
+    }
 
     #[test]
     fn reads_loose_packed_unborn_and_detached() {
