@@ -169,11 +169,9 @@ pub fn mentioned(title: &str, body: &str) -> u32 {
 fn segment(command: &str, start: usize) -> &str {
     let rest = &command[start..];
     // 머리 앞의 구분자 한 글자를 건넌다.
-    let body = rest.trim_start_matches(|c: char| matches!(c, ';' | '&' | '|' | '(' | '\n' | '`'));
+    let body = rest.trim_start_matches([';', '&', '|', '(', '\n', '`']);
     let skip = rest.len() - body.len();
-    let end = body
-        .find(|c: char| matches!(c, ';' | '&' | '|' | '\n'))
-        .unwrap_or(body.len());
+    let end = body.find([';', '&', '|', '\n']).unwrap_or(body.len());
     &rest[skip..skip + end]
 }
 
