@@ -255,12 +255,53 @@ fn row_key(line: &str) -> Option<String> {
 // 쓰기 · 읽기
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// 갈라 둔 넘침 — 아직 디스크에 쓰지 않았다. [`plan_overflow`] 가 만들고 [`PendingOverflow::commit`] 이 쓴다.
+///
+/// 둘로 나눈 까닭(tech-backlog `#love-archive-order`): `plan_update` 는 쓰기 직전에 「이 편집이 파서 경고를
+/// 남기는가」 를 보고 물러나는데, 예전에는 아카이브 쓰기가 그 검사 **앞**에 있었다. 검사에서 물러나면 「아무것도
+/// 쓰지 않았다」 고 답하면서 옆 파일에는 행이 붙어 있었다. 이제 호출자는 갈라진 본문([`PendingOverflow::body`])으로
+/// 검사를 마친 뒤에 `commit` 한다.
+#[derive(Debug)]
+pub struct PendingOverflow {
+    /// 호출자가 써야 할 본문 — 넘치지 않았으면 입력 그대로.
+    pub body: String,
+    /// 넘쳤을 때만: 아카이브 파일 경로와 그 전문.
+    archive: Option<(PathBuf, String)>,
+}
+
+impl PendingOverflow {
+    /// 아카이브 파일을 쓰고(넘쳤을 때만) 본문을 돌려준다. 본문 쓰기는 호출자 몫이고 **이 뒤에** 온다(규칙 2).
+    pub fn commit(self) -> Result<String, String> {
+        if let Some((path, archive)) = &self.archive {
+            write_atomic(path, archive.as_bytes()).map_err(|e| e.to_string())?;
+        }
+        Ok(self.body)
+    }
+}
+
+/// 넘친 행을 갈라 **계획만** 세운다 — 디스크는 읽기만 한다.
+pub fn plan_overflow(planner_root: &Path, plan_id: &str, body_md: &str) -> PendingOverflow {
+    let path = archive_path(planner_root, plan_id);
+    let existing = std::fs::read_to_string(&path).unwrap_or_default();
+    match split_overflow(body_md, plan_id, &existing, LOG_KEEP) {
+        Some(split) => PendingOverflow {
+            body: split.body,
+            archive: Some((path, split.archive)),
+        },
+        None => PendingOverflow {
+            body: body_md.to_string(),
+            archive: None,
+        },
+    }
+}
+
 /// 본문을 디스크에 쓰기 **직전**에 부른다 — 넘친 행을 아카이브로 옮기고
 /// 호출자가 써야 할 본문 마크다운을 돌려준다. 넘치지 않았으면 입력 그대로.
 ///
 /// 아카이브 파일만 여기서 쓴다(그것도 본문보다 먼저). 본문 쓰기는 호출자가
 /// 이미 쥐고 있는 CAS·문지기 경로에 그대로 남는다 — 분리 때문에 본문 해시가
 /// 바뀌는 것은 정상이고, 응답의 `hash` 는 **분리된 뒤** 내용으로 계산된다.
+/// 쓰기 전에 갈라진 본문을 검사해야 하는 호출자는 [`plan_overflow`] 를 쓴다.
 ///
 /// 잠긴(done/archived) 플랜은 호출 경로가 이미 앞에서 거절하므로 여기까지
 /// 오지 않는다.
@@ -269,13 +310,7 @@ pub fn archive_overflow(
     plan_id: &str,
     body_md: &str,
 ) -> Result<String, String> {
-    let path = archive_path(planner_root, plan_id);
-    let existing = std::fs::read_to_string(&path).unwrap_or_default();
-    let Some(split) = split_overflow(body_md, plan_id, &existing, LOG_KEEP) else {
-        return Ok(body_md.to_string());
-    };
-    write_atomic(&path, split.archive.as_bytes()).map_err(|e| e.to_string())?;
-    Ok(split.body)
+    plan_overflow(planner_root, plan_id, body_md).commit()
 }
 
 /// 이 플랜의 아카이브 행을 `parsed.updates` **앞**에 덧댄다 (아카이브가 더
@@ -475,6 +510,25 @@ mod tests {
         // 두 번째 호출은 넘치지 않으므로 아무것도 안 쓴다.
         let again = archive_overflow(root, "p", &body).unwrap();
         assert_eq!(again, body);
+    }
+
+    #[test]
+    fn planning_an_overflow_writes_nothing_until_commit() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let md = plan_with_rows(102);
+        let pending = plan_overflow(root, "p", &md);
+        let side = root.join("p.log.md");
+        // 갈라진 본문은 이미 손에 있다 — 호출자가 이것으로 검사한다.
+        assert_eq!(body_row_count(&pending.body), LOG_KEEP);
+        assert!(!side.exists(), "검사 전에 아카이브가 쓰였다");
+        // 물러나면(commit 을 안 부르면) 옆 파일은 끝까지 없다.
+        drop(pending);
+        assert!(!side.exists());
+
+        let body = plan_overflow(root, "p", &md).commit().unwrap();
+        assert!(side.exists());
+        assert_eq!(body_row_count(&body), LOG_KEEP);
     }
 
     #[test]
