@@ -33,6 +33,9 @@
 //!
 //! 넷 다 "덜 붙잡는" 쪽이다. 반대 방향의 실수(안 고친 파일을 고쳤다고 적기)는
 //! 이 파서만으로는 일어나지 않는다 — 대화가 자기 도구 호출을 지어내지 않는 한.
+//!
+//! 셸 명령은 종료 상태와 함께 든다(12-12, 명령 원장 · 「일지에 안 적은 행동」 의 재료). 실패는
+//! `Exit code N` 이 실린 오류만 — 막힘 · 끊김 · 백그라운드는 끝을 모르는 것이라 적지 않는다.
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::{BufRead, BufReader};
@@ -40,6 +43,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use super::actions;
 use super::claims::{self, UnseenClaim};
 
 /// 트랜스크립트에서 읽을 최대 바이트. 게이트는 **매 턴** 도는 자리라 상한이
@@ -49,6 +53,36 @@ const MAX_BYTES: usize = 64 * 1024 * 1024;
 /// 결과를 기다리는 도구 호출의 최대 수 — 병리적인 트랜스크립트에서 표가
 /// 무한히 자라지 않게. 넘으면 그 뒤의 호출은 안 센다(미탐 방향).
 const MAX_PENDING_CALLS: usize = 8192;
+
+/// 들고 있는 셸 명령의 최대 수 — 넘으면 오래된 것부터 버린다(최근 일지 쪽이 원장에 남는다).
+const MAX_COMMANDS: usize = 8192;
+/// 셸 명령 글을 들고 있는 최대 글자 수 — 원장은 더 짧게(300자) 자르고, 행동 판정은 앞머리면 된다.
+const MAX_COMMAND_CHARS: usize = 2000;
+
+/// 결과를 본 셸 명령 하나. `id` 는 도구 호출 id(원장의 열쇠), `seq` 는 부른 차례(일지와 앞뒤를
+/// 가른다), `at` 은 그 줄의 `timestamp`, `command` 는 [`MAX_COMMAND_CHARS`] 에서 자른 글(원장에 쓰기 전에
+/// 가리고 더 자른다), `ok` 는 종료 코드 0 이었나.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RanCommand {
+    pub id: String,
+    pub seq: usize,
+    pub at: Option<String>,
+    pub command: String,
+    pub ok: bool,
+}
+
+/// 이 대화가 성공시킨 `journal_write` 하나.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JournalWrite {
+    pub id: String,
+    pub seq: usize,
+    pub at: Option<String>,
+    /// 일지 폴더 기준 자리 — 도구 결과에서 못 읽었으면 `None`.
+    pub path: Option<String>,
+    pub title: String,
+    /// 제목 · 본문이 말한 큰 행동 ([`actions`] 표의 비트).
+    pub mentions: u32,
+}
 
 /// 파일 경로를 인자로 받는 편집 도구들. 여기 없는 도구(`Bash` 등)는 안 센다.
 const EDIT_TOOLS: [&str; 4] = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
@@ -81,6 +115,10 @@ pub struct Transcript {
     pub unseen_claims: Vec<UnseenClaim>,
     /// 서브에이전트 · 워크플로를 불렀다 — 명령이 거기서 돌았을 수 있어 증거 대조가 침묵한다.
     pub used_subagent: bool,
+    /// 결과를 본 셸 명령 (부른 차례대로, 최근 [`MAX_COMMANDS`] 개).
+    pub commands: Vec<RanCommand>,
+    /// 성공한 `journal_write` 전부 (부른 차례대로).
+    pub journals: Vec<JournalWrite>,
 }
 
 impl Transcript {
@@ -110,13 +148,15 @@ impl Transcript {
     }
 
     /// 읽는 자리를 떼어낸다 — 테스트가 파일 없이 문자열로 물을 수 있게.
-    fn scan(reader: impl BufRead) -> Self {
+    pub(super) fn scan(reader: impl BufRead) -> Self {
         // 도구 호출 id → 그 호출이 한 일. 결과를 볼 때까지 여기 머문다.
-        let mut pending: HashMap<String, Call> = HashMap::new();
+        let mut pending: HashMap<String, Pending> = HashMap::new();
         let mut out = Self::default();
         let mut read = 0usize;
-        // 이 대화가 지금까지 돌린 명령 묶음 (`claims::ran_mask` 의 비트). 명령 글은 들고 있지 않는다.
+        // 이 대화가 지금까지 돌린 명령 묶음 (`claims::ran_mask` 의 비트).
         let mut ran = 0u32;
+        // 도구 호출의 차례 — 셸 명령과 일지의 앞뒤를 가른다.
+        let mut seq = 0usize;
 
         for line in reader.lines().map_while(Result::ok) {
             read += line.len() + 1;
@@ -138,16 +178,22 @@ impl Transcript {
             else {
                 continue;
             };
+            let at = entry
+                .get("timestamp")
+                .and_then(Value::as_str)
+                .map(str::to_string);
             for block in blocks {
                 match block.get("type").and_then(Value::as_str) {
                     Some("tool_use") => {
+                        seq += 1;
                         // 셸 명령과 서브에이전트는 **부른 것**만으로 센다 — 결과를 기다리지 않는다.
                         // 증거 대조에서는 많이 셀수록 덜 붙잡는다.
                         let name = block.get("name").and_then(Value::as_str).unwrap_or("");
                         if SUBAGENT_TOOLS.contains(&name) {
                             out.used_subagent = true;
                         }
-                        if let Some(command) = shell_command(block) {
+                        let shell = shell_command(block);
+                        if let Some(command) = shell {
                             ran |= claims::ran_mask(command);
                         }
                         if pending.len() >= MAX_PENDING_CALLS {
@@ -156,29 +202,62 @@ impl Transcript {
                         let Some(id) = block.get("id").and_then(Value::as_str) else {
                             continue;
                         };
-                        let Some(call) = call_of(block, ran) else {
-                            continue;
+                        // 셸 명령은 종료 상태를 보려고 결과까지 기다린다 (백그라운드는 끝을 모른다).
+                        let call = match shell {
+                            Some(_) if in_background(block) => continue,
+                            Some(command) => Call::Shell(clip(command, MAX_COMMAND_CHARS)),
+                            None => match call_of(block, ran) {
+                                Some(call) => call,
+                                None => continue,
+                            },
                         };
-                        pending.insert(id.to_string(), call);
+                        let at = at.clone();
+                        pending.insert(id.to_string(), Pending { seq, at, call });
                     }
                     Some("tool_result") => {
                         let Some(id) = block.get("tool_use_id").and_then(Value::as_str) else {
                             continue;
                         };
-                        let Some(call) = pending.remove(id) else {
+                        let Some(Pending { seq, at, call }) = pending.remove(id) else {
                             continue;
                         };
-                        // 오류로 끝난 호출은 아무것도 안 바꿨다. `is_error` 는 없을
-                        // 수도 있고(성공), 구현에 따라 문자열로 오기도 한다.
-                        if is_error(block) {
-                            continue;
-                        }
+                        let id = id.to_string();
                         match call {
+                            // 셸 명령은 실패도 적는다 — 종료 상태가 원장의 재료다.
+                            Call::Shell(command) => {
+                                if let Some(ok) = shell_outcome(block) {
+                                    out.push_command(RanCommand {
+                                        id,
+                                        seq,
+                                        at,
+                                        command,
+                                        ok,
+                                    });
+                                }
+                            }
+                            // 오류로 끝난 호출은 아무것도 안 바꿨다. `is_error` 는 없을
+                            // 수도 있고(성공), 구현에 따라 문자열로 오기도 한다.
+                            _ if is_error(block) => {}
                             Call::Edit(path) => out.edits.push(path),
                             Call::PlanUpdate(update) => out.plan_updates.push(update),
-                            Call::Journal(mut claim) => {
-                                claim.journal = journal_path(block);
-                                out.unseen_claims.push(claim);
+                            Call::Journal {
+                                claim,
+                                title,
+                                mentions,
+                            } => {
+                                let path = journal_path(block);
+                                if let Some(mut claim) = claim {
+                                    claim.journal = path.clone();
+                                    out.unseen_claims.push(claim);
+                                }
+                                out.journals.push(JournalWrite {
+                                    id,
+                                    seq,
+                                    at,
+                                    path,
+                                    title,
+                                    mentions,
+                                });
                             }
                         }
                     }
@@ -187,16 +266,82 @@ impl Transcript {
             }
         }
         // `pending` 에 남은 것은 **결과를 못 본 호출**이다 — 안 센다.
+        if out.commands.len() > MAX_COMMANDS {
+            let extra = out.commands.len() - MAX_COMMANDS;
+            out.commands.drain(..extra);
+        }
         out
+    }
+
+    /// 셸 명령 하나를 더한다 — 상한의 두 배가 차면 오래된 절반을 한 번에 버린다.
+    fn push_command(&mut self, command: RanCommand) {
+        self.commands.push(command);
+        if self.commands.len() >= 2 * MAX_COMMANDS {
+            self.commands.drain(..MAX_COMMANDS);
+        }
     }
 }
 
-/// 결과를 기다리는 도구 호출 — 우리가 세는 세 가지뿐이다.
+/// 결과를 기다리는 도구 호출 — 부른 차례 · 시각과 함께.
+struct Pending {
+    seq: usize,
+    at: Option<String>,
+    call: Call,
+}
+
+/// 결과를 기다리는 도구 호출 — 우리가 세는 네 가지뿐이다.
 enum Call {
     Edit(String),
     PlanUpdate(PlanUpdateCall),
-    /// 검증 칸의 명령을 못 찾은 `journal_write` — 다 찾은 일지는 여기 오지 않는다.
-    Journal(UnseenClaim),
+    /// 성공한 `journal_write` — 검증 칸의 명령을 다 찾았으면 `claim` 이 없다.
+    Journal {
+        claim: Option<UnseenClaim>,
+        title: String,
+        mentions: u32,
+    },
+    /// 셸 명령 (글은 [`MAX_COMMAND_CHARS`] 에서 자른 것).
+    Shell(String),
+}
+
+/// 글자 수로 자른다 (바이트가 아니라 — 한글 경계에서 끊기지 않게).
+fn clip(text: &str, max_chars: usize) -> String {
+    match text.char_indices().nth(max_chars) {
+        Some((at, _)) => text[..at].to_string(),
+        None => text.to_string(),
+    }
+}
+
+/// 백그라운드로 띄운 셸 명령인가 — 그 결과는 띄웠다는 사실이지 종료 상태가 아니다.
+fn in_background(block: &Value) -> bool {
+    block
+        .get("input")
+        .and_then(|i| i.get("run_in_background"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+/// 셸 명령 결과의 종료 상태 — 오류가 아니면 성공, `Exit code N` 이 실린 오류면 실패.
+/// 그 밖의 오류(권한으로 막힘 · 사람이 끊음 · 훅이 막음)는 돌았는지 모르니 `None`.
+fn shell_outcome(result: &Value) -> Option<bool> {
+    if !is_error(result) {
+        return Some(true);
+    }
+    result_texts(result)
+        .iter()
+        .any(|t| t.contains("Exit code "))
+        .then_some(false)
+}
+
+/// 도구 결과의 글 — 글 하나이거나 글 블록의 배열이다.
+fn result_texts(result: &Value) -> Vec<&str> {
+    match result.get("content") {
+        Some(Value::String(s)) => vec![s.as_str()],
+        Some(Value::Array(blocks)) => blocks
+            .iter()
+            .filter_map(|b| b.get("text").and_then(Value::as_str))
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// 다른 기록 파일에서 명령을 돌리는 도구 — 서브에이전트의 트랜스크립트는 이 파일이 아니다.
@@ -205,16 +350,7 @@ const SUBAGENT_TOOLS: [&str; 3] = ["Agent", "Task", "Workflow"];
 /// 성공한 `journal_write` 결과에서 그 일지의 자리 — 일지 폴더 기준 (`20261205/Bugs/1000_bug_x.md`).
 /// 결과는 글 하나이거나 글 블록의 배열이고, 그 글이 서버가 낸 JSON 이다. 못 읽으면 `None`.
 fn journal_path(result: &Value) -> Option<String> {
-    let content = result.get("content")?;
-    let texts: Vec<&str> = match content {
-        Value::String(s) => vec![s.as_str()],
-        Value::Array(blocks) => blocks
-            .iter()
-            .filter_map(|b| b.get("text").and_then(Value::as_str))
-            .collect(),
-        _ => return None,
-    };
-    texts.into_iter().find_map(|text| {
+    result_texts(result).into_iter().find_map(|text| {
         let v: Value = serde_json::from_str(text.trim()).ok()?;
         let path = v.get("path")?.as_str()?.replace('\\', "/");
         let rel = path.strip_prefix(".oculpm/journal/")?;
@@ -246,22 +382,31 @@ fn scan(reader: impl BufRead, top: &Path) -> BTreeSet<String> {
 }
 
 /// 이 `tool_use` 블록이 우리가 세는 호출이면 그것 (편집 도구 · oculpm 의 `plan_update` ·
-/// 검증 칸의 명령을 `ran`(그때까지 돌린 묶음)에서 못 찾은 `journal_write`).
+/// `journal_write` — 검증 칸의 명령을 `ran`(그때까지 돌린 묶음)에서 못 찾았으면 그 이의까지).
+/// 셸 명령은 여기 오지 않는다 (`scan` 이 먼저 가른다).
 fn call_of(block: &Value, ran: u32) -> Option<Call> {
     let name = block.get("name").and_then(Value::as_str)?;
     let input = block.get("input")?;
     if is_oculpm_tool(name, "journal_write") {
         let body = input.get("body_markdown").and_then(Value::as_str)?;
+        let title = input
+            .get("title")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
         let commands = claims::unseen(body, ran);
-        if commands.is_empty() {
-            return None;
-        }
-        let title = input.get("title").and_then(Value::as_str).unwrap_or("");
-        return Some(Call::Journal(UnseenClaim {
-            title: title.trim().to_string(),
+        let claim = (!commands.is_empty()).then(|| UnseenClaim {
+            title: title.clone(),
             commands,
             journal: None,
-        }));
+        });
+        let mentions = actions::mentioned(&title, body);
+        return Some(Call::Journal {
+            claim,
+            title,
+            mentions,
+        });
     }
     if EDIT_TOOLS.contains(&name) {
         let raw = ["file_path", "notebook_path"]

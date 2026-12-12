@@ -710,6 +710,11 @@ export const ko = {
   "today.check.noSummary": "결과 끝 줄 없음",
   "today.check.evidenceSection": "검증에 돌린 명령이 없어요",
   "today.check.evidenceUnseen": "적힌 명령이 그 대화의 실행 기록에 없어요 · {commands}",
+  // 반대 방향 — 대화가 한 큰 행동(밀어 올림 · 지움 · 배포 · 머지 …)이 그 대화의 일지 어디에도 없다 (12-12).
+  "today.check.kind.actions": "안 적음",
+  "today.check.actionsTitle": "일지에 안 적은 행동 {n}건",
+  "today.check.actionsMore": "{first} 외 {n}",
+  "today.check.openJournal": "일지 열기",
   "today.check.evidenceNone": "검증을 적지 않았어요",
   "today.check.evidenceStale": "읽은 뒤 내용이 바뀌었어요",
   "today.check.unrecordedTitle": "{n}개 파일이 어느 일지에도 없어요",

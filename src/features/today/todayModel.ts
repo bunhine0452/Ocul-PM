@@ -20,6 +20,7 @@ import type {
   ClaudeWaiting,
   TermInfo,
   TodayDigest,
+  UnreportedActionSignal,
   UnseenClaimSignal,
   WeakenedFile,
   WeakenedKind,
@@ -40,6 +41,8 @@ export type TodayException =
   | { kind: "elsewhere"; key: string; plan: DigestPlan; verdict: PlanVerdict; os: string }
   | { kind: "autoBlocked"; key: string; items: ClaudeBlocked[] }
   | { kind: "evidence"; key: string; entry: JournalEntrySummary; /** 검증 칸에 적혔는데 그 대화의 실행 기록에 없는 명령 (훅의 증거 대조). */ unseen?: readonly string[] }
+  /** 대화가 한 큰 행동을 그 대화의 일지 어디에도 적지 않았다 (훅, 증거 대조의 반대 방향) — 몇 건이든 한 줄, 새것이 앞. */
+  | { kind: "actions"; key: string; signals: UnreportedActionSignal[] }
   | { kind: "unrecorded"; key: string; files: string[] }
   | { kind: "silent"; key: string; signals: JournalMissingSignal[] }
   | { kind: "blocked"; key: string; planId: string; planTitle: string; items: DigestItem[] }
@@ -60,6 +63,7 @@ export const EXCEPTION_ORDER: readonly ExceptionKind[] = [
   "elsewhere",
   "autoBlocked",
   "evidence",
+  "actions",
   "unrecorded",
   "silent",
   "blocked",
@@ -90,7 +94,9 @@ export interface ExceptionInput {
   /** 검증 칸에 적힌 명령을 그 대화의 실행 기록에서 못 찾은 일지 (Stop 훅의 증거 대조). */
   unseenClaims?: readonly UnseenClaimSignal[];
   /** 오늘 변경(오늘 커밋 + 커밋 전 + 새 파일) 가운데 검증을 약하게 만든 파일. `null` = 모름. */
+  /** 대화가 한 큰 행동을 그 대화의 일지 어디에도 적지 않은 일지 (Stop 훅), 새것이 앞. */
   weakened?: readonly WeakenedFile[] | null;
+  unreportedActions?: readonly UnreportedActionSignal[];
 }
 
 /** 같은 계획의 항목끼리 — 사람 몫이 열 개여도 계획마다 한 행이다. 순서는 처음 본 순서. */
@@ -161,6 +167,12 @@ export function buildExceptions(input: ExceptionInput): TodayException[] {
     if (evidenceStateOf(entry) === "missing" || commands) {
       out.push({ kind: "evidence", key: `evidence:${entry.relative_path}`, entry, ...(commands ? { unseen: commands } : {}) });
     }
+  }
+  // 반대 방향 — 했는데 안 적었다. 사람이 읽음 표시를 누른 일지는 내린다(누르면 일지가 고쳐져 백엔드도 내린다).
+  const read = new Set(input.entries.filter((e) => e.verified_by_user).map((e) => e.relative_path));
+  const actions = (input.unreportedActions ?? []).filter((s) => !read.has(s.journal) && !input.verifiedLocally?.has(s.journal));
+  if (actions.length > 0) {
+    out.push({ kind: "actions", key: "actions", signals: actions });
   }
   if (input.unrecorded && input.unrecorded.length > 0) {
     out.push({ kind: "unrecorded", key: "unrecorded", files: [...input.unrecorded] });

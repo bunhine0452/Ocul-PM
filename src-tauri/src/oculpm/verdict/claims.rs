@@ -213,6 +213,18 @@ pub struct UnseenClaimSignal {
     pub commands: Vec<String>,
 }
 
+impl JournalRow for UnseenClaimSignal {
+    fn ts(&self) -> &str {
+        &self.ts
+    }
+    fn journal(&self) -> &str {
+        &self.journal
+    }
+    fn has_content(&self) -> bool {
+        !self.commands.is_empty()
+    }
+}
+
 /// 이의에 든 일지를 원장에 더한다. 자리를 모르는 일지는 적지 않는다 — 화면이 가리킬 곳이 없다.
 /// 모든 실패는 무해하다(그 줄을 버린다).
 pub fn append_unseen(
@@ -222,29 +234,62 @@ pub fn append_unseen(
     now: crate::clock::Timestamp,
 ) {
     let ts = crate::clock::rfc3339_z(now);
-    let lines: Vec<String> = objection
+    let rows: Vec<UnseenClaimSignal> = objection
         .journals
         .iter()
         .filter_map(|j| {
-            serde_json::to_string(&UnseenClaimSignal {
+            Some(UnseenClaimSignal {
                 ts: ts.clone(),
                 session_id: conversation.to_string(),
                 journal: j.journal.clone()?,
                 title: j.title.clone(),
                 commands: j.commands.iter().map(|c| c.to_string()).collect(),
             })
-            .ok()
         })
+        .collect();
+    append_rows(root, UNSEEN_REL, ".claims-unseen.lock", &rows, now);
+}
+
+/// 최근 `days` 일 안에 짚인 일지 가운데 **아직 그대로인** 것 — 일지마다 가장 새 줄 하나, 새것이 위.
+///
+/// 해소는 파일이 말한다: 짚인 뒤에 그 일지가 고쳐졌으면(mtime 이 더 새롭다) 검증 칸을 다시 쓴 것으로
+/// 보고 내린다. 일지가 지워졌어도 내린다. 고쳐 적은 내용이 맞는지는 보지 않는다 — 그것은 사람의 몫이다.
+pub fn unseen_signals(root: &Path, days: u32) -> Vec<UnseenClaimSignal> {
+    recent_unresolved(root, UNSEEN_REL, days)
+}
+
+/// 훅 폴더 원장의 한 줄 — 짚인 시각과 일지 자리를 가진 것 (증거 대조 · 안 적은 행동이 함께 쓴다).
+pub(super) trait JournalRow: serde::Serialize + serde::de::DeserializeOwned {
+    /// 짚인 시각 (UTC ISO).
+    fn ts(&self) -> &str;
+    /// 일지 폴더 기준 경로.
+    fn journal(&self) -> &str;
+    /// 화면에 세울 것이 있는가 (빈 줄은 건너뛴다).
+    fn has_content(&self) -> bool;
+}
+
+/// 원장 파일에 줄들을 더한다 — 잠금 · [`LEDGER_MAX_LINES`] 를 넘으면 최근 절반만 · 원자적 쓰기.
+/// 모든 실패는 무해하다(그 줄을 버린다).
+pub(super) fn append_rows<T: JournalRow>(
+    root: &Path,
+    rel: &str,
+    lock_name: &str,
+    rows: &[T],
+    now: crate::clock::Timestamp,
+) {
+    let lines: Vec<String> = rows
+        .iter()
+        .filter_map(|r| serde_json::to_string(r).ok())
         .collect();
     if lines.is_empty() {
         return;
     }
-    let path = root.join(UNSEEN_REL);
+    let path = root.join(rel);
     let Some(dir) = path.parent() else { return };
     if dir.is_symlink() || path.is_symlink() || std::fs::create_dir_all(dir).is_err() {
         return;
     }
-    let lock = dir.join(".claims-unseen.lock");
+    let lock = dir.join(lock_name);
     let Ok(_guard) = FileGuard::acquire(&lock, now, GuardPolicy::waiting(300)) else {
         return;
     };
@@ -261,42 +306,39 @@ pub fn append_unseen(
     let _ = crate::oculpm::atomic_io::write_atomic(&path, out.as_bytes());
 }
 
-/// 최근 `days` 일 안에 짚인 일지 가운데 **아직 그대로인** 것 — 일지마다 가장 새 줄 하나, 새것이 위.
-///
-/// 해소는 파일이 말한다: 짚인 뒤에 그 일지가 고쳐졌으면(mtime 이 더 새롭다) 검증 칸을 다시 쓴 것으로
-/// 보고 내린다. 일지가 지워졌어도 내린다. 고쳐 적은 내용이 맞는지는 보지 않는다 — 그것은 사람의 몫이다.
-pub fn unseen_signals(root: &Path, days: u32) -> Vec<UnseenClaimSignal> {
-    let Ok(content) = std::fs::read_to_string(root.join(UNSEEN_REL)) else {
+/// 원장의 최근 `days` 일 줄 가운데 일지마다 가장 새 것 하나, 아직 그대로인 것만 — 새것이 위.
+pub(super) fn recent_unresolved<T: JournalRow>(root: &Path, rel: &str, days: u32) -> Vec<T> {
+    let Ok(content) = std::fs::read_to_string(root.join(rel)) else {
         return Vec::new();
     };
     let days = i64::from(days.clamp(1, 365));
     let cutoff = crate::clock::now() - crate::clock::SignedDuration::from_hours(24 * days);
     let journal_root = root.join(".oculpm").join("journal");
-    let mut rows: Vec<(crate::clock::Timestamp, UnseenClaimSignal)> = content
+    let mut rows: Vec<(crate::clock::Timestamp, T)> = content
         .lines()
         .filter_map(|line| {
-            let signal: UnseenClaimSignal = serde_json::from_str(line.trim()).ok()?;
-            let at = crate::clock::parse_rfc3339(&signal.ts)?;
-            let plain = signal
-                .journal
+            let row: T = serde_json::from_str(line.trim()).ok()?;
+            let at = crate::clock::parse_rfc3339(row.ts())?;
+            let plain = row
+                .journal()
                 .split('/')
                 .all(|part| !part.is_empty() && part != "." && part != "..");
-            (at >= cutoff && plain && !signal.commands.is_empty()).then_some((at, signal))
+            (at >= cutoff && plain && row.has_content()).then_some((at, row))
         })
         .collect();
     rows.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
     let mut seen = std::collections::BTreeSet::new();
     rows.into_iter()
-        .filter(|(_, s)| seen.insert(s.journal.clone()))
-        .filter(|(at, s)| {
-            let modified = std::fs::metadata(journal_root.join(&s.journal))
+        .filter(|(_, r)| seen.insert(r.journal().to_string()))
+        .filter(|(at, r)| {
+            let modified = std::fs::metadata(journal_root.join(r.journal()))
                 .and_then(|m| m.modified())
                 .ok()
                 .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok());
             // 없는 일지는 내린다. 짚인 뒤에 고쳐진 일지도 내린다.
             modified.is_some_and(|m| (m.as_secs() as i64) <= at.as_second())
         })
-        .map(|(_, s)| s)
+        .map(|(_, r)| r)
         .collect()
 }
 
