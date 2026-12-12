@@ -11,7 +11,6 @@ import {
   Keyboard,
   NotebookText,
   PaletteIcon,
-  SquareTerminal,
   TargetIcon,
   type IconComponent,
 } from "@/components/Icons";
@@ -45,7 +44,8 @@ import type { OpenSwitcherDetail } from "@/features/shell/ProjectSwitcher";
 import { useOpenInEditor } from "@/features/shell/useOpenInEditor";
 import { orderRecent } from "@/features/start/useRecentProjects";
 import { requestTermFocus } from "@/features/terminal/focusRequest";
-import { coalesce, countByProject, needsMe, numberSessions, oscTitle, sessionName, sessionNumber, sessionWord } from "@/features/terminal/status";
+import { SessionDot, SessionWord } from "@/features/terminal/SessionTabs";
+import { coalesce, countByProject, needsMe, numberSessions, oscTitle, sessionName, sessionNumber, sessionView } from "@/features/terminal/status";
 import "./palette.css";
 
 // ⌘K 팔레트 (MASTER-GUIDE §5.9 → 4.0 → 11-15) — 「어디로」 에서 「무엇을」 까지.
@@ -92,11 +92,19 @@ const JOURNAL_LIMIT = 8;
  */
 const JOURNAL_SCORE = 0.5;
 
-/** 세션 줄 순서 — 내 손을 기다리는 것(이 창의 것 먼저, 오래 기다린 순), 이 창의 것, 다른 창의 것. ⌘J 의 차례와 같다. */
+/**
+ * 세션 줄의 무리 (12-12 #palette-sessions) — 기다림(Claude 가 입력 · 허락을 기다린다) → 끝남(셸째 끝났거나 안의 프로그램이
+ * 끝냄 · 오류를 알렸다) → 일하는 중 → 그 밖(입력 대기 · 빈 셸). ⌘J 의 차례(기다림 → 끝남)와 같은 머리다.
+ */
+function sessionClass(s: TermInfo): number {
+  if (s.alive && needsMe(s.status)) return 0;
+  if (!s.alive || s.status?.state === "done" || s.status?.state === "error") return 1;
+  return s.status?.state === "working" ? 2 : 3;
+}
+
+/** 세션 줄 순서 — 무리 순, 같은 무리 안에서는 이 창의 것 먼저. 기다림은 오래 기다린 순이다(정렬 쪽). */
 function sessionRank(s: TermInfo, currentProjectId: number | null): number {
-  const here = s.project_id === currentProjectId;
-  if (s.alive && needsMe(s.status)) return here ? 0 : 1;
-  return here ? 2 : 3;
+  return sessionClass(s) * 2 + (s.project_id === currentProjectId ? 0 : 1);
 }
 
 /** 고른 줄을 사람이 옮긴 키 — 이것을 누른 뒤로는 늦게 온 세션이 고른 줄을 가져가지 않는다. */
@@ -377,7 +385,7 @@ export function CommandPalette({
     },
   }));
 
-  // ── 세션 — 기다림 먼저, 이 창 다음, 다른 창. 끝났어도 안 본 소식이 있으면 남는다.
+  // ── 세션 — 기다림 · 끝남 · 일하는 중 순, 무리마다 이 창 먼저. 끝났어도 안 본 소식이 있으면 남는다.
   // 이 창의 세션은 탭과 같은 번호를 먼저 매긴다(연 순서 = id 순, `numberSessions`) — 팔레트가 일부만 먼저 보고 번호를
   // 가로채지 않게. 다른 창의 번호는 그 창의 것이라 이 창이 알 수 없다.
   const sessionRows = useMemo(() => {
@@ -492,23 +500,21 @@ export function CommandPalette({
           {sessionRows.length > 0 ? (
             <Command.Group heading={t("palette.group.sessions")}>
               {sessionRows.map((s) => {
-                const word = sessionWord(t, s);
+                // 상태 표시는 터미널 탭과 한 벌이다(12-12 #palette-sessions, 영수증 규칙 4) — 점(살아 있음 회색 · 기다림
+                // 앰버 + 고리 · 끝남 빈 고리 · 실패 빨강)은 다른 줄의 아이콘 자리에, 낱말은 예외일 때만(기다림 사유 · 끝남
+                // 코드 · 최근 소식 없음) 줄 끝에. 평상 낱말(작업 중 · 실행 중)은 title 로 내린다. 일지 수는 터미널 화면만 안다.
+                const view = sessionView(t, s, false, 0);
                 const waiting = s.alive && needsMe(s.status);
-                // 사유를 모르는 기다림은 칩 하나로 — 그때 `sessionWord` 가 돌려주는 말(terminal.state.blocked)은 칩
-                // 「기다림」 과 같은 것을 다른 낱말로 불렀다(회색 「내 차례」 + 칩 「기다림」, 11-15 재검수). 「내 차례」 는
-                // 계획의 사람 몫이다(단어표).
-                const reason = waiting && word === t("terminal.state.blocked") ? "" : word;
                 const here = s.project_id === currentProjectId;
                 const elsewhere = here ? "" : projectName(s.project_id);
                 // 이름은 탭과 같은 규칙(`status.sessionName` — 레인이면 「시도 n」), 이 창의 세션은 탭 앞 번호까지
-                // (11-15 검수 — 같은 프롬프트로 돈 시도 셋이 같은 제목 세 줄이었다). 기다림은 오늘 · 프로젝트 줄과 같은
-                // 칩 「기다림」 이고, 사유(허락 · 질문 · 로그인)는 회색 글자와 칩의 title 로 내린다.
+                // (11-15 검수 — 같은 프롬프트로 돈 시도 셋이 같은 제목 세 줄이었다).
                 const name = sessionName(t, s);
                 return (
                   <Command.Item
                     key={`session:${s.id}`}
                     value={`session:${s.id}`}
-                    // 「터미널」 은 화면 줄의 이름이다 — 세션이 그 말에 같이 걸리면 화면 줄이 묻힌다. 칩의 낱말(기다림)로도 찾힌다.
+                    // 「터미널」 은 화면 줄의 이름이다 — 세션이 그 말에 같이 걸리면 화면 줄이 묻힌다. 「기다림」 으로도 찾힌다.
                     // 보이는 이름이 「시도 n」 인 레인도 안의 프로그램이 붙인 제목 · 프로그램 이름 · 셸 이름으로 찾힌다 — 예전엔
                     // 그 제목이 이름이라 그것으로 찾았다(11-15 재검수).
                     keywords={[
@@ -517,25 +523,23 @@ export function CommandPalette({
                       s.status?.app ?? "",
                       s.label,
                       elsewhere,
-                      reason,
+                      view.plain,
                       waiting ? t("palette.waiting") : "",
                     ]}
                     onSelect={() => pickSession(s)}
                     className="palette-item"
+                    title={view.word ? undefined : view.plain}
                   >
-                    <SquareTerminal size={15} aria-hidden="true" />
+                    <span className="palette-mark">
+                      <SessionDot view={view} />
+                    </span>
                     <span className="palette-label">
                       {here ? <span className="palette-num">{sessionNumber(s.id)}</span> : null}
                       {here ? " " : null}
                       {name}
                     </span>
                     {elsewhere ? <span className="palette-meta">{elsewhere}</span> : null}
-                    {reason ? <span className="palette-meta">{reason}</span> : null}
-                    {waiting ? (
-                      <span className="chip sm warn" title={reason || undefined}>
-                        {t("palette.waiting")}
-                      </span>
-                    ) : null}
+                    <SessionWord view={view} />
                   </Command.Item>
                 );
               })}
