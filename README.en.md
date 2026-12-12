@@ -74,9 +74,9 @@ How to use a coding agent well is close to settled. [Anthropic's Claude Code gui
 
 What it doesn't give is written down too. Ambition itself is the human's job — Ocul doesn't write the done condition for you and doesn't decide pass or fail for you. It asks and points; it never blocks.
 
-## 🚀 v4.15 — Flags weakened checks, and a keyboard-first new look
+## 🚀 v4.16 — Flags weakened checks, and a keyboard-first new look
 
-A passing check is no longer the end of the story if the check itself got weaker; one key takes you to the next thing that needs your eyes; and all five screens share the same type, ground and key hints.
+A passing check is no longer the end of the story if the check itself got weaker; one key takes you to the next thing that needs your eyes; and all five screens share the same type, ground and key hints (4.15). 4.16 adds no features and fixes four small defects: a "Copy receipt" button standing on Today in folders that are not git repositories, a cause and its consequence listed as two items in Settings' "To fix" line, `plan_update` writing to the side log file even when it backed out, and an extra git launch when the same repository was reached through two spellings of its path.
 
 - **Changes that weaken the checks** — a skipped test (`.skip` · `#[ignore]`), fewer test lines, a swallowed failure (`|| true` · `continue-on-error`) or a lowered coverage threshold shows up as a "Weakened" row in Today, at the top of Diff, and in the PR receipt.
 - **Unreported actions · a command ledger** — a `git push`, `rm -rf` or deploy that no journal mentions is pointed out. So the comparison survives after Claude deletes old conversations, only the commands run, whether they succeeded and when are kept under `.oculpm/index/commands/` (never the conversation or the output). A check that failed and then passed is marked "Failed, then passed".

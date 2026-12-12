@@ -32,7 +32,7 @@ owner: claude-code
 
 ## Windows 입력 · 측정 {#win-followups}
 - [~] Windows 한글 입력이 부하 중 음절마다 두 번 찍힘 — 2026-11-11 병렬 빌드(CPU 100%) 중 앱 터미널의 Claude 에 「갑갑자자기기」. 다음 재현 때 ⌃⌥⇧I 덤프를 받아 원인부터. 11-10 덤프: Windows IME 는 Backspace 에 줄 전체를 다시 조합해 브리지가 DEL×N + 재전송한다 {#ime-double-windows}
-- [ ] git 띄우기 수가 macOS · Linux 에서 캡처마다 하나 더 — 윈도우에서는 상한(따로 6파일 10 · 한 커밋 5)에 맞는데 CI 의 유닉스에서 11 · 6. 캐시 열쇠(`path_form::cache_key` 가 유닉스에서 경로를 펴지 않음)나 첫 `config --list` 를 의심 (← 2026-11-11 Windows 성능 라운드) {#spawn-count-unix}
+- [x] git 띄우기 수가 macOS · Linux 에서 캡처마다 하나 더 — 윈도우에서는 상한(따로 6파일 10 · 한 커밋 5)에 맞는데 CI 의 유닉스에서 11 · 6. 캐시 열쇠(`path_form::cache_key` 가 유닉스에서 경로를 펴지 않음)나 첫 `config --list` 를 의심 (← 2026-11-11 Windows 성능 라운드) {#spawn-count-unix}
 
 ## 업그레이드 라운드 이월 (11-15) {#quality-carry}
 - [ ] Linux 의 Ctrl+Shift+V 붙여넣기 — WebKitGTK 가 묶는지 설치본으로 확인, 안 되면 navigator.clipboard.readText 를 같은 정화 · 경고 길로 (← quality-round-20261115) {#linux-ctrl-shift-v}
@@ -49,9 +49,9 @@ owner: claude-code
 - [ ] [P2] diff 「내가 본 뒤로」 검토 지점 · 계획 줄 메모 → Claude · ⌘K 이 화면 동작 묶음 · 레인 준비 .worktreeinclude · 첫 실행 claude 찾기 · 일하는 동안 잠자기 막기 (← quality-round-20261115) {#p2-flow}
 
 ## 사랑받는 앱 라운드 이월 (11-23) {#love-carry}
-- [ ] 설정 「고칠 것」 의 플러그인 꺼짐 · 신호 없음 겹침을 한 줄로 {#love-fix-dup}
-- [ ] 저장소가 아닌 프로젝트에서 오늘 영수증 단추 감추기 {#love-receipt-nonrepo}
-- [ ] plan_update 의 넘친 로그 쓰기를 파서 검사 뒤로 {#love-archive-order}
+- [x] 설정 「고칠 것」 의 플러그인 꺼짐 · 신호 없음 겹침을 한 줄로 {#love-fix-dup}
+- [x] 저장소가 아닌 프로젝트에서 오늘 영수증 단추 감추기 {#love-receipt-nonrepo}
+- [x] plan_update 의 넘친 로그 쓰기를 파서 검사 뒤로 {#love-archive-order}
 - [ ] .worktreeinclude 복사의 링크 바뀜(TOCTOU) · 넓은 패턴 상한 {#love-include-toctou}
 - [ ] 시작 훅 꼬리 두 줄이 1,600자 컷 뒤에 붙는 것 {#love-hook-tail}
 - [ ] README · 랜딩 스크린샷을 4.13 화면으로 다시 찍기(하네스) {#love-shots}
@@ -98,4 +98,8 @@ owner: claude-code
 | 2026-11-23T21:30:44+09:00 | #p2-terminal-next | claude-code | ☐→☐ |  | love-round-20261123 에서 일부 끝남 — OSC 52 쓰기. OSC 9;4 진행 숫자는 실측 근거로 걷기 권고. 남은 것: xterm 6 + DEC 2026 (IME 시험 하네스 먼저) · 원시 바이트 채널(측정 먼저) |
 | 2026-11-23T22:10:00+09:00 | #love-win-subfolder | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 Portability(Windows) — plugin_hook_subfolder 인박스 빔, 따옴표(libuv)는 맞춤 · 실패 때 set -x 추적을 싣게 함 |
 | 2026-11-23T22:30:22+09:00 | #love-win-subfolder | claude-code | ☐→x | .oculpm/journal/20261123/Bugs/2230_bug_win-subfolder-inline-hook.md | 판정 ✓ main d7e1b022 Portability Rust — windows-latest 에서 plugin_hook_subfolder 통과 (남은 붉음은 spawn_count 둘) — 인라인 훅에서 역슬래시를 걷어 고침 · mac |
+| 2026-12-13T04:08:20+09:00 | #spawn-count-unix | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0408_bug_v4-16-0-four-carried-fixes.md | 원인은 OS 가 아니라 경로 철자 — 캐시 열쇠를 정본 경로로(PR #192 의 수정을 4.16.0 에 담음) |
+| 2026-12-13T04:08:23+09:00 | #love-archive-order | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0408_bug_v4-16-0-four-carried-fixes.md | plan_overflow → 파서 검사 → commit 순서로 (4.16.0) |
+| 2026-12-13T04:08:27+09:00 | #love-receipt-nonrepo | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0408_bug_v4-16-0-four-carried-fixes.md | useIsGitRepo — 저장소가 아닐 때만 걷고 모르면 둔다 (4.16.0) |
+| 2026-12-13T04:08:30+09:00 | #love-fix-dup | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0408_bug_v4-16-0-four-carried-fixes.md | PrefsFix.covers + visibleFixes — 원인 한 줄만 (4.16.0) |
 <!-- oculpm:plan-log end -->
