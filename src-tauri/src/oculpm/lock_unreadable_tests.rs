@@ -63,3 +63,22 @@ fn parse_existing_reads_a_well_formed_lock() {
     assert!(parse_existing("").is_none());
     assert!(parse_existing("{ not json").is_none());
 }
+
+/// 파일이 없거나 깨져 있으면 **인계로 보지 않는다** — 그렇게 읽으면
+/// 멀쩡한 소유자가 일시적인 읽기 실패에 스스로 물러난다.
+#[test]
+fn heartbeat_does_not_cry_eviction_on_a_missing_or_broken_file() {
+    let dir = tempdir().unwrap();
+    let missing = dir.path().join("nope.lock");
+    assert_eq!(
+        heartbeat_pulse(&missing, std::process::id(), false).unwrap(),
+        Ownership::Held
+    );
+
+    let broken = dir.path().join("broken.lock");
+    std::fs::write(&broken, b"{ not json").unwrap();
+    assert_eq!(
+        heartbeat_pulse(&broken, std::process::id(), false).unwrap(),
+        Ownership::Held
+    );
+}
