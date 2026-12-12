@@ -13,16 +13,19 @@ html, body { margin: 0; height: 100%; }
 [data-theme="dark"] { color-scheme: dark; }
 body {
   font-family: var(--font);
-  /* 전면 리스킨: 최하층은 캔버스 색 — .app 과 이음새 없이 이어진다. */
-  background: var(--bg-sidebar);
+  /* 최하층은 바탕 하나(12-13 시안 2판) — .app · 윗줄 · 목록 칸과 같은 면이라 이음새가 없다. */
+  background: var(--bg-content);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  font-size: var(--fs-4);
-  /* 13px 한국어 본문에 1.45(=18.85px)는 빡빡하다 — 긴 서술 두 곳(.entry-narrative
-     1.72 · .msg-md 1.65)은 이미 각자 올려 뒀고 전역만 낡아 있었다. 1.55 는
-     밀도를 지키면서 줄 사이가 붙어 보이는 지점을 벗어난다 (2026-09-04). */
-  line-height: var(--lh-body);
+  /* 본문 15 · 한 줄 1.4 (12-13 시안 2판 「본문 15」). 예전 기준 13/1.55 는 2026-09 의 밀도 도구 기준이었다 — 시안은
+     사람이 읽는 글(제목 · 행 · 문서)을 15 에 세우고, 기계 글씨 · 보조 글만 13 이다. 화면의 줄은 대개 한 줄이라
+     기본 줄 높이는 --lh-line 이고, 여러 줄로 흐르는 사람 글(일지 · 계획 본문)은 제 자리에서 --lh-prose(1.65)를 쓴다.
+     숫자는 고정폭 숫자 — 시각 · 수가 줄마다 같은 폭으로 선다. */
+  font-size: var(--fs-body);
+  line-height: var(--lh-line);
+  font-variant-numeric: tabular-nums;
+  font-kerning: normal;
   overflow: hidden;
 
   /* ── 한국어 조판 (2026-09-04 {#keep-all}) ────────────────────────────────
