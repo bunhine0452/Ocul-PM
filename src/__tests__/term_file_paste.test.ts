@@ -14,6 +14,11 @@ describe("copied files → shell words", () => {
     const list = "# copied\r\nfile:///home/me/My%20File.png\r\nhttps://example.com/x\r\nfile://other-host/etc/passwd\r\nfile:///tmp/%ED%95%9C.txt\r\n";
     expect(pathsFromUriList(list)).toEqual(["/home/me/My File.png", "/tmp/한.txt"]); // i18n-ignore -- 퍼센트 디코드한 파일 이름이 검사 재료다
     expect(pathsFromUriList("")).toEqual([]);
+    // A Windows drive URI loses its leading slash (the same rule as terminal links); a broken escape is skipped.
+    expect(pathsFromUriList("file:///C:/Users/me/My%20File.txt\nfile:///tmp/%E0%A4%A\nfile://localhost/tmp/a")).toEqual([
+      "C:/Users/me/My File.txt",
+      "/tmp/a",
+    ]);
   });
 
   it("only a clipboard that carries files is a file paste", () => {

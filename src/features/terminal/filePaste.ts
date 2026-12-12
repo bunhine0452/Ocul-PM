@@ -10,6 +10,7 @@
 import { terminalApi } from "@/api/terminal";
 import { oculpmLog } from "@/lib/oculpmLog";
 import { dropText } from "./dropFiles";
+import { fileUriToPath } from "./fileLinks";
 
 /** 한 번에 붙이는 경로 수의 상한 — 백엔드(`terminal_clipboard::MAX_PATHS`)와 같다. */
 const MAX_PATHS = 64;
@@ -20,19 +21,15 @@ export function hasCopiedFiles(data: DataTransfer): boolean {
   return (data.files?.length ?? 0) > 0;
 }
 
-/** `text/uri-list` 의 `file://` 줄들 → 경로. 주석(`#`) · 다른 스킴 · 깨진 줄은 건너뛴다. */
+/**
+ * `text/uri-list` 의 `file://` 줄들 → 경로. 주석(`#`) · 다른 스킴 · 다른 기계의 파일 · 깨진 줄은 건너뛴다. 풀이는 터미널
+ * 링크와 한 규칙(`fileUriToPath`) — 따로 풀던 때는 Windows 의 `file:///C:/a.txt` 가 `/C:/a.txt` 로 붙었다.
+ */
 export function pathsFromUriList(list: string): string[] {
   const out: string[] = [];
   for (const line of list.split(/\r?\n/)) {
-    const uri = line.trim();
-    if (!uri.startsWith("file://")) continue;
-    try {
-      const url = new URL(uri);
-      if (url.host && url.host !== "localhost") continue; // 다른 기계의 파일
-      out.push(decodeURIComponent(url.pathname));
-    } catch {
-      // 깨진 줄 — 건너뛴다
-    }
+    const path = line.trim().startsWith("file://") ? fileUriToPath(line) : null;
+    if (path !== null) out.push(path);
   }
   return out.slice(0, MAX_PATHS);
 }
