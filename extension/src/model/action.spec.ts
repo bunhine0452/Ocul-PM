@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { build, failures, inert, MARKER, type Branch } from "../../../action/src/core";
+import {
+  build,
+  failures,
+  inert,
+  journalTrailerPath,
+  MARKER,
+  parseTrailerLog,
+  receiptJournalPaths,
+  type Branch,
+} from "../../../action/src/core";
 
 const journal = (title: string, files: string[], verification: string) =>
   [
@@ -114,6 +123,38 @@ describe("PR receipt", () => {
     const md = build(branch(files, [J1, "src/a.ts"]), "en").markdown;
     expect(md).not.toMatch(/@(everyone|owner)/);
     expect(md).not.toContain("<b>");
+  });
+
+  it("links a journal named by a commit's Ocul-Journal: trailer, even one this branch did not touch", () => {
+    const J3 = ".oculpm/journal/20261201/Features_to_add/0900_feature_c.md";
+    const files = {
+      [J1]: journal("터미널: 붙여넣기를 고친다", ["src/a.ts"], "`pnpm test` 12 passed"),
+      [J3]: journal("변경: 접기를 더한다", ["src/c.ts"], "`pnpm test` 4 passed"),
+      ".oculpm/secret.md": journal("밖의 파일", ["src/z.ts"], "x"),
+    };
+    const b = { ...branch(files, [J1, "src/a.ts", "src/c.ts"]), trailers: [J3, "../.oculpm/secret.md", ".oculpm/journal/../secret.md"] };
+    const r = build(b, "ko");
+    expect(r).toMatchObject({ journals: 2, proven: 2, unrecorded: [] });
+    expect(r.markdown).toContain("- ✓ 변경: 접기를 더한다 — pnpm test 4 passed");
+    expect(r.markdown).not.toContain("밖의 파일");
+  });
+
+  it("reads trailer values from git log and keeps only paths inside the journal folder", () => {
+    expect(parseTrailerLog("journal/a.md\n\0.oculpm/journal/b.md\n  \n\0")).toEqual(["journal/a.md", ".oculpm/journal/b.md"]);
+    expect(journalTrailerPath(".oculpm/journal/20261212/Bugs/0900_bug_x.md")).toBe(".oculpm/journal/20261212/Bugs/0900_bug_x.md");
+    expect(journalTrailerPath(" `journal/20261212/Bugs/0900_bug_x.md` ")).toBe(".oculpm/journal/20261212/Bugs/0900_bug_x.md");
+    for (const bad of [
+      "../etc/passwd.md",
+      ".oculpm/journal/../../secret.md",
+      "/abs/.oculpm/journal/x.md",
+      ".oculpm/planner/p.md",
+      ".oculpm/journal/x.txt",
+      ".oculpm/journal//x.md",
+      ".oculpm/journal\\x.md",
+    ]) {
+      expect(journalTrailerPath(bad)).toBeNull();
+    }
+    expect(receiptJournalPaths([J2, "src/a.ts"], [J1, J1, "nope"])).toEqual([J1, J2]);
   });
 
   it("fails only for the reasons asked for", () => {

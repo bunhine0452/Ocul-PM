@@ -47,6 +47,8 @@ fn master_ko_carries_load_bearing_rules() {
             "`판정 ✓ <결과 끝 줄>`",
             // v22 — 확인 못 한 것은 `## 검증` 안의 이 줄로 (파서 `evidence::unverified_lines` 가 읽는 머리말).
             "`미확인: <확인 못 한 것>`",
+            // v22 — 커밋을 맡았을 때 트레일러 한 줄 (PR 영수증이 커밋과 일지를 잇는 열쇠).
+            "`Ocul-Journal: <일지 경로>`",
             "journal_write",
             "plan_create",
         ],
@@ -72,6 +74,7 @@ fn master_en_carries_load_bearing_rules() {
             "Record failures too",
             "`verdict ✓ <last result line>`",
             "`Unverified: <what was not checked>`",
+            "`Ocul-Journal: <entry path>`",
             "journal_write",
             "plan_create",
         ],

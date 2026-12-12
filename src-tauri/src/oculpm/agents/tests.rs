@@ -141,6 +141,24 @@ fn templates_teach_the_unverified_line() {
     }
 }
 
+/// v22 (2026-12-12, {#journal-trailer}) — 커밋을 맡은 에이전트는 커밋 문구 트레일러에 `Ocul-Journal:` 한 줄을 남긴다.
+/// PR 영수증(`action/src/core.ts` 의 `journalTrailerPath`)이 읽는 열쇠와 경로 모양이 마스터 · 규격과 같아야 한다.
+#[test]
+fn templates_teach_the_journal_trailer() {
+    for (name, t) in [
+        ("master_ko", MASTER_KO),
+        ("master_en", MASTER_EN),
+        ("spec_ko", JOURNAL_SPEC_KO),
+        ("spec_en", JOURNAL_SPEC_EN),
+    ] {
+        assert!(t.contains("`Ocul-Journal: "), "{name}: 트레일러 열쇠 누락");
+        assert!(
+            t.contains(".oculpm/journal/"),
+            "{name}: 트레일러 값의 경로 모양 누락"
+        );
+    }
+}
+
 /// An `@path` import inside an adapter file resolves **relative to the file
 /// that contains it**, not to the project root — that is what the Claude
 /// Code memory docs specify. So an adapter written into a subdirectory must
@@ -217,21 +235,23 @@ fn adapter_agents_imports_resolve_to_the_root_agents_md() {
 ///   (논의 화면 제거), 회고 화면이 사라져 아무도 수확하지 않는 `oculpm-defer` 마커 줄을 삭제, §0 의
 ///   롤업 줄 삭제(MCP 응답에서 걷힘). §1 을 Rieseberg 「How to be more ambitious」 로 다시 썼다 —
 ///   결과+그다음 · 바깥 판정 · 원재료 · 어려운 숫자 · 실패도 기록 (플랜 4.0 plugin 레인). 상한은 내렸다.
-/// - v22 (2026-12-12): en 4,700 → 4,850 (ko 는 상한 안). §1 「판정은 네가 아닌 것이」 에 `미확인:` 줄 한 문장을
-///   샀다 — 확인 못 한 것을 문장 속에 숨기면 앱이 말투를 추정해야 했다(11-23: 모르던 말투 셋 때문에 이 저장소의
+/// - v22 (2026-12-12): ko 2,900 → 3,050 · en 4,700 → 5,100 (실측 ko 3,018 · en 5,063). 둘을 샀다. ① §1 「판정은
+///   네가 아닌 것이」 에 `미확인:` 줄 한 문장 — 확인 못 한 것을 문장 속에 숨기면 앱이 말투를 추정해야 했다(11-23: 모르던 말투 셋 때문에 이 저장소의
 ///   등급 2 일지 835건 중 55건이 틀리게 섰다). 줄 하나면 추정이 아니라 읽기다(플랜 `dev-bench-20261212`
 ///   {#unverified-line}). 도구가 있는 세션은 journal-spec 을 안 읽으므로 이 줄이 마스터에 있어야 닿는다.
+///   ② §2 에 커밋 트레일러 `Ocul-Journal:` 한 문단 — 앱은 커밋하지 않으니, 커밋을 맡은 에이전트가 적지 않으면
+///   PR 영수증이 커밋과 일지를 이을 길이 파일 diff 하나뿐이다({#journal-trailer}). 이 역시 도구가 대신 못 한다.
 #[test]
 fn master_templates_stay_lean_and_in_parity() {
     let ko = MASTER_KO.chars().count();
     let en = MASTER_EN.chars().count();
     assert!(
-        ko <= 2_900,
-        "ko 마스터 {ko} chars — 토큰 다이어트 회귀 (상한 2,900 — v20 에서 4,100 에서 내렸다, 근거는 위 이력)"
+        ko <= 3_050,
+        "ko 마스터 {ko} chars — 토큰 다이어트 회귀 (상한 3,050 — v20 에서 4,100 → 2,900 으로 내렸고 v22 에 150, 근거는 위 이력)"
     );
     assert!(
-        en <= 4_850,
-        "en 마스터 {en} chars — 상한 4,850 (v20 에서 6,100 → 4,700 으로 내렸고 v22 의 `Unverified:` 줄에 150, 근거는 위 이력. 다음 인상은 같은 급의 근거를 요구할 것)"
+        en <= 5_100,
+        "en 마스터 {en} chars — 상한 5,100 (v20 에서 6,100 → 4,700 으로 내렸고 v22 에 400, 근거는 위 이력. 다음 인상은 같은 급의 근거를 요구할 것)"
     );
     assert_eq!(
         template_version(MASTER_KO),
@@ -755,8 +775,8 @@ async fn a_newer_journal_spec_is_left_alone_and_reported() {
 fn journal_spec_pins() {
     const PIN: (u32, &str, &str) = (
         5,
-        "56ba9bb88a820fe75fcddfdbcbd437dae0737d670563c8057bc2c810228f4961",
-        "191c27f421643c102f3b89724fd601d558a4ec558a82cbeafc52c4c9065c90d4",
+        "9bf7bcb769cd98350eb45615bbea7fe76f15f33fb94c113c7847a03271f1bbe9",
+        "2e99cf254a3d2f75de98c2c1f9c8a5a51d7d35d40366ff881ec5d259dd4fa9c6",
     );
     let hash = |t: &str| blake3::hash(t.as_bytes()).to_hex().to_string();
     assert_eq!(

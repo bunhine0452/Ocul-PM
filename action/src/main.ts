@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { build, failures, MARKER, type Branch, type Lang } from "./core";
+import { build, failures, MARKER, parseTrailerLog, type Branch, type Lang } from "./core";
 
 const input = (name: string, fallback = ""): string => (process.env[`INPUT_${name.toUpperCase()}`] ?? "").trim() || fallback;
 const notice = (kind: "notice" | "warning" | "error", msg: string) => console.log(`::${kind}::${msg.replace(/\r?\n/g, " ")}`);
@@ -49,6 +49,13 @@ function branchOf(root: string, base: string, baseLabel: string, branch: string)
     patch = undefined;
   }
   const planner = join(root, ".oculpm", "planner");
+  // 커밋 문구의 `Ocul-Journal:` 트레일러 (템플릿 v22) — 못 읽으면(옛 git 등) 빈 채로 둔다. 영수증은 막지 않는다.
+  let trailers: string[] = [];
+  try {
+    trailers = parseTrailerLog(git(root, ["log", "-z", "--format=%(trailers:key=Ocul-Journal,valueonly)", `${from}..HEAD`]));
+  } catch {
+    trailers = [];
+  }
   return {
     branch,
     baseLabel,
@@ -56,6 +63,7 @@ function branchOf(root: string, base: string, baseLabel: string, branch: string)
     changed,
     planFiles: existsSync(planner) ? readdirSync(planner) : [],
     patch,
+    trailers,
     read: (path) => {
       try {
         return readFileSync(join(root, path), "utf8");

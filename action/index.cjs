@@ -648,8 +648,27 @@ var TEXT = {
     when
   }
 };
+var MAX_TRAILERS = 200;
+function journalTrailerPath(value) {
+  let v = value.trim().replace(/^`+|`+$/g, "");
+  if (v.startsWith("journal/")) v = `.oculpm/${v}`;
+  if (!v.startsWith(JOURNAL) || !v.endsWith(".md") || v.includes("\\")) return null;
+  if (v.split("/").some((seg) => seg === "" || seg === "." || seg === "..")) return null;
+  return v;
+}
+function parseTrailerLog(raw) {
+  return raw.split(/[\0\n]/).map((s) => s.trim()).filter((s) => s !== "");
+}
+function receiptJournalPaths(changed, trailers) {
+  const out = new Set(changed.filter((f) => f.startsWith(JOURNAL) && f.endsWith(".md")));
+  for (const t of trailers.slice(0, MAX_TRAILERS)) {
+    const p = journalTrailerPath(t);
+    if (p) out.add(p);
+  }
+  return [...out].sort();
+}
 function build(b, lang) {
-  const journals = b.changed.filter((f) => f.startsWith(JOURNAL) && f.endsWith(".md")).sort().flatMap((f) => {
+  const journals = receiptJournalPaths(b.changed, b.trailers ?? []).flatMap((f) => {
     const raw = b.read(f);
     if (raw === null) return [];
     const j = parseJournal(f.slice(JOURNAL.length), raw);
@@ -724,6 +743,12 @@ function branchOf(root, base, baseLabel, branch) {
     patch = void 0;
   }
   const planner = (0, import_node_path.join)(root, ".oculpm", "planner");
+  let trailers = [];
+  try {
+    trailers = parseTrailerLog(git(root, ["log", "-z", "--format=%(trailers:key=Ocul-Journal,valueonly)", `${from}..HEAD`]));
+  } catch {
+    trailers = [];
+  }
   return {
     branch,
     baseLabel,
@@ -731,6 +756,7 @@ function branchOf(root, base, baseLabel, branch) {
     changed,
     planFiles: (0, import_node_fs.existsSync)(planner) ? (0, import_node_fs.readdirSync)(planner) : [],
     patch,
+    trailers,
     read: (path) => {
       try {
         return (0, import_node_fs.readFileSync)((0, import_node_path.join)(root, path), "utf8");

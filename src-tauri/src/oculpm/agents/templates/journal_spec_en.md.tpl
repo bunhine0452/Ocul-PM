@@ -12,6 +12,8 @@ Required frontmatter: `schema_version: 1` · `type` · `slug` · `status` (plann
 
 Body: first line is a `[x] area: what changed` checkbox — one sentence, area included, within 40 characters (e.g. `terminal: show Claude's status`). Reuse an area this project already uses (1–12 characters) and put it first in `tags` too. Don't join two phrases with a dash (details go in the body). `journal_write` refuses any other shape. Mandatory headers in order — bug/error `## Root cause`→`## Fix` · refactor `## Motivation`→`## Summary of changes` · feature `## What was added`→`## How it works` · chore free-form. Common tail: `## Verification` (required, 1–3 lines — let **something other than you** speak: commands with their **last result line** (N passed · exit 0), numbers. Neither a command name nor "Checked" is evidence. Inside it, an optional `Unverified: <what was not checked>` line, one per item — never hide what you could not check inside a sentence; the app lists these lines as "for a person to check") · `## Notes` (optional).
 
+Commits: only when the user asked you to commit — add one `Ocul-Journal: .oculpm/journal/{YYYYMMDD}/{TypeFolder}/{file}.md` line to the trailer block at the end of the message (the `Key: value` lines after the last blank line; one line per entry). The PR receipt links the commit to that entry through it.
+
 Need an example? Read a recent entry of the same type.
 
 ## Plans (`.oculpm/planner/<plan_id>.md`)

@@ -115,7 +115,7 @@ pub fn tool_definitions() -> Value {
     json!([
         {
             "name": "journal_write",
-            "description": "ocul-pm 작업 일지 1건을 기록한다. 하나의 논리적 작업 단위(버그 수정/기능/리팩토링/에러 사이클/잡일)를 끝냈을 때 호출. 경로·파일명·frontmatter 규격은 서버가 보장하므로 파일을 직접 만들지 말 것.",
+            "description": "ocul-pm 작업 일지 1건을 기록한다. 하나의 논리적 작업 단위(버그 수정/기능/리팩토링/에러 사이클/잡일)를 끝냈을 때 호출. 경로·파일명·frontmatter 규격은 서버가 보장하므로 파일을 직접 만들지 말 것. 응답의 `path` 는 커밋을 맡았을 때 커밋 문구 트레일러 `Ocul-Journal: <path>` 에 그대로 쓴다.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
