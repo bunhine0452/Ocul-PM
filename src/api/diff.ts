@@ -15,15 +15,19 @@ import { call } from "./invoke";
 export type DiffBaselineArg = "last_commit" | null;
 
 export const diffApi = {
-  /** 한 파일의 diff. `maxBytes` 를 넘는 본문은 줄 끝에서 잘리고 `truncated` 가 숫자로 말한다. */
+  /**
+   * 한 파일의 diff. `maxBytes` 를 넘는 본문은 줄 끝에서 잘리고 `truncated` 가 숫자로 말한다. `context` 는 바뀐 줄
+   * 둘레의 안 바뀐 줄 수 — `null` 이면 평소 3, 「맥락 펼치기」 는 파일 전체만큼(백엔드가 100000 에서 자른다).
+   */
   compute: (
     projectId: number,
     path: string,
     maxBytes: number,
     baseline: DiffBaselineArg,
     ignoreWhitespace = false,
+    context: number | null = null,
   ): Promise<DiffResult> =>
-    call("compute_diff", commands.computeDiff(projectId, path, maxBytes, baseline, ignoreWhitespace)),
+    call("compute_diff", commands.computeDiff(projectId, path, maxBytes, baseline, ignoreWhitespace, context)),
 
   /** 바뀐 파일 가운데 맨 위에 생성 표지 주석(`@generated` · `This file was generated` · `… DO NOT EDIT`)이 든 것. */
   generatedFiles: (projectId: number, paths: string[]): Promise<string[]> =>

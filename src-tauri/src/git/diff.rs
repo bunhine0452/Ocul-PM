@@ -105,12 +105,13 @@ pub fn diff_patch(
     to: Option<&str>,
     max_bytes: usize,
 ) -> Result<String, String> {
-    diff_patch_capped(root, file_path, from, to, max_bytes, false).map(CappedPatch::with_marker)
+    diff_patch_capped(root, file_path, from, to, max_bytes, false, 3).map(CappedPatch::with_marker)
 }
 
 /// [`diff_patch`] 의 변경 화면 판 — 자른 자리를 문장 대신 [`PatchCut`] 으로 돌려주고,
 /// `ignore_whitespace` 면 공백만 바뀐 줄을 빼고 비교한다(`git diff -w`, 포매터가 낸 소음).
-/// 같은 git 실행 자리에 인자 하나가 더 붙을 뿐이다.
+/// `context` 는 바뀐 줄 둘레에 붙일 안 바뀐 줄 수(`--unified=N`) — 평소 3, 「맥락 펼치기」 면 파일 전체만큼
+/// (12-12 #fold-context). 같은 git 실행 자리에 인자 값이 바뀔 뿐이다.
 pub fn diff_patch_capped(
     root: &Path,
     file_path: &str,
@@ -118,6 +119,7 @@ pub fn diff_patch_capped(
     to: Option<&str>,
     max_bytes: usize,
     ignore_whitespace: bool,
+    context: u32,
 ) -> Result<CappedPatch, String> {
     // Resolve the repo that actually contains the file — it may be nested below
     // `root` (the .oculpm folder can sit above the git repo). Run git there with
@@ -126,7 +128,8 @@ pub fn diff_patch_capped(
     let repo = repo_root_for(&abs).ok_or_else(|| "Not a git repository.".to_string())?;
     let rel = repo_relative(&repo, &abs).unwrap_or_else(|| file_path.to_string());
 
-    let mut args = vec!["diff", "--unified=3"];
+    let unified = format!("--unified={context}");
+    let mut args = vec!["diff", unified.as_str()];
     if ignore_whitespace {
         args.push("-w");
     }
@@ -249,22 +252,24 @@ pub(crate) fn split_multi_diff(text: &str) -> Vec<(String, String)> {
 /// The header mirrors `git diff --no-prefix` style with `a/` `b/` prefixes
 /// to keep line classification consistent.
 pub fn render_unified_diff(path: &str, prev: &str, next: &str, max_bytes: usize) -> String {
-    render_unified_diff_capped(path, prev, next, max_bytes).with_marker()
+    render_unified_diff_capped(path, prev, next, max_bytes, 3).with_marker()
 }
 
-/// [`render_unified_diff`] 의 변경 화면 판 — 자른 자리를 문장 대신 [`PatchCut`] 으로.
+/// [`render_unified_diff`] 의 변경 화면 판 — 자른 자리를 문장 대신 [`PatchCut`] 으로. `context` 는 git 갈래의
+/// `--unified=N` 과 같은 뜻이다(바뀐 줄 둘레의 안 바뀐 줄 수).
 pub fn render_unified_diff_capped(
     path: &str,
     prev: &str,
     next: &str,
     max_bytes: usize,
+    context: u32,
 ) -> CappedPatch {
     use similar::TextDiff;
 
     let diff = TextDiff::from_lines(prev, next);
     let body = diff
         .unified_diff()
-        .context_radius(3)
+        .context_radius(context as usize)
         .header(&format!("a/{path}"), &format!("b/{path}"))
         .to_string();
 
