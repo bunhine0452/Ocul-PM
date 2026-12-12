@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { filesTouched, scalar, splitFrontmatter } from "./frontmatter";
-import { parseJournal } from "./journal";
+import { isJournalPath, parseJournal } from "./journal";
 import { overview, unrecordedOf } from "./overview";
 import { journalKey, parsePlan } from "./plan";
 import { receiptMarkdown, type ReceiptText } from "./receipt";
@@ -64,6 +64,19 @@ describe("journal", () => {
     const j = parseJournal("20261102/Bugs/2023_bug_x.md", JOURNAL);
     expect(j).toMatchObject({ title: "편집기: 고쳤다", type: "bug", evidence: 2, proof: "pnpm test 1005 passed" });
     expect(j.files).toEqual(["src/a.ts", "src/내 파일.ts"]);
+  });
+});
+
+describe("journal path", () => {
+  it("follows the app's walk_journal: no _ files, attachments or hidden segments", () => {
+    expect(isJournalPath("20261102/Bugs/2023_bug_x.md")).toBe(true);
+    expect(isJournalPath("20261102/Bugs/_draft.md")).toBe(true); // 앱은 맨 앞의 `_` 만 거른다
+    expect(isJournalPath("_template.md")).toBe(false);
+    expect(isJournalPath("_attachments/a.md")).toBe(false);
+    expect(isJournalPath("20261102/_attachments/a.md")).toBe(false);
+    expect(isJournalPath(".trash/20261102/Bugs/x.md")).toBe(false);
+    expect(isJournalPath("20261102/Bugs/.x.md")).toBe(false);
+    expect(isJournalPath("20261102/Bugs/x.txt")).toBe(false);
   });
 });
 

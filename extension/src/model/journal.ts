@@ -18,6 +18,17 @@ export interface Journal {
   unverified: string[];
 }
 
+/**
+ * 일지 루트 기준 경로가 일지인가 — 앱의 `cache::walk_journal` 과 같은 규칙. `_template.md` 같은 `_` 로
+ * 시작하는 것, `_attachments/` 아래, `.` 으로 시작하는 폴더 · 파일은 일지가 아니다. 확장만 이것들을 세면
+ * 틀의 `files_touched` 가 「기록된 파일」 이 되고 틀이 「최근 일지」 에 선다.
+ */
+export function isJournalPath(rel: string): boolean {
+  if (!rel.endsWith(".md")) return false;
+  if (rel.startsWith("_") || rel.includes("/_attachments/")) return false;
+  return !rel.split("/").some((seg) => seg.startsWith("."));
+}
+
 /** 본문 첫 줄의 제목 — `[x] 제목` · `# 제목` · 맨 첫 줄 (`oculpm::markdown::extract_title`). */
 export function journalTitle(body: string): string {
   const line = body.split("\n").find((l) => l.trim() !== "");
