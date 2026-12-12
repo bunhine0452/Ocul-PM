@@ -3,7 +3,7 @@
 // Claude 가 기다리는 세션 · 앱에 띄운 질문을 든다(앱 없이도).
 
 import * as vscode from "vscode";
-import { parseJournal, type Journal } from "./model/journal";
+import { isJournalPath, parseJournal, type Journal } from "./model/journal";
 import { parsePlan, type Plan } from "./model/plan";
 import { parseQuestion, waitingFrom, type Question, type Waiting } from "./model/waiting";
 
@@ -83,7 +83,11 @@ export class Store implements vscode.Disposable {
     const base = vscode.Uri.joinPath(this.root, ".oculpm").path + "/";
     if (!uri.path.startsWith(base)) return {};
     const rest = uri.path.slice(base.length);
-    if (rest.startsWith("journal/")) return { journal: rest.slice("journal/".length) };
+    if (rest.startsWith("journal/")) {
+      // 틀(`_template.md`) · 첨부 · 숨김 파일은 일지가 아니다 — 처음 읽을 때도, 바뀜 알림에서도 여기서 거른다.
+      const journal = rest.slice("journal/".length);
+      return isJournalPath(journal) ? { journal } : {};
+    }
     if (rest.startsWith("planner/") && !rest.slice(8).includes("/")) return { plan: rest.slice(8) };
     return {};
   }
