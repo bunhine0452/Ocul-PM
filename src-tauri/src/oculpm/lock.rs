@@ -329,13 +329,19 @@ impl LockGuard {
 
     /// Stop the heartbeat task and remove the lock file.
     pub async fn release(mut self) -> Result<(), OculpmError> {
-        self.shutdown.notify_waiters();
-        if let Some(handle) = self.heartbeat_handle.take() {
-            // best-effort: short timeout so a wedged task can't block release.
-            let _ = tokio::time::timeout(tokio::time::Duration::from_secs(1), async {
-                let _ = handle.await;
-            })
-            .await;
+        // `notify_one` 은 기다리는 쪽이 없으면 허가를 **저장**한다. 하트비트 태스크가
+        // 아직 한 번도 안 돌았거나 파일 IO 중이면 `notify_waiters` 는 그냥 사라져서,
+        // 여기서 1초를 기다린 뒤 태스크를 남긴 채 돌아갔다. 기다리는 쪽은 그 태스크
+        // 하나뿐이고, 이미 끝났다면 남는 허가는 `shutdown` 과 함께 버려진다.
+        self.shutdown.notify_one();
+        if let Some(mut handle) = self.heartbeat_handle.take() {
+            // 1초 안에 안 끝나면 끊는다 — 손잡이를 버리기만 하면 태스크가 남아 5초마다
+            // 락 파일을 읽고, 훗날 남의 pid 를 보면 `evicted_notify` 까지 깨운다.
+            let wait = tokio::time::Duration::from_secs(1);
+            let timed_out = tokio::time::timeout(wait, &mut handle).await.is_err();
+            if timed_out {
+                handle.abort();
+            }
         }
         self.teardown()
     }
@@ -616,25 +622,6 @@ mod tests {
         );
     }
 
-    /// 파일이 없거나 깨져 있으면 **인계로 보지 않는다** — 그렇게 읽으면
-    /// 멀쩡한 소유자가 일시적인 읽기 실패에 스스로 물러난다.
-    #[test]
-    fn heartbeat_does_not_cry_eviction_on_a_missing_or_broken_file() {
-        let dir = tempdir().unwrap();
-        let missing = dir.path().join("nope.lock");
-        assert_eq!(
-            heartbeat_pulse(&missing, std::process::id(), false).unwrap(),
-            Ownership::Held
-        );
-
-        let broken = dir.path().join("broken.lock");
-        std::fs::write(&broken, b"{ not json").unwrap();
-        assert_eq!(
-            heartbeat_pulse(&broken, std::process::id(), false).unwrap(),
-            Ownership::Held
-        );
-    }
-
     /// 인계당한 가드는 **락 파일을 지우지 않는다**. 지우면 지금 살아 있는
     /// 소유자의 락이 사라져 두 인스턴스가 동시에 주인이 된다.
     #[tokio::test]
@@ -792,6 +779,9 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+#[path = "lock_release_tests.rs"]
+mod release_tests;
 #[cfg(test)]
 #[path = "lock_unreadable_tests.rs"]
 mod unreadable_tests;
