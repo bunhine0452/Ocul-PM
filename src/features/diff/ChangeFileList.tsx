@@ -1,7 +1,7 @@
 import { memo, useMemo, type Ref } from "react";
 import { KeyHints } from "@/components/KeyHints";
 import { CheckMark, ChevronDown, ChevronRight } from "@/components/Icons";
-import { evidenceStateOf } from "@/features/oculpm/evidenceState";
+import { evidenceStateOf, saysUnchecked } from "@/features/oculpm/evidenceState";
 import { timeLabel } from "@/features/oculpm/JournalRow";
 import { TRIGGER_META } from "@/features/oculpm/triggerMeta";
 import { normalizeJournalRef } from "@/features/oculpm/useJournalPlanLinks";
@@ -213,9 +213,22 @@ export function ChangeFileList({
             {state === "confirmed" ? <span className="chg-ok"> · ✓ {t("entry.verified")}</span> : null}
             {/* 출처(11-23) — 검증을 적었지만 돌린 명령이 없으면 에이전트의 말뿐이다: 일지 목록 · 상세와 같은 말. */}
             {state === "missing" ? (
-              <span className="chg-warn" title={summary?.evidence === 1 ? t("journal.evidence.wordsTitle") : undefined}>
+              <span
+                className="chg-warn"
+                title={
+                  summary?.evidence !== 1
+                    ? undefined
+                    : saysUnchecked(summary)
+                      ? t("journal.evidence.saysUncheckedTitle")
+                      : t("journal.evidence.wordsTitle")
+                }
+              >
                 {" · "}
-                {summary?.evidence === 1 ? t("journal.verify.noCommand") : t("journal.evidence.missing")}
+                {summary?.evidence !== 1
+                  ? t("journal.evidence.missing")
+                  : saysUnchecked(summary)
+                    ? t("journal.verify.saysUnchecked")
+                    : t("journal.verify.noCommand")}
               </span>
             ) : null}
           </span>
