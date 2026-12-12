@@ -96,7 +96,8 @@ export function TodaySky({ state }: { state: Pick<SkyState, "weather" | "night">
     const painter = createPainter(canvas);
     if (!painter) return;
     const { paint } = painter;
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null;
+    let still = motion?.matches ?? false;
     let raf = 0;
     let last = 0;
     let current = targetRef.current;
@@ -126,7 +127,15 @@ export function TodaySky({ state }: { state: Pick<SkyState, "weather" | "night">
     ro?.observe(canvas);
     window.addEventListener("focus", start);
     document.addEventListener("visibilitychange", start);
+    // 화면을 켠 채 「동작 줄이기」 를 바꿔도 따라간다 — 켜면 멈춘 그림 한 장으로, 끄면 다시 움직인다. 예전엔 설 때
+    // 한 번만 읽어, 오늘 화면을 떠났다 돌아오기 전에는 구름이 계속 흘렀다.
+    const onMotion = () => {
+      still = motion?.matches ?? false;
+      start();
+    };
+    motion?.addEventListener?.("change", onMotion);
     return () => {
+      motion?.removeEventListener?.("change", onMotion);
       if (raf) cancelAnimationFrame(raf);
       ro?.disconnect();
       window.removeEventListener("focus", start);
