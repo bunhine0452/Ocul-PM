@@ -91,3 +91,27 @@ export function openNavFor(
   const view = link.view && knownViews.includes(link.view) ? link.view : "today";
   return { view, project_id: projectId, entry_path: null };
 }
+
+type OpenNav = ReturnType<typeof openNavFor>;
+
+/**
+ * 승인된 `open` 을 실행한다 — 목록은 **승인한 그 순간** 다시 읽는다 (2026-12-13). 창이 쥔 목록은 그 창이
+ * 프로젝트를 잡을 때와 ⌘O 를 열 때만 새로 읽혀서, 그 뒤 다른 창에서 들인 폴더의 링크가 「등록되지 않은
+ * 프로젝트」 로 거절됐다. 다시 읽기가 실패하면 쥐고 있던 목록으로 판단한다. 여는 쪽의 실패는 던진다 —
+ * 부르는 쪽이 말한다(예전엔 오류 봉투를 버려 시트만 조용히 닫혔다).
+ */
+export async function acceptOpen(
+  link: { project: string; view: string | null; journal?: string | null; plan?: string | null },
+  deps: {
+    list: () => Promise<Array<{ id: number; root_path: string }>>;
+    fallback: Array<{ id: number; root_path: string }>;
+    open: (nav: OpenNav) => Promise<unknown>;
+    knownViews: readonly string[];
+  },
+): Promise<"opened" | "notRegistered"> {
+  const projects = await deps.list().catch(() => deps.fallback);
+  const id = resolveRegisteredProject(projects, link.project);
+  if (id === null) return "notRegistered";
+  await deps.open(openNavFor(link, id, deps.knownViews));
+  return "opened";
+}
