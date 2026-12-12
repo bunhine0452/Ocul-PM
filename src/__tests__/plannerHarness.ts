@@ -64,6 +64,10 @@ export const pfx = {
   heldEdits: [] as Array<() => void>,
   /** 다음 상태 바꾸기가 오류 봉투 대신 **던진다**(한 번) — IPC 가 끊긴 때. 디스크(가짜)에는 남지 않는다. */
   throwEdits: 0,
+  /** 닫힌 계획에 남은 항목(`planLockedOpen`)이 돌려줄 행. */
+  lockedOpen: [] as unknown[],
+  /** 다음 `planLockedOpen` 을 실패시킨다(한 번). */
+  failLockedOpen: 0,
 };
 
 export function resetPlanFixtures() {
@@ -81,6 +85,8 @@ export function resetPlanFixtures() {
   pfx.holdEdits = false;
   pfx.heldEdits = [];
   pfx.throwEdits = 0;
+  pfx.lockedOpen = [];
+  pfx.failLockedOpen = 0;
 }
 
 export function stage(details: PlanDetail[], plans?: PlanSummary[]) {
@@ -141,7 +147,13 @@ export function plannerBindings() {
                 return ok(pfx.logRows);
               };
             case "planLockedOpen":
-              return () => ok([]);
+              return () => {
+                if (pfx.failLockedOpen > 0) {
+                  pfx.failLockedOpen -= 1;
+                  return err();
+                }
+                return ok(pfx.lockedOpen);
+              };
             case "planDispatchPrompt":
               return (_p: number, planId: string, itemId: string) => {
                 pfx.dispatch.push([planId, itemId]);
