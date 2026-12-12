@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 // 이 라운드의 보안 규약은 하나다: **무확인 실행 0.** 백엔드가 URL 을 파싱해
 // 이벤트로 넘기고, 실행은 이 시트를 지나야만 일어난다. 그 구조를 잰다.
 
-import { openNavFor, planFor, resolveRegisteredProject } from "@/features/deeplink/deepLinkPlan";
+import { acceptOpen, openNavFor, planFor, resolveRegisteredProject } from "@/features/deeplink/deepLinkPlan";
 import type { DeepLink } from "@/lib/bindings";
 
 let emit: ((payload: DeepLink) => void) | null = null;
@@ -126,5 +126,53 @@ describe("딥링크 경로 비교 — 세 OS", () => {
     expect(resolveRegisteredProject(projects, "/Users/me/Proj//", os)).toBe(7);
     expect(resolveRegisteredProject(projects, "/users/me/proj", os)).toBeNull();
     expect(resolveRegisteredProject([{ id: 8, root_path: "/a\\b" }], "/a/b", os)).toBeNull();
+  });
+});
+
+describe("acceptOpen — 승인한 순간의 목록으로 연다", () => {
+  const link = { project: "/Users/me/new", view: "planner" };
+  const views = ["today", "planner"];
+
+  it("창이 쥔 목록에 없어도, 다시 읽은 목록에 있으면 연다", async () => {
+    const open = vi.fn(() => Promise.resolve(null));
+    const outcome = await acceptOpen(link, {
+      list: () => Promise.resolve([{ id: 9, root_path: "/Users/me/new" }]),
+      fallback: [{ id: 1, root_path: "/Users/me/old" }],
+      open,
+      knownViews: views,
+    });
+    expect(outcome).toBe("opened");
+    expect(open).toHaveBeenCalledWith({ view: "planner", project_id: 9, entry_path: null });
+  });
+
+  it("다시 읽기가 실패하면 쥐고 있던 목록으로 판단한다", async () => {
+    const open = vi.fn(() => Promise.resolve(null));
+    const outcome = await acceptOpen(link, {
+      list: () => Promise.reject(new Error("db")),
+      fallback: [{ id: 3, root_path: "/Users/me/new/" }],
+      open,
+      knownViews: views,
+    });
+    expect(outcome).toBe("opened");
+    expect(open).toHaveBeenCalledWith({ view: "planner", project_id: 3, entry_path: null });
+  });
+
+  it("어느 목록에도 없으면 열지 않는다", async () => {
+    const open = vi.fn(() => Promise.resolve(null));
+    const outcome = await acceptOpen(link, { list: () => Promise.resolve([]), fallback: [], open, knownViews: views });
+    expect(outcome).toBe("notRegistered");
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("여는 쪽의 실패는 삼키지 않는다", async () => {
+    const boom = new Error("window");
+    await expect(
+      acceptOpen(link, {
+        list: () => Promise.resolve([{ id: 9, root_path: "/Users/me/new" }]),
+        fallback: [],
+        open: () => Promise.reject(boom),
+        knownViews: views,
+      }),
+    ).rejects.toBe(boom);
   });
 });

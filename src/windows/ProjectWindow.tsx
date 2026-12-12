@@ -10,7 +10,7 @@ import { commands, type Project } from "@/lib/bindings";
 import { oculpmApi } from "@/api/oculpm";
 import { projectsApi } from "@/api/projects";
 import { useOculpmDataEvents } from "@/features/oculpm/useOculpmLive";
-import { toAppError } from "@/api/invoke";
+import { call, toAppError } from "@/api/invoke";
 
 import { CommandPalette } from "@/components/CommandPalette";
 import { onOpenPaletteRequest } from "@/lib/paletteNav";
@@ -27,7 +27,7 @@ import { oculpmLog } from "@/lib/oculpmLog";
 import { onOculpmActivateRequest } from "@/lib/projectActions";
 import { toast } from "@/lib/toast";
 import { DeepLinkSheet } from "@/features/deeplink/DeepLinkSheet";
-import { openNavFor, resolveRegisteredProject } from "@/features/deeplink/deepLinkPlan";
+import { acceptOpen } from "@/features/deeplink/deepLinkPlan";
 import { UI_V2_VIEWS } from "@/contexts/uiV2View";
 import { setAlertProjectName, useHookWaitingAlerts } from "@/features/terminal/attention";
 import { SendToClaudeHost } from "@/features/terminal/SendToClaudeHost";
@@ -305,16 +305,21 @@ export default function ProjectWindow({
       {/* 딥링크 확인 시트 (Phase 6 #deep-link). 승인 전에는 아무 일도 일어나지
           않는다: 백엔드는 URL 을 파싱해 이벤트로 넘기기만 했다. */}
       <DeepLinkSheet
-        onAccept={(link) => {
+        onAccept={async (link) => {
           // 4.0 의 딥링크는 `open` 하나다 — 설치 링크(skill/plugin install)는 백엔드가 거절한다.
-          const id = resolveRegisteredProject(projects, link.project);
-          if (id === null) {
-            toast.warning(t("deeplink.open.notRegistered"));
-            return;
-          }
           // view 까지 싣는다 — 창을 열거나 앞으로 가져온 뒤 그 창에만
           // WindowNavigate 를 쏘는 경로(open_project_nav)를 탄다.
-          void commands.openProjectNav(openNavFor(link, id, UI_V2_VIEWS));
+          try {
+            const outcome = await acceptOpen(link, {
+              list: () => projectsApi.list(),
+              fallback: projects,
+              open: (nav) => call<null>("open_project_nav", commands.openProjectNav(nav)),
+              knownViews: UI_V2_VIEWS,
+            });
+            if (outcome === "notRegistered") toast.warning(t("deeplink.open.notRegistered"));
+          } catch (e) {
+            openFailed(e);
+          }
         }}
       />
 
