@@ -54,7 +54,7 @@ import type {
   UnseenClaimSignal,
   WeakenedFile,
 } from "@/lib/bindings";
-import { buildExceptions, splitExceptions, workdayStartMs, type TodayException } from "./todayModel";
+import { buildExceptions, countedExceptions, splitExceptions, workdayStartMs, type TodayException } from "./todayModel";
 
 const NO_TEAM: ReadonlyMap<string, string> = new Map();
 
@@ -361,7 +361,10 @@ export interface TodayExceptionsResult {
   data: TodayData;
   /** `null` = 아직 모름(읽는 중이거나 일지·계획 집계를 못 읽음). */
   exceptions: TodayException[] | null;
-  /** 윗줄 배지 — 「먼저 볼 것」 수(`splitExceptions(...).first`), 모르면 `null`. */
+  /**
+   * 윗줄 배지 — 「먼저 볼 것」 수, 모르면 `null`. 오늘 카드 머리의 큰 수 · 탭 배지와 한 규칙으로 센다
+   * (`countedExceptions` — 플러그인 새 판처럼 지금 손댈 일이 아닌 줄은 뺀다). 예전엔 그 줄까지 세어 하나 많았다.
+   */
   count: number | null;
   /** 일지나 계획 집계를 **한 번도** 못 읽은 이유. 앞 값이 있으면 `null` 이고 `staleSince` 가 선다. */
   error: string | null;
@@ -480,7 +483,7 @@ export function useTodayExceptions(
   return {
     data,
     exceptions,
-    count: exceptions ? splitExceptions(exceptions).first.length : null,
+    count: exceptions ? countedExceptions(splitExceptions(exceptions).first).length : null,
     error,
     staleSince,
     refresh,
