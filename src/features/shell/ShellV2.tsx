@@ -20,7 +20,8 @@ import { PlannerScreenV2 } from "@/features/planner/PlannerScreenV2";
 import { SettingsPage, TerminalScreen } from "./screens";
 import { KNOWN_VIEWS, useShellNav } from "./useShellNav";
 import { useNavBadges } from "./useNavBadges";
-import { useNextExceptionKey } from "./nextException";
+import { goToException, useNextExceptionKey, type NextExceptionNav } from "./nextException";
+import { AlertBar } from "@/components/AlertBar";
 import { useTodayExceptions } from "@/features/today/useTodayExceptions";
 import { splitExceptions } from "@/features/today/todayModel";
 import { TodaySky } from "@/features/today/sky/TodaySky";
@@ -53,6 +54,12 @@ import "@/styles/index.css";
  * (2026-09-11 영문 스크린샷 촬영에서 잡음). 해는 뺀다(11-15) — 「2026년 11월 15일 일」 의 끝 「일」 이 날짜의
  * 「일」 과 겹쳐 읽혔다. 「11월 15일 (일)」 · 「Sun, November 15」.
  */
+/**
+ * 특보 띠(`components/AlertBar`, 12-13)가 서지 않는 화면 — 같은 실패 · 막힘을 그 화면이 이미 말한다: 오늘은 머리의 수와
+ * 편 볼 것이, 변경은 「합치기 전 점검」 줄이. 같은 말을 두 번 하면 띠가 그 화면의 예외와 다투어 둘 다 약해진다.
+ */
+const ALERT_HIDDEN_ON: ReadonlySet<UiV2View> = new Set<UiV2View>(["today", "diff"]);
+
 export function shellDateLabel(lang: Lang, now = new Date()): string {
   return now.toLocaleDateString(lang === "en" ? "en-US" : "ko-KR", { month: "long", day: "numeric", weekday: "short" });
 }
@@ -131,14 +138,16 @@ export default function ShellV2({
     initialEntryPath,
   });
 
-  // ⌘E · 팔레트의 「다음 볼 것으로」 — 배지와 같은 오늘 목록의 다음 것으로 (`./nextException`).
-  useNextExceptionKey(exceptions, {
+  // ⌘E · 팔레트의 「다음 볼 것으로」 — 배지와 같은 오늘 목록의 다음 것으로 (`./nextException`). 특보 띠의 「그리로
+  // 가기」 도 같은 길이다.
+  const exceptionNav: NextExceptionNav = {
     view: setUiV2View,
     journal: (path) => {
       setJournalFocus(path);
       setUiV2View("journal");
     },
-  });
+  };
+  useNextExceptionKey(exceptions, exceptionNav);
 
   // 화면 전환 요청 (`NAV_BUS.setView`) — 프로바이더를 모르는 자리가 쏜다.
   useEffect(() => {
@@ -234,6 +243,9 @@ export default function ShellV2({
         leadRef={setLeadSlot}
       />
       <WindowSwitcher currentProjectId={projectId} projects={projects} />
+      {ALERT_HIDDEN_ON.has(view) ? null : (
+        <AlertBar exceptions={exceptions} onGo={(ex) => exceptions && goToException(exceptions, ex, exceptionNav)} />
+      )}
       <ToolbarSlotContext.Provider value={actionSlot}>
       <ToolbarLeadSlotContext.Provider value={leadSlot}>
       <main className="content">

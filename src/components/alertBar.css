@@ -1,0 +1,23 @@
+/* 특보 띠 (12-13 시안 2판, `components/AlertBar`) — 윗줄 바로 아래의 36px 한 줄. 바탕은 실패 칠보다 한 단 옅은
+   --danger-band, 아래 선 --danger-band-line. 색이 드는 것은 ✕ 와 수뿐이고(--danger-text), 자리 · 결과 끝 줄은 본문색,
+   구분점은 보조 회색이다. 줄은 꺾이지 않는다 — 넘치면 가운데(자리 · 결과 끝 줄)가 「…」 로 줄고 표식과 단추는 남는다.
+   움직임은 없다(영수증 규칙 6). 왼쪽 24 는 화면 본문의 왼쪽 여백과 같은 선이다. */
+.alert-bar {
+  height: var(--alert-h); flex: none;
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: 0 var(--space-5) 0 var(--space-8);
+  background: var(--danger-band);
+  border-bottom: 1px solid var(--danger-band-line);
+  font-size: var(--fs-4); line-height: 1; color: var(--text);
+  white-space: nowrap; overflow: hidden;
+  position: relative; z-index: 1;
+}
+.alert-bar-mark {
+  flex: none; display: inline-flex; align-items: center; gap: var(--space-2);
+  color: var(--danger-text); font-weight: var(--fw-bold);
+}
+.alert-bar-src { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.alert-bar-src .mono { font-variant-numeric: tabular-nums; font-variant-ligatures: none; }
+.alert-bar-sep { color: var(--text-2); }
+.alert-bar .alert-bar-go { margin-left: auto; flex: none; color: var(--text-2); }
+.alert-bar .alert-bar-go:hover:not(:disabled) { color: var(--text); }

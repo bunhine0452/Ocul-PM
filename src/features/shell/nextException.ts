@@ -98,8 +98,21 @@ export function goToNextException(list: readonly TodayException[] | null, nav: N
   if (!list) return null;
   const pick = pickNext(list, last);
   if (!pick) return null;
-  last = { key: pick.ex.key, index: pick.index };
-  const target = exceptionTarget(pick.ex);
+  visit(pick.ex, pick.index, nav);
+  return pick.ex;
+}
+
+/**
+ * 고른 볼 것 하나로 간다 — 특보 띠의 「그리로 가기」(12-13, `components/AlertBar`). 키와 같은 길이고, 간 자리를 키의
+ * 「지난번」 으로 적는다: 띠에서 실패로 간 뒤 ⌘E 를 누르면 그 실패의 다음 것으로 간다(다시 실패로 오지 않는다).
+ */
+export function goToException(list: readonly TodayException[], ex: TodayException, nav: NextExceptionNav): void {
+  visit(ex, Math.max(0, exceptionOrder(list).findIndex((e) => e.key === ex.key)), nav);
+}
+
+function visit(ex: TodayException, index: number, nav: NextExceptionNav): void {
+  last = { key: ex.key, index };
+  const target = exceptionTarget(ex);
   switch (target.kind) {
     case "session":
       requestTermFocus(target.id);
@@ -120,7 +133,6 @@ export function goToNextException(list: readonly TodayException[] | null, nav: N
       nav.view("today");
       break;
   }
-  return pick.ex;
 }
 
 /**
