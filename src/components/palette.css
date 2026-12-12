@@ -44,6 +44,17 @@
 }
 .palette-project .proj-dot,
 .palette-dot { margin: 0 3px; }
+/* 세션 줄의 점 · 낱말 (12-12 #palette-sessions) — 터미널 탭과 한 벌(`SessionDot` · `SessionWord`, terminal.css 의 `.tm-dot` ·
+   `.tm-meta`). 터미널 청크의 CSS 는 여기 실리지 않아 같은 규칙을 팔레트 안에 다시 적는다 — 저쪽을 고치면 여기도.
+   점은 다른 줄의 아이콘 자리(15px)에 서서 이름이 같은 세로선에서 시작한다. */
+.palette-mark { flex: none; width: 15px; display: inline-flex; align-items: center; justify-content: center; }
+.palette-item .tm-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); }
+.palette-item .tm-dot.is-wait { background: var(--warn); outline: 1.5px solid var(--warn); outline-offset: 1.5px; }
+.palette-item .tm-dot.is-ended { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-2); }
+.palette-item .tm-dot.is-fail { background: var(--danger); }
+.palette-item .tm-meta { flex: none; font-size: var(--fs-3); color: var(--text-2); white-space: nowrap; }
+.palette-item .tm-meta.is-warn { color: var(--warn-text); }
+.palette-item .tm-meta.is-danger { color: var(--danger-text); }
 /* 찾는 중 · 맞는 것 없음 — 움직이지 않는 글자 한 줄(영수증 규칙 6). 맞는 줄이 하나도 없으면 판 가운데로. */
 .palette-status { padding: var(--space-3) var(--space-4); font-size: var(--fs-3); color: var(--text-2); }
 .palette-list [cmdk-list-sizer]:not(:has([cmdk-item])) > .palette-status {
