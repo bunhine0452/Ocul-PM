@@ -51,9 +51,33 @@ pub async fn terminal_image_reveal(path: String) -> Result<(), AppError> {
     .map_err(|e| AppError::new("image_unreadable", e.to_string()))?
 }
 
+/// 네트워크 머리(UNC)로 시작하는 경로인가 — `\\host\share\…` · `//host/share/…`(두 구분자를 섞어 쓴 것도),
+/// `\\?\UNC\…` · 장치 이름 공간 `\\.\…`. 이 경로는 터미널에 찍힌 글에서 온다: Windows 에서 그대로 열면 그 글이
+/// 고른 호스트로 SMB 접속(로그인 응답까지)이 나간다 — 마우스를 올린 것만으로. 그래서 파일 시스템에 묻기 **전에**
+/// 글자로 가른다. `\\?\C:\…` 는 이 기기의 드라이브라 지난다(Rust 프로그램이 찍는 정규 경로의 꼴).
+/// Windows 밖에서 `//` 로 시작하는 경로도 거절한다 — 뜻은 `/` 와 같지만 그렇게 찍는 프로그램이 없고, 한 규칙이
+/// 모든 OS 의 시험에서 돈다.
+fn is_network_path(raw: &str) -> bool {
+    let sep = |c: u8| c == b'\\' || c == b'/';
+    let b = raw.as_bytes();
+    if b.len() < 2 || !sep(b[0]) || !sep(b[1]) {
+        return false;
+    }
+    let rest = &b[2..];
+    let local_disk = rest.len() >= 4
+        && rest[0] == b'?'
+        && sep(rest[1])
+        && rest[2].is_ascii_alphabetic()
+        && rest[3] == b':';
+    !local_disk
+}
+
 /// 그림 파일만 지나는 문 — 절대경로 · 심링크를 푼 실제 파일 · 이미지 확장자 · 정규 파일. 푼 경로를 돌려준다.
 fn image_file(path: &Path) -> Result<std::path::PathBuf, AppError> {
     let unreadable = |e: std::io::Error| AppError::new("image_unreadable", e.to_string());
+    if is_network_path(&path.to_string_lossy()) {
+        return Err(AppError::new("image_unreadable", "network path"));
+    }
     if !path.is_absolute() {
         return Err(AppError::new("image_unreadable", "not an absolute path"));
     }
@@ -175,6 +199,37 @@ mod tests {
         let img = read_image(&png).unwrap();
         assert_eq!(img.mime, "image/png");
         assert_eq!(img.bytes as usize, PNG_1X1.len());
+    }
+
+    /// 터미널에 찍힌 글이 고른 호스트로 나가지 않는다 — 네트워크 머리는 파일 시스템에 묻기 전에 글자로 거절한다.
+    /// 이 기기의 경로(드라이브 · `\\?\C:\` · 루트 하나)는 그 문을 지난다.
+    #[test]
+    fn refuses_a_network_path_before_touching_the_file_system() {
+        for unc in [
+            r"\\host\share\a.png",
+            "//host/share/a.png",
+            r"\/host/share\a.png",
+            r"\\10.0.0.7\c$\a.png",
+            r"\\?\UNC\host\share\a.png",
+            r"\\.\pipe\a.png",
+            r"\\",
+        ] {
+            assert!(is_network_path(unc), "{unc}");
+            let err = read_image(Path::new(unc)).unwrap_err();
+            assert_eq!(err.code, "image_unreadable", "{unc}");
+            assert_eq!(err.detail.as_deref(), Some("network path"), "{unc}");
+        }
+        for local in [
+            "/private/tmp/a.png",
+            r"C:\Users\me\a.png",
+            "C:/Users/me/a.png",
+            r"\\?\C:\Users\me\a.png",
+            r"\a.png",
+            "/",
+            "",
+        ] {
+            assert!(!is_network_path(local), "{local}");
+        }
     }
 
     /// 그림이 아닌 것은 이름 · 경로 모양과 무관하게 거절한다.
