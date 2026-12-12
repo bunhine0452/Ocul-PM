@@ -170,8 +170,8 @@
   min-height: 40px; padding: var(--space-1) var(--space-8);
   border-top: 1px solid var(--sep); background: var(--bg-content);
 }
+.chg-keys:empty { display: none; }
 .chg-keys > .key-hints { gap: var(--space-2) var(--space-7); }
-.chg-keys > .chg-keys-end { margin-left: auto; }
 .chg-keys .key-hint { font-size: var(--fs-4); }
 
 /* ── 오른쪽 ───────────────────────────────────────────────────────────────── */

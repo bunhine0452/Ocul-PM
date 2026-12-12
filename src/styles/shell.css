@@ -383,3 +383,8 @@
 .win-switch-row[aria-selected="true"] { background: var(--bg-active); }
 .win-switch-row .proj-dot { width: 9px; height: 9px; }
 @media (prefers-reduced-motion: reduce) { .win-switch { transition: none; } }
+
+/* 창 바닥의 키 안내 자리(.key-bar, 12-13) — 좁은 창(≤640)에서는 접는다. 키는 그대로 듣고, ⌘/ 표가 말한다. */
+@media (max-width: 640px) {
+  .key-bar { display: none; }
+}

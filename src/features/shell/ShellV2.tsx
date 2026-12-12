@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useState, type CSSProperties, type UIEvent } from "react";
 import { safeUnlistenPromise } from "@/lib/unlisten";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { ToolbarSlotContext } from "@/components/toolbarSlot";
+import { KeyBarSlotContext, ToolbarSlotContext } from "@/components/toolbarSlot";
 import { ToolbarLeadSlotContext } from "@/components/Toolbar";
 import { TopBar } from "./TopBar";
 import { useProjectRuntime, useUiPrefs, type UiV2View } from "@/contexts/WorkspaceContext";
@@ -179,6 +179,8 @@ export default function ShellV2({
   const isMac = isMacPlatform();
   // 화면 동작이 포털될 윗줄의 자리 — 붙은 뒤에야 화면이 그 안으로 그린다. 「뒤로」 는 탭 뒤 자리로.
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
+  // 창 바닥의 키 안내 자리 — 화면의 `<KeyHints>` 가 이리로 포털된다(`KeyBarSlotContext`).
+  const [keyBar, setKeyBar] = useState<HTMLDivElement | null>(null);
   const [leadSlot, setLeadSlot] = useState<HTMLDivElement | null>(null);
 
   // 딥링크 이동 — 확인 시트가 open_project_nav 로 쏜 WindowNavigate 를 받아
@@ -246,6 +248,7 @@ export default function ShellV2({
       {ALERT_HIDDEN_ON.has(view) ? null : (
         <AlertBar exceptions={exceptions} onGo={(ex) => exceptions && goToException(exceptions, ex, exceptionNav)} />
       )}
+      <KeyBarSlotContext.Provider value={keyBar}>
       <ToolbarSlotContext.Provider value={actionSlot}>
       <ToolbarLeadSlotContext.Provider value={leadSlot}>
       <main className="content">
@@ -340,6 +343,8 @@ export default function ShellV2({
       </main>
       </ToolbarLeadSlotContext.Provider>
       </ToolbarSlotContext.Provider>
+      </KeyBarSlotContext.Provider>
+      <div ref={setKeyBar} className="key-bar" />
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { X } from "@/components/Icons";
 import type { TodayException } from "@/features/today/todayModel";
 import { nextExceptionShortcutLabel } from "@/lib/navRegistry";
 import { whenLabel } from "@/lib/whenLabel";
-import { KeyCaps } from "./KeyHints";
+import { KeyCaps } from "./KeyCaps";
 import { MachineText } from "./MachineText";
 import "./alertBar.css";
 
@@ -84,7 +84,7 @@ export function AlertBar({
       </span>
       <button type="button" className="btn quiet alert-bar-go" onClick={() => onGo(lead)}>
         {t("alertBar.go")}
-        <KeyCaps keys={nextExceptionShortcutLabel()} />
+        <KeyCaps keys={nextExceptionShortcutLabel()} shown />
       </button>
     </section>
   );

@@ -744,7 +744,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
                 </div>
                 {/* 단축키는 늘 떠 있는 크롬이 아니라 두 칸 밖 맨 끝의 한 줄이다 — 한 칸에 두면 다른 칸 길이만큼
                     떨어져 홀로 떠 있거나, 접힌 창에서 예외 카드보다 먼저 섰다. */}
-                {navRows.length > 0 ? <KeyHints className="tdy-keys" text={t("today.kbd.hint")} /> : null}
+                {navRows.length > 0 ? <KeyHints className="tdy-keys" text={t("today.kbd.hint")} globals /> : null}
               </div>
             </div>
           )}

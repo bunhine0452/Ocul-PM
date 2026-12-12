@@ -92,7 +92,7 @@ export function buildPlan({ fx, outDir, base, only }) {
   add("71-today-expanded-light", "theme=light", undefined, {
     steps: [...(plan ? [clickText(plan.summary.title.slice(0, 8))] : []), { wait: 800 }],
   });
-  add("72-journal-unverified-only-light", "theme=light", undefined, { steps: [view("journal"), { wait: 900 }, clickText("검증 없는 것만"), { wait: 1000 }] });
+  add("72-journal-unverified-only-light", "theme=light", undefined, { steps: [view("journal"), { wait: 900 }, clickText("검증 없음만"), { wait: 1000 }] });
   add("73-today-bytime-dark", "theme=dark", undefined, { dark: true, steps: [clickText("시간순", true), { wait: 800 }] });
 
   if (only) {

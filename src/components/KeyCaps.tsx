@@ -20,8 +20,23 @@ export function capsOf(keys: string, family: "app" | "terminal" = "app"): { caps
   return { caps: plus ? shown.split("+") : Array.from(shown), plus };
 }
 
-export function KeyCaps({ keys, family = "app" }: { keys: string; family?: "app" | "terminal" }) {
-  const { caps, plus } = capsOf(keys, family);
+/** `shown` 은 이미 이 OS 의 표기로 바뀐 글자다(`Ctrl+E` · `⌘E`) — `kbd()` 를 다시 지나지 않고 캡으로만 가른다. */
+function capsOfShown(shown: string): { caps: string[]; plus: boolean } {
+  const plus = shown.length > 1 && shown.includes("+");
+  return { caps: plus ? shown.split("+").filter(Boolean) : Array.from(shown), plus };
+}
+
+export function KeyCaps({
+  keys,
+  family = "app",
+  shown = false,
+}: {
+  keys: string;
+  family?: "app" | "terminal";
+  /** `keys` 가 이미 이 OS 의 표기다 — 다시 옮기지 않는다. */
+  shown?: boolean;
+}) {
+  const { caps, plus } = shown ? capsOfShown(keys) : capsOf(keys, family);
   return (
     <kbd className="kbd-keys" aria-hidden="true">
       {caps.map((c, i) => (

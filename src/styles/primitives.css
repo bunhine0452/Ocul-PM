@@ -179,7 +179,6 @@
   box-shadow: inset 0 -2px 0 var(--kbd-skirt);
 }
 .kbd + .kbd { margin-left: 3px; }
-.kbd-group { display: inline-flex; align-items: center; flex: none; }
 /* 키 안내 바닥줄 (`components/KeyHints`, 12-05 → 12-13 시안 2판) — 화면 아래의 40px 한 줄, 위에 머리카락 선, 바탕 위.
    키는 키캡, 뜻은 회색 글. 묶음은 줄에서 쪼개지지 않고 줄도 꺾이지 않는다(넘치면 오른쪽이 잘린다). `globals` 를 준
    줄은 오른쪽 끝(.key-hints-end)에 어느 화면에서나 같은 두 키가 선다. 자리(화면 아래 고정)는 화면이 정한다. */
@@ -193,6 +192,9 @@
 .key-hint { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .key-hint > span { margin-left: var(--space-2); }
 .key-hints-end { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-7); flex: none; }
+/* 창 바닥의 자리(`features/shell/ShellV2` 의 .key-bar) — 화면의 키 안내가 포털돼 선다. 안내가 없는 화면에서는 비어 사라진다. */
+.key-bar { flex: none; }
+.key-bar:empty { display: none; }
 
 /* 묶음 머리 한 모양 (12-13 시안 2판) — 일지 날짜 · 변경 묶음 · 오늘의 볼 것 · 계획의 단계가 같은 머리다(영수증 규칙 4).
    이름 15/700 · 바로 뒤에 수(.sec-head-count, 기계 글씨) · 오른쪽 끝에 덧말(.sec-head-end, 기계 글씨면 .mono) ·
