@@ -134,3 +134,28 @@ fn an_english_project_is_refused_in_english() {
         "{err}"
     );
 }
+
+/// 윈도우 체크아웃(CRLF)의 일지와 울타리 뒤에 빈 줄을 둔 일지에서도 영역을 읽는다 — 예전에는 `---\n` 로만
+/// 갈라 CRLF 일지는 통째로 빠졌고, 빈 줄이 첫 줄이면 제목을 못 봤다.
+#[test]
+fn known_areas_are_read_from_crlf_and_blank_line_journals() {
+    let dir = tracked();
+    let day = dir.path().join(".oculpm/journal/20260701/Chores");
+    std::fs::create_dir_all(&day).unwrap();
+    std::fs::write(
+        day.join("0900_chore_a.md"),
+        "---\r\nschema_version: 1\r\ntype: chore\r\n---\r\n[x] 윈도우: 줄바꿈이 다른 일지\r\n\r\n본문\r\n",
+    )
+    .unwrap();
+    std::fs::write(
+        day.join("0910_chore_b.md"),
+        "---\nschema_version: 1\ntype: chore\n---\n\n[x] 빈줄: 울타리 뒤에 한 줄 띄운 일지\n\n본문\n",
+    )
+    .unwrap();
+    let err = write(
+        dir.path(),
+        json!({ "slug": "d", "title": "영역 없는 제목" }),
+    )
+    .unwrap_err();
+    assert!(err.contains("이미 쓰는 영역: 빈줄, 윈도우"), "{err}");
+}

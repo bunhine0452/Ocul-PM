@@ -186,10 +186,13 @@ fn known_areas(root: &Path) -> Vec<String> {
         let Ok(text) = std::fs::read_to_string(&f) else {
             continue;
         };
+        // 윈도우 체크아웃(`core.autocrlf`)의 일지는 울타리가 `---\r\n` 이다 — LF 로 편 뒤 가른다. 손으로 쓴
+        // 일지는 울타리 뒤에 빈 줄을 두기도 하므로 첫 줄이 아니라 글이 있는 첫 줄을 본다.
+        let text = text.replace("\r\n", "\n");
         let Some(first) = text
             .splitn(3, "---\n")
             .nth(2)
-            .and_then(|b| b.lines().next())
+            .and_then(|b| b.lines().find(|l| !l.trim().is_empty()))
         else {
             continue;
         };
