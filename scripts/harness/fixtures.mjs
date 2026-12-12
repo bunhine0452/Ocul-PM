@@ -322,7 +322,7 @@ for (const sha of git("log", "-n", "14", "--no-merges", "--format=%h").split("\n
     const patch = git("show", "--format=", sha, "--", p);
     if (!patch || patch.split("\n").length > 400) continue;
     seen.add(p);
-    candidates.push({ path: p, op: cols[0][0], patch: scrub(patch) });
+    candidates.push({ path: p, op: cols[0][0], patch: scrub(patch), sha });
   }
 }
 // 일지 어디에도 안 적힌 파일 둘 + 적힌 파일 일곱 — 「일지 없는 변경」 묶음과 채운 단추가 보이게.
@@ -332,6 +332,10 @@ const recordedC = candidates.filter((c) => recordedPaths.has(c.path)).slice(0, 7
 const picked = [...unrecordedC, ...recordedC];
 const changes = picked.map((c) => ({ path: scrub(c.path), op: c.op }));
 const patches = Object.fromEntries(picked.map((c) => [scrub(c.path), c.patch]));
+// 「맥락 펼치기」(12-12 #fold-context) — 같은 커밋의 패치를 파일 전체 맥락으로. 앱의 compute_diff 가 `context` 를 받으면 이것을 준다.
+const widePatches = Object.fromEntries(
+  picked.map((c) => [scrub(c.path), scrub(git("show", "--format=", "--unified=100000", c.sha, "--", c.path)) || c.patch]),
+);
 const lastDay = workdays[workdays.length - 1] ?? "20260101";
 
 const fx = {
@@ -341,6 +345,7 @@ const fx = {
   plans,
   changes,
   patches,
+  widePatches,
   unrecorded: unrecordedC.map((c) => scrub(c.path)),
 };
 fs.mkdirSync(path.dirname(out), { recursive: true });
