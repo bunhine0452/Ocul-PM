@@ -430,7 +430,7 @@ mod tests {
             ("pnpm -r publish", "npm publish"),
             ("cargo publish -p ocul", "cargo publish"),
             (
-                r#"curl -s -X POST https://api.example.com/hook -d '{}'"#,
+                r#"curl -s -X POST https://example.invalid/hook -d '{}'"#,
                 CURL_WRITE,
             ),
         ] {
@@ -454,7 +454,7 @@ mod tests {
             "kubectl apply --dry-run=client -f x.yaml",
             "npm publish --dry-run",
             "curl -X POST http://localhost:1434/x",
-            "curl https://example.com",
+            "curl https://example.invalid",
             "rm -rf node_modules dist",
             "rm -rf /tmp/claude-1/x /private/tmp/y",
             r#"rm -rf "$TMPDIR/work""#,
