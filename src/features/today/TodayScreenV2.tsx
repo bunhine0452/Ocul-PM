@@ -316,8 +316,11 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     [t],
   );
 
-  /** 행의 동작 — 예외마다 다음 한 걸음. 첫 동작(막히지 않은 것)이 Enter 의 것이다. */
-  const actionsFor = (ex: TodayException): RowAction[] => {
+  /**
+   * 행의 동작 — 예외마다 다음 한 걸음. 첫 동작(막히지 않은 것)이 ↩ 의, 둘째가 ⌘↩ 의 것이다. `lead` 는 맨 위에 편 볼 것 —
+   * 실패면 그 자리에만 「Claude 에게 고치게 하기」 가 선다(원장 줄에 단추 셋이면 결과 끝 줄이 반쯤 잘렸다).
+   */
+  const actionsFor = (ex: TodayException, lead = false): RowAction[] => {
     switch (ex.kind) {
       case "question":
       case "evidence":
@@ -367,7 +370,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
         // 실패면 둘째 동작(⌘↩)은 고치기를 맡기는 것이다(12-13 시안 2판) — 다시 돌려도 같은 끝 줄이 나올 실패를
         // 「다시 확인」 하나로만 두면 사람이 프롬프트를 손으로 썼다. 통과 뒤 바뀜 · 여기선 아직은 다시 돌리는 것이 답이다.
         const fix: RowAction[] =
-          ex.kind === "verdict"
+          ex.kind === "verdict" && lead
             ? [
                 {
                   id: "fix",
@@ -535,9 +538,9 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
   };
 
   /** 행에서 누른 ⌘↩ — 막히지 않은 둘째 동작(실패면 「Claude 에게 고치게 하기」). 질문 · 일지 · 「다음」 에는 없다. */
-  const secondOfRow = (row: NavRow) => {
+  const secondOfRow = (row: NavRow, at: number) => {
     if (row.kind === "next" || row.kind === "live" || row.kind === "question" || row.kind === "evidence") return;
-    actionsFor(row)
+    actionsFor(row, at === 0)
       .filter((a) => !a.reason)[1]
       ?.run();
   };
@@ -561,7 +564,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
       const row = e.target instanceof HTMLElement && e.target.matches("[data-row]") ? e.target : null;
       if (!row) return;
       e.preventDefault();
-      return secondOfRow(navRows[Number(row.dataset.row)]);
+      return secondOfRow(navRows[Number(row.dataset.row)], Number(row.dataset.row));
     }
     if (c.mod || c.alt) return;
     const len = navRows.length;

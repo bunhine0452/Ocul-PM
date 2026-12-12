@@ -76,16 +76,16 @@ describe("each exception offers its next step", () => {
     expect(term.opened[0]).toBe(t("today.check.askJournalPrompt", { ids: "conv-1234567890abcdef" }));
   });
 
-  it("a failed check offers 'check again', then 'have Claude fix it', then 'open plan'; without a check command both say why", async () => {
+  it("a failed check offers 'check again', then (on top) 'have Claude fix it', then 'open plan'; without a check command 'check again' says why", async () => {
     fx.digest = digest({ plans: [plan("a", { last_verdict: failed }), plan("b", { check: null, last_verdict: failed })] });
     const { onNavigate } = renderToday();
     await waitFor(() => expect(checkCard().querySelectorAll('[data-kind="verdict"]')).toHaveLength(2));
     const [withCheck, without] = [...checkCard().querySelectorAll<HTMLElement>('[data-kind="verdict"]')];
-    // 12-13: 실패의 둘째 동작은 「Claude 에게 고치게 하기」(⌘↩). 키 표시(.kbd)는 이름에 들지 않는다.
+    // 12-13: 맨 위에 편 실패의 둘째 동작은 「Claude 에게 고치게 하기」(⌘↩) — 원장 줄은 다시 확인 · 계획 열기 둘이다.
+    // 키 표시(.kbd)는 이름에 들지 않는다.
     const names = (row: HTMLElement) => within(row).getAllByRole("button").map((b) => [...b.childNodes].filter((n) => !(n instanceof Element && n.classList.contains("kbd"))).map((n) => n.textContent).join(""));
     expect(names(withCheck)).toEqual([t("today.check.recheck"), t("today.check.fix"), t("today.check.openPlan")]);
-    expect(names(without)).toEqual([t("today.check.recheck"), t("today.check.fix"), t("today.check.openPlan")]);
-    expect(within(without).getByRole("button", { name: t("today.check.fix") })).toHaveAttribute("aria-disabled", "true");
+    expect(names(without)).toEqual([t("today.check.recheck"), t("today.check.openPlan")]);
     const blockedRecheck = within(without).getByRole("button", { name: t("today.check.recheck") });
     expect(blockedRecheck).toHaveAttribute("aria-disabled", "true");
     expect(blockedRecheck).toHaveAttribute("title", t("today.check.noCheck"));
