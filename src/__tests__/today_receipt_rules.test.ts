@@ -30,6 +30,13 @@ describe("colour only for exceptions", () => {
     expect(rules).not.toMatch(/var\(--accent\)/);
   });
 
+  it("the plan lines use no accent either — progress is one grey, only a failed stop is red (12-13)", () => {
+    const plans = read("features", "today", "today-plans.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(plans).not.toMatch(/var\(--accent/);
+    expect(plans).toMatch(/\.tdy-track i\.is-done \{[^}]*background: var\(--text-2\)/);
+    expect(plans).toMatch(/\.tdy-track i\.is-fail \{[^}]*background: var\(--danger\)/);
+  });
+
   // 12-13: 도는 세션의 점과 묶음은 걷혔다 — 오래 조용한 세션 한 줄은 머리카락 선의 상태 칩, 조용한 시간만 호박색 글.
   it("running sessions draw nothing; a quiet one is a hairline state chip with only its hours in amber", () => {
     expect(rules).not.toMatch(/\.tdy-sess/);
