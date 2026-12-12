@@ -31,8 +31,13 @@ export interface FileRef {
 /**
  * `path/to/file.ext`, 뒤에 `:12` 또는 `:12:5` 가 붙을 수 있다. 확장자를 요구한다 — 없으면 `foo:1` 같은
  * 일반 글자가 전부 링크가 된다. 경로 글자는 공백 · 따옴표 · 괄호를 뺀 것만.
+ *
+ * 이름 글자는 유니코드 글자 · 숫자 · 결합 문자까지(`\p{L}\p{N}\p{M}`) — ASCII `\w` 만 받던 때는 `docs/설계/메모.md:12`
+ * 처럼 한글이 든 경로가 통째로 링크가 되지 않았다(macOS 가 풀어 쓴 자모 · 악센트는 결합 문자로 온다). 확장자는
+ * 그대로 ASCII — 문장 끝의 마침표 뒤 낱말을 확장자로 읽지 않게. 위치는 `u` 깃발에서도 UTF-16 자리라 `lineCells` 와 맞는다.
  */
-const FILE_REF = /(?:^|[\s'"([<])((?:\.{1,2}\/)?(?:[\w.@+-]+\/)*[\w.@+-]+\.[A-Za-z]\w{0,9})(?::(\d+))?/g;
+const FILE_REF =
+  /(?:^|[\s'"([<])((?:\.{1,2}\/)?(?:[\p{L}\p{N}\p{M}_.@+-]+\/)*[\p{L}\p{N}\p{M}_.@+-]+\.[A-Za-z]\w{0,9})(?::(\d+))?/gu;
 
 function isRejectable(path: string): boolean {
   if (path.startsWith("/") || path.startsWith("~")) return true; // 맨 글자 절대경로
