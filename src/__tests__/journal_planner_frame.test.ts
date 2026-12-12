@@ -25,6 +25,17 @@ describe("journal · planner — one frame", () => {
     expect(src("styles/tokens.css")).toMatch(/--panel-w:\s*clamp\(232px, 30vw, 320px\);/);
   });
 
+  it("the planner list head never shrinks under a long list — it is the only overflow-hidden child of the flex column", () => {
+    // `.sec-head` 는 높이 36 고정 + overflow hidden 이라 세로 flex 안에서 자동 최소 높이가 0 이다 — 계획 19개에서 머리가
+    // 안쪽 여백까지 눌려 글이 반만 보였다(12-13 화면 측정).
+    expect(plannerCss).toMatch(/\.plv-rail\s*\{[^}]*display:\s*flex;\s*flex-direction:\s*column/);
+    expect(css("styles/primitives.css")).toMatch(/\.sec-head\s*\{[^}]*overflow:\s*hidden/);
+    const head = /\.plv-rail > \.plv-rail-h\s*\{([^}]*)\}/.exec(plannerCss)?.[1] ?? "";
+    expect(head).toMatch(/flex:\s*none/);
+    expect(head).toMatch(/height:\s*auto/);
+    expect(head).toMatch(/min-height:\s*36px/);
+  });
+
   it("both documents are padded the same (24 top · 48 sides, 12-13) on one ground, and the selected row changes its surface, never its weight", () => {
     expect(journalCss).toMatch(/\.jd\s*\{[^}]*padding:\s*var\(--space-8\) calc\(2 \* var\(--space-8\)\)/);
     expect(plannerCss).toMatch(/\.plv-main\s*\{[^}]*padding:\s*var\(--space-8\) calc\(2 \* var\(--space-8\)\)/);
