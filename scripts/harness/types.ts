@@ -68,6 +68,8 @@ export interface Fixtures {
   /** 커밋 전 변경으로 보일 파일 — 실제 최근 커밋의 파일 · 패치. */
   changes: GitChange[];
   patches: Record<string, string>;
+  /** 같은 패치를 파일 전체 맥락으로(`--unified=100000`) — 「맥락 펼치기」. 옛 픽스처에는 없다. */
+  widePatches?: Record<string, string>;
   /** `changes` 중 이 일지들 어디에도 안 적힌 파일 — 「일지 없는 변경」 묶음의 재료. */
   unrecorded: string[];
 }

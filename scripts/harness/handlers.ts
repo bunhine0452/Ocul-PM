@@ -34,6 +34,7 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
   }
   const changes = EMPTY ? [] : fx.changes;
   const patches = fx.patches;
+  const widePatches = fx.widePatches ?? {};
   const unrecorded = EMPTY ? [] : fx.unrecorded;
 
   const norm = (p: unknown) => String(p).replace(/^\.oculpm\/journal\//, "");
@@ -381,7 +382,9 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
       EMPTY ? null : { sha: "0fb53391aa", short_sha: "0fb53391", subject: "chore(journal): 마지막 커밋", changes: [{ path: changes[0]?.path ?? "README.md", op: "M" }] },
     compute_diff: (a) => {
       const p = String(a.path);
-      const patch = patches[p];
+      // 「맥락 펼치기」 는 `context` 를 크게 묻는다 — 파일 전체 맥락의 패치가 있으면 그것을(옛 픽스처면 평소 패치).
+      const wide = typeof a.context === "number" && a.context > 3;
+      const patch = (wide ? widePatches[p] : undefined) ?? patches[p];
       if (!patch) return { path: p, source: { source: "snapshots_unavailable" }, truncated: null };
       return { path: p, source: { source: "git", patch }, truncated: null };
     },
