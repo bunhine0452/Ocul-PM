@@ -27,10 +27,15 @@ export function cleanupPreview(tr: Tr, lanes: readonly RaceLane[], sizes: readon
     const size = byPath.get(lane.path);
     const parts = [tr("race.lane", { n: i + 1 })];
     if (size) {
-      total += size.bytes;
-      over ||= !size.complete;
-      const bytes = formatBytes(size.bytes);
-      parts.push(size.complete ? bytes : tr("race.cleanup.over", { size: bytes }));
+      // `bytes` 는 Rust 의 f64 라 바인딩에서 `number | null` 이다(NaN 은 null 로 온다) — 그러면 그 레인은 못 잰 것으로 친다.
+      if (size.bytes != null) {
+        total += size.bytes;
+        over ||= !size.complete;
+        const bytes = formatBytes(size.bytes);
+        parts.push(size.complete ? bytes : tr("race.cleanup.over", { size: bytes }));
+      } else {
+        over = true;
+      }
       if (size.modified) parts.push(tr("race.cleanup.modified", { when: relativeTime(size.modified, now) }));
     }
     return { text: parts.join(" · ") };
