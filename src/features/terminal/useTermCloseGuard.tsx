@@ -15,6 +15,7 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { useT } from "@/i18n";
 import type { Project } from "@/lib/bindings";
 import { kbd } from "@/lib/kbd";
+import { oculpmLog } from "@/lib/oculpmLog";
 import { numberSessions, sessionLabel, sessionName, sessionWord } from "./status";
 
 export function useTermCloseGuard(projects: Project[]): ReactNode {
@@ -46,7 +47,11 @@ export function useTermCloseGuard(projects: Project[]): ReactNode {
         await exit(0);
         return;
       }
-      await terminalApi.endWindow();
+      // 끝내기가 실패해도 닫기는 이어 간다 — 여기서 던지면 「닫기」 를 눌렀는데 창이 말없이 남았다. 세션이 정말 남아
+      // 있으면 백엔드가 닫기를 다시 멈추고 다시 묻는다(그 물음이 남은 세션을 보인다).
+      await terminalApi.endWindow().catch((e: unknown) => {
+        oculpmLog.warn("terminal", "end window sessions failed", { error: String(e) });
+      });
       await windowApi.closeThisWindow().catch(() => {});
     };
     const off = terminalApi.onCloseAsked((ask) => void answer(ask));
