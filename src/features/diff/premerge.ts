@@ -50,6 +50,11 @@ export interface PremergeInput {
   asked: boolean;
   /** 검증 없는 일지 수(묶음 기준) — 일지 요약이 아직이면 `null`. */
   noEvidence: number | null;
+  /**
+   * 검증을 약하게 만든 파일 경로(#weakened-checks) — `undefined` 면 이 보기에 해당 없음(최근 커밋 보기, 칸이 안 선다),
+   * `null` 이면 아직 모른다.
+   */
+  weakened?: readonly string[] | null;
 }
 
 /** 이름을 「, 」 로 — 많으면 앞 셋과 「외 N」. */
@@ -64,6 +69,19 @@ export function buildPremergeChecks(input: PremergeInput, t: typeof tFn): Premer
   const plans = digest?.plans ?? [];
   const failed = plans.filter((p) => p.last_verdict && !p.last_verdict.passed);
   const stale = plans.filter((p) => p.last_verdict?.passed && p.stale_files.length > 0);
+  // 약화는 판정 다음 — 확인 명령이 통과했어도 그 명령이 약해졌을 수 있다. 해당 없는 보기에서는 칸이 없다.
+  const weakened: PremergeCheck[] =
+    input.weakened === undefined
+      ? []
+      : [
+          {
+            id: "weakened",
+            tone: "warn",
+            count: input.weakened ? input.weakened.length : null,
+            label: t("today.check.kind.weakened"),
+            title: input.weakened && input.weakened.length > 0 ? names(input.weakened, t) : undefined,
+          },
+        ];
   return [
     {
       id: "verdict",
@@ -79,6 +97,7 @@ export function buildPremergeChecks(input: PremergeInput, t: typeof tFn): Premer
       label: t("diff.pre.stale"),
       title: stale.length > 0 ? names(stale.map((p) => p.title), t) : undefined,
     },
+    ...weakened,
     {
       id: "unrecorded",
       tone: input.asked ? "hairline" : "warn",
