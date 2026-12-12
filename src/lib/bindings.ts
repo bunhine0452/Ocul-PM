@@ -319,7 +319,7 @@ export const commands = {
 	 *  — never bubbles `fatal: bad revision 'HEAD'` to the UI. 이미지/바이너리는
 	 *  텍스트 diff 대신 `DiffSource::Binary` 로 내려간다 (파일 카드 렌더).
 	 */
-	computeDiff: (projectId: number, path: string, maxBytes: number, baseline: string | null, ignoreWhitespace: boolean | null) => typedError<DiffResult, string>(__TAURI_INVOKE("compute_diff", { projectId, path, maxBytes, baseline, ignoreWhitespace })),
+	computeDiff: (projectId: number, path: string, maxBytes: number, baseline: string | null, ignoreWhitespace: boolean | null, context: number | null) => typedError<DiffResult, string>(__TAURI_INVOKE("compute_diff", { projectId, path, maxBytes, baseline, ignoreWhitespace, context })),
 	/**
 	 *  변경 diff 화면의 이미지 프리뷰 payload. `compute_diff` 가
 	 *  `DiffSource::Binary { is_image: true }` 를 내려준 파일에 대해 호출된다.

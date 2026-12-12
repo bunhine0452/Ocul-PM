@@ -186,10 +186,35 @@ fn ignore_whitespace_empties_a_whitespace_only_patch() {
     .unwrap();
     std::fs::write(root.join("a.ts"), "if (x) {\n      run();\n}\n").unwrap();
 
-    let plain = diff_patch_capped(root, "a.ts", None, None, 65_536, false).unwrap();
+    let plain = diff_patch_capped(root, "a.ts", None, None, 65_536, false, 3).unwrap();
     assert!(plain.text.contains("+      run();"), "{}", plain.text);
-    let quiet = diff_patch_capped(root, "a.ts", None, None, 65_536, true).unwrap();
+    let quiet = diff_patch_capped(root, "a.ts", None, None, 65_536, true, 3).unwrap();
     assert!(quiet.text.trim().is_empty(), "{}", quiet.text);
+}
+
+/// 「맥락 펼치기」 (12-12 #fold-context) — 같은 git 실행에 `--unified=N` 값만 바뀐다. 평소(3)엔 바뀐 줄에서 먼
+/// 안 바뀐 줄이 빠지고, 크게 물으면 파일 첫 줄 · 끝 줄까지 들어온다.
+#[test]
+fn diff_patch_capped_widens_the_context_on_request() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let before: String = (1..=40).map(|i| format!("line {i}\n")).collect();
+    if !committed_repo(root, &[("a.txt", before.as_str())]) {
+        return; // git unavailable
+    }
+    std::fs::write(
+        root.join("a.txt"),
+        before.replace("line 20\n", "line twenty\n"),
+    )
+    .unwrap();
+
+    let narrow = diff_patch_capped(root, "a.txt", None, None, 65_536, false, 3).unwrap();
+    assert!(narrow.text.contains(" line 17\n"), "{}", narrow.text);
+    assert!(!narrow.text.contains(" line 1\n"), "{}", narrow.text);
+    let wide = diff_patch_capped(root, "a.txt", None, None, 65_536, false, 100_000).unwrap();
+    assert!(wide.text.contains(" line 1\n"), "{}", wide.text);
+    assert!(wide.text.contains(" line 40\n"), "{}", wide.text);
+    assert!(wide.text.contains("+line twenty\n"), "{}", wide.text);
 }
 
 /// 커밋 하나가 선 임시 저장소 — `files` 를 쓰고 커밋한다. git 이 없으면 `false`.
@@ -230,11 +255,11 @@ fn working_patch_tells_a_whitespace_only_file_from_an_untracked_one() {
     std::fs::write(root.join("a.ts"), "if (x) {\n      run();\n}\n").unwrap();
     std::fs::write(root.join("new.ts"), "export const fresh = 1;\n").unwrap();
 
-    let ws = working_patch(root, "a.ts", 65_536, true);
+    let ws = working_patch(root, "a.ts", 65_536, true, 3);
     assert!(matches!(ws, Ok(Working::WhitespaceOnly)), "{ws:?}");
-    let untracked = working_patch(root, "new.ts", 65_536, true);
+    let untracked = working_patch(root, "new.ts", 65_536, true, 3);
     assert!(matches!(untracked, Ok(Working::Empty)), "{untracked:?}");
-    let plain = working_patch(root, "a.ts", 65_536, false);
+    let plain = working_patch(root, "a.ts", 65_536, false, 3);
     assert!(
         matches!(&plain, Ok(Working::Patch(p)) if p.text.contains("+      run();")),
         "{plain:?}"
@@ -256,7 +281,7 @@ fn assert_long_line_patch_shows_a_changed_line(banner: &str) {
     )
     .unwrap();
 
-    let capped = diff_patch_capped(root, "app.min.js", None, None, 65_536, false).unwrap();
+    let capped = diff_patch_capped(root, "app.min.js", None, None, 65_536, false, 3).unwrap();
     let cut = capped.cut.expect("200KB 패치는 잘린다");
     assert!(cut.total > 200_000, "{}", cut.total);
     assert!(cut.shown <= 65_536, "{}", cut.shown);

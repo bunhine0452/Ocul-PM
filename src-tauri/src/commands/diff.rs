@@ -101,6 +101,9 @@ pub async fn compute_diff(
     baseline: Option<String>,
     // 공백 무시 (`git diff -w`) — git 갈래에만 걸린다. 스냅샷 · 새 파일 갈래는 그대로.
     ignore_whitespace: Option<bool>,
+    // 바뀐 줄 둘레의 안 바뀐 줄 수 (12-12 #fold-context) — git 갈래의 `--unified=N`, 스냅샷 갈래의 맥락 반경.
+    // 없으면 3(평소 보기), 「맥락 펼치기」 는 파일 전체만큼을 묻는다. `context_lines` 가 자른다.
+    context: Option<u32>,
 ) -> Result<DiffResult, String> {
     let project = db
         .list_projects()
@@ -118,6 +121,7 @@ pub async fn compute_diff(
     let max_bytes = max_bytes as usize;
     let is_last_commit = baseline.as_deref() == Some("last_commit");
     let ignore_ws = ignore_whitespace.unwrap_or(false);
+    let context = context_lines(context);
 
     // 이미지 확장자는 diff 출력과 무관하게 항상 파일 카드로 — untracked 이미지는
     // git diff 가 빈 패치를 내놓아 "Binary files …" 감지에 걸리지 않는다.
@@ -129,7 +133,8 @@ pub async fn compute_diff(
     // git·디스크는 전부 blocking 풀에서 — DB 조회(스냅샷)만 여기서 기다린다.
     if is_last_commit {
         let r = root.clone();
-        let result = blocking(move || committed_diff(&r, path, max_bytes, ignore_ws)).await?;
+        let result =
+            blocking(move || committed_diff(&r, path, max_bytes, ignore_ws, context)).await?;
         if let DiffSource::Git { patch } = &result.source {
             if patch_reports_binary(patch) {
                 let source = binary_source(&db, project_id, &root, &result.path, false, true).await;
@@ -140,7 +145,7 @@ pub async fn compute_diff(
     }
 
     let (r, p) = (root.clone(), path.clone());
-    let patch = blocking(move || Ok(working_patch(&r, &p, max_bytes, ignore_ws))).await?;
+    let patch = blocking(move || Ok(working_patch(&r, &p, max_bytes, ignore_ws, context))).await?;
     match patch {
         // git 이 직접 바이너리라고 판정한 경우 (tracked 바이너리의 수정/삭제/스테이지된 추가).
         Ok(Working::Patch(capped)) if patch_reports_binary(&capped.text) => {
@@ -152,12 +157,22 @@ pub async fn compute_diff(
         // git succeeded but produced an empty patch — for tracked files
         // that's the truth (HEAD == disk); for untracked files git silently
         // returns empty. Try the snapshot to disambiguate.
-        Ok(Working::Empty) => snapshot_diff(&db, project_id, &root, path, max_bytes).await,
+        Ok(Working::Empty) => snapshot_diff(&db, project_id, &root, path, max_bytes, context).await,
         Err(e) if is_recoverable_git_failure(&e) => {
-            snapshot_diff(&db, project_id, &root, path, max_bytes).await
+            snapshot_diff(&db, project_id, &root, path, max_bytes, context).await
         }
         Err(e) => Err(e),
     }
+}
+
+/// 평소 보기의 맥락 줄 수 — `git diff` 의 기본값과 같다.
+const DEFAULT_CONTEXT: u32 = 3;
+/// 맥락 줄 수의 상한 — 「맥락 펼치기」 가 묻는 값. 이보다 긴 파일은 어차피 `max_bytes` 에서 잘린다.
+const MAX_CONTEXT: u32 = 100_000;
+
+/// IPC 인자의 맥락 줄 수 → 실제로 넘길 값. 없으면 3, `0..=100000` 으로 자른다.
+fn context_lines(context: Option<u32>) -> u32 {
+    context.unwrap_or(DEFAULT_CONTEXT).min(MAX_CONTEXT)
 }
 
 /// 작업 트리 대 `HEAD` 의 답 셋. 세 갈래는 `git/tests.rs` 의 픽스처 저장소가 문다(git 을 띄우는 시험의 자리).
@@ -177,13 +192,14 @@ pub(crate) fn working_patch(
     path: &str,
     max_bytes: usize,
     ignore_ws: bool,
+    context: u32,
 ) -> Result<Working, String> {
-    let patch = git::diff_patch_capped(root, path, None, None, max_bytes, ignore_ws)?;
+    let patch = git::diff_patch_capped(root, path, None, None, max_bytes, ignore_ws, context)?;
     if !patch.text.trim().is_empty() {
         return Ok(Working::Patch(patch));
     }
     if ignore_ws
-        && !git::diff_patch_capped(root, path, None, None, max_bytes, false)?
+        && !git::diff_patch_capped(root, path, None, None, max_bytes, false, context)?
             .text
             .trim()
             .is_empty()
@@ -255,9 +271,19 @@ fn committed_diff(
     path: String,
     max_bytes: usize,
     ignore_ws: bool,
+    context: u32,
 ) -> Result<DiffResult, String> {
-    let range =
-        |from| git::diff_patch_capped(root, &path, Some(from), Some("HEAD"), max_bytes, ignore_ws);
+    let range = |from| {
+        git::diff_patch_capped(
+            root,
+            &path,
+            Some(from),
+            Some("HEAD"),
+            max_bytes,
+            ignore_ws,
+            context,
+        )
+    };
     let patch = match range("HEAD~1") {
         Ok(p) => p,
         Err(e) if is_recoverable_git_failure(&e) => range(git::EMPTY_TREE)?,
@@ -458,6 +484,7 @@ async fn snapshot_diff(
     root: &std::path::Path,
     path: String,
     max_bytes: usize,
+    context: u32,
 ) -> Result<DiffResult, String> {
     let abs = crate::path_guard::secure_join(root, &path)?;
     let snapshot = db
@@ -466,7 +493,12 @@ async fn snapshot_diff(
         .map_err(|e| e.to_string())?
         .map(|s| s.content);
     // 디스크 읽기·diff 렌더는 blocking 풀에서.
-    blocking(move || Ok(diff_against_snapshot(&abs, path, snapshot, max_bytes))).await?
+    blocking(move || {
+        Ok(diff_against_snapshot(
+            &abs, path, snapshot, max_bytes, context,
+        ))
+    })
+    .await?
 }
 
 /// [`snapshot_diff`] 의 동기 몸통 — 스냅샷(없으면 `None`) 대 디스크.
@@ -475,6 +507,7 @@ fn diff_against_snapshot(
     path: String,
     snapshot: Option<Vec<u8>>,
     max_bytes: usize,
+    context: u32,
 ) -> Result<DiffResult, String> {
     let Some(snapshot) = snapshot else {
         // 스냅샷도 git baseline 도 없는 신규 파일. 바이너리면 깨진 문자 나열 대신 파일 카드로.
@@ -542,7 +575,7 @@ fn diff_against_snapshot(
 
     let prev_text = String::from_utf8_lossy(&snapshot);
     let next_text = String::from_utf8_lossy(&disk_content);
-    let patch = render_unified_diff_capped(&path, &prev_text, &next_text, max_bytes);
+    let patch = render_unified_diff_capped(&path, &prev_text, &next_text, max_bytes, context);
     Ok(DiffResult::capped(path, patch, |patch| {
         DiffSource::Snapshot { patch }
     }))
@@ -668,7 +701,7 @@ mod tests {
         let abs = dir.path().join("big.log");
         let body: String = (0..20_000).map(|i| format!("log line {i:06}\n")).collect();
         std::fs::write(&abs, &body).unwrap();
-        let r = diff_against_snapshot(&abs, "big.log".into(), None, 64 * 1024).unwrap();
+        let r = diff_against_snapshot(&abs, "big.log".into(), None, 64 * 1024, 3).unwrap();
         let DiffSource::NewFile { patch } = &r.source else {
             panic!("expected new_file, got {:?}", r.source);
         };
@@ -679,15 +712,54 @@ mod tests {
         assert!(!patch.contains("truncated"));
         // 작은 새 파일은 통째로, 끝 줄바꿈 뒤 빈 조각 없이.
         std::fs::write(&abs, "a\nb\n").unwrap();
-        let r = diff_against_snapshot(&abs, "big.log".into(), None, 64 * 1024).unwrap();
+        let r = diff_against_snapshot(&abs, "big.log".into(), None, 64 * 1024, 3).unwrap();
         assert!(r.truncated.is_none());
         assert!(
             matches!(&r.source, DiffSource::NewFile { patch } if patch.ends_with("@@ -0,0 +1,2 @@\n+a\n+b\n"))
         );
         // 디스크에 없으면(지워진 신규 파일) 보여 줄 것이 없다.
-        let gone = diff_against_snapshot(&dir.path().join("gone.txt"), "gone.txt".into(), None, 64)
-            .unwrap();
+        let gone =
+            diff_against_snapshot(&dir.path().join("gone.txt"), "gone.txt".into(), None, 64, 3)
+                .unwrap();
         assert!(matches!(gone.source, DiffSource::SnapshotsUnavailable));
+    }
+
+    /// 맥락 줄 수 (12-12 #fold-context) — 없으면 평소 3, 큰 값은 상한에서 자른다.
+    #[test]
+    fn context_lines_default_to_three_and_cap_at_the_limit() {
+        assert_eq!(context_lines(None), 3);
+        assert_eq!(context_lines(Some(0)), 0);
+        assert_eq!(context_lines(Some(100_000)), 100_000);
+        assert_eq!(context_lines(Some(u32::MAX)), 100_000);
+    }
+
+    /// 스냅샷 갈래도 맥락을 받는다 — 멀리 떨어진 안 바뀐 줄은 평소엔 빠지고, 펼치면 들어온다.
+    #[test]
+    fn snapshot_diff_widens_its_context_on_request() {
+        let dir = tempfile::tempdir().unwrap();
+        let abs = dir.path().join("a.txt");
+        let before: String = (1..=40).map(|i| format!("line {i}\n")).collect();
+        let after = before.replace("line 20\n", "line twenty\n");
+        std::fs::write(&abs, &after).unwrap();
+        let snap = Some(before.into_bytes());
+        let narrow =
+            diff_against_snapshot(&abs, "a.txt".into(), snap.clone(), 64 * 1024, 3).unwrap();
+        let DiffSource::Snapshot { patch } = &narrow.source else {
+            panic!("expected snapshot, got {:?}", narrow.source);
+        };
+        assert!(
+            patch.contains(" line 17\n") && !patch.contains(" line 16\n"),
+            "{patch}"
+        );
+        let wide = diff_against_snapshot(&abs, "a.txt".into(), snap, 64 * 1024, 100_000).unwrap();
+        let DiffSource::Snapshot { patch } = &wide.source else {
+            panic!("expected snapshot, got {:?}", wide.source);
+        };
+        assert!(
+            patch.contains(" line 1\n") && patch.contains(" line 40\n"),
+            "{patch}"
+        );
+        assert!(patch.contains("+line twenty\n"), "{patch}");
     }
 
     /// 생성된 파일 — 맨 위의 표지로만 가린다. 본문 깊은 곳의 「generated by」 는 아니다.
