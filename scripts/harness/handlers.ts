@@ -4,12 +4,14 @@
 // URL 인자: theme=dark|light · lang=en|ko · start=1 · empty=1 · wait=1(Claude 기다림·질문) · pc=blue…(프로젝트 색)
 //          fail=1(첫 계획 판정을 ✗ 로) · now=<ISO> · keep=1(저장된 화면 · 필터를 둔다)
 import type { TermInfo } from "@/lib/bindings";
+import pkg from "../../package.json";
 import { digestOf, groupChanges, summaryOf, toFileOp } from "./derive";
 import type { Args, Fixtures, FixtureJournal, FixturePlan, Typed } from "./types";
 
 const ROOT = "/Users/dev/git/ai-pm";
 const DATA_DIR = "/Users/dev/Library/Application Support/com.ocul.pm";
-const VERSION = "4.12.1";
+// 설정의 플러그인 · 앱 판 줄이 지금 판을 말하게 — 박아 둔 값은 릴리스마다 낡는다(4.16.0 인데 4.12.1 로 찍혔다).
+const VERSION: string = pkg.version;
 
 type Harness = (cmd: string, a: Args) => Promise<unknown>;
 

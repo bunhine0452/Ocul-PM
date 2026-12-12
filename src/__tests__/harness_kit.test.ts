@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve as resolvePath } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { createHandle } from "../../scripts/harness/handlers";
@@ -164,6 +165,41 @@ describe("handlers.ts — the tab badge, Today and the diff screen say the same 
     const handle = createHandle(fx, new URLSearchParams());
     expect(await handle("no_such_command", {})).toBeNull();
     expect(w.__ipcMissing.no_such_command).toBe(1);
+  });
+});
+
+describe("report.mjs — _report.json holds values, not JSON strings", () => {
+  // 되돌리면 깨진다: 문자열째 적으면 `"{}"` 의 길이 2 가 「핸들러 없는 명령 2개」로 읽힌다.
+  type Sheet = { ipcMissing: string[]; ipcErrors: string[]; dump?: unknown };
+  type Kit = { tidy: (o: Record<string, unknown>) => Sheet; problemsOf: (o: Record<string, unknown>) => string[] };
+  const load = async () => (await import(/* @vite-ignore */ pathToFileURL(resolvePath(ROOT, "scripts/harness/report.mjs")).href)) as Kit;
+  const base = { name: "x", exceptions: [], stepFailures: [], mounted: true };
+
+  it("turns the stringified fields into a name list, an array and an object", async () => {
+    const { tidy } = await load();
+    const clean = tidy({ ...base, ipcMissing: "{}", ipcErrors: "[]", dump: '{"clippedCount":0}' });
+    expect(clean.ipcMissing).toEqual([]);
+    expect(clean.ipcErrors).toEqual([]);
+    expect(clean.dump).toEqual({ clippedCount: 0 });
+    const drift = tidy({ ...base, ipcMissing: '{"new_cmd":3,"other":1}', ipcErrors: '["a: boom"]' });
+    expect(drift.ipcMissing).toEqual(["new_cmd", "other"]);
+    expect(drift.ipcErrors).toEqual(["a: boom"]);
+    expect("dump" in drift).toBe(false);
+  });
+
+  it("names the problems of a sheet, and reads an old string-shaped report too", async () => {
+    const { problemsOf } = await load();
+    expect(problemsOf({ ...base, ipcMissing: "{}", ipcErrors: "[]" })).toEqual([]);
+    // 문구는 한국어(하네스 출력)라 여기서는 개수와 명령 이름만 본다.
+    const bad = problemsOf({ ...base, ipcMissing: ["new_cmd"], ipcErrors: [], mounted: false });
+    expect(bad).toHaveLength(2);
+    expect(bad[0]).toContain("new_cmd");
+  });
+
+  it("the settings version line follows package.json", async () => {
+    const fx = { workdays: ["20261213"], journals: [], plans: [], changes: [], patches: {}, unrecorded: [], nowIso: "2026-12-13T18:20:00+09:00" } as unknown as Fixtures;
+    const info = (await createHandle(fx, new URLSearchParams())("app_info", {})) as { version: string };
+    expect(info.version).toBe((JSON.parse(read("package.json")) as { version: string }).version);
   });
 });
 
