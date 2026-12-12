@@ -145,13 +145,19 @@ pub fn links_in_argv<S: AsRef<str>>(argv: &[S]) -> Vec<String> {
         .collect()
 }
 
+/// 거절한 링크를 로그에 적는 모양 — 앞 200자만, 제어 문자는 뺀다. 링크는 웹페이지가 지은 글이고, 길이 상한
+/// ([`MAX_URL_BYTES`])을 넘겨 거절한 것은 그 길이 그대로 온다 — 통째로 적으면 링크 한 줄이 로그를 채운다.
+fn for_log(raw: &str) -> String {
+    raw.chars().filter(|c| !c.is_control()).take(200).collect()
+}
+
 /// 링크 하나를 프런트로 넘긴다. **여기서 무엇도 실행하지 않는다** — 창을
 /// 앞으로 불러오고 확인 시트를 띄우게 하는 것이 전부다.
 pub fn dispatch(app: &tauri::AppHandle, raw: &str) {
     let link = match parse(raw) {
         Ok(link) => link,
         Err(e) => {
-            tracing::warn!(url = raw, error = ?e, "deep link refused");
+            tracing::warn!(url = %for_log(raw), error = ?e, "deep link refused");
             return;
         }
     };
@@ -178,6 +184,15 @@ pub fn dispatch(app: &tauri::AppHandle, raw: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 거절한 링크는 로그에 앞 200자만 남긴다 — 길이 상한을 넘겨 거절한 링크를 통째로 적지 않는다.
+    #[test]
+    fn a_refused_link_is_logged_short_and_without_control_characters() {
+        let long = format!("oculpm://open?project={}", "가".repeat(5_000));
+        assert!(parse(&long).is_err());
+        assert_eq!(for_log(&long).chars().count(), 200);
+        assert_eq!(for_log("oculpm://x\n\u{1b}[31my"), "oculpm://x[31my");
+    }
 
     /// 회귀 (2026-09-07 감사) — 쿼리 디코더가 `%` 뒤의 멀티바이트 문자에서
     /// 패닉했다. **웹페이지가 링크 한 줄로 유발할 수 있는** 자리였다: 딥링크는
