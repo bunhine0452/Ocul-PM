@@ -36,8 +36,6 @@ interface JournalListProps {
   /** 검색 발췌 (경로 → 한 줄). */
   excerpts?: ReadonlyMap<string, string>;
   query?: string;
-  /** 「검증 없는 것만」 이 켜졌다 — 줄이 전부 그것이라 날짜 머리의 「검증 없음 N」 은 같은 말이다. */
-  onlyMissing?: boolean;
   /** 목록 아래 손잡이(더 보기) — 화면이 정한다. */
   footer?: ReactNode;
   /** 목록 위 고지(못 읽었다). */
@@ -64,7 +62,6 @@ export const JournalList = memo(function JournalList({
   showAgent,
   excerpts,
   query,
-  onlyMissing = false,
   footer,
   notice,
   empty,
@@ -94,23 +91,22 @@ export const JournalList = memo(function JournalList({
       {views.map((v) => {
         const heading = ranked ? t("journal.searchResults") : dayHeading(v.workday, todayKey, lang, t);
         const headId = `jl-day-${v.workday || "ranked"}`;
-        // 머리의 수는 다른 곳이 말하지 않는 것만 — 관련도 묶음의 건수는 숫자 줄(「조건에 맞는 N」)이, 「검증 없는
-        // 것만」 이 켜진 동안의 검증 없음 수는 그 단추가 이미 말한다.
-        const showCount = !ranked;
-        const showMissing = v.missing > 0 && !onlyMissing;
+        // 머리의 수는 「증거가 선 일지/증거가 필요한 일지」(영수증 규칙 5 — 오늘의 원장 합계와 같은 셈). 증거가 필요한 일지가
+        // 없는 날은 수를 세우지 않는다. 관련도 묶음의 건수는 숫자 줄(「조건에 맞는 N」)이 말한다.
+        const showCount = !ranked && v.judged > 0;
+        const countLabel = t("today.work.totalProven", { n: v.proven, of: v.judged });
         return (
           <section key={v.workday || "ranked"} className="jl-day" role="group" aria-labelledby={headId}>
-            <h3 className="jl-dayh" id={headId}>
+            <h3 className="jl-dayh sec-head" id={headId}>
               <span id={`${headId}-name`}>{heading}</span>
-              <span className="jl-dayn">
-                {showCount ? v.count : null}
-                {showMissing ? (
-                  <>
-                    {showCount ? " · " : null}
-                    {t("journal.evidence.missing")} <b className="jl-warn-n">{v.missing}</b>
-                  </>
-                ) : null}
-              </span>
+              {showCount ? (
+                <span className="jl-dayn" title={countLabel}>
+                  <span className="sr-only">{countLabel}</span>
+                  <span aria-hidden="true">
+                    {v.proven}/{v.judged}
+                  </span>
+                </span>
+              ) : null}
             </h3>
             {/* 날마다 선 목록의 이름은 그 날 — 모두 같은 「일지 목록」 이면 스크린 리더가 같은 이름을 날 수만큼 읽었다. */}
             <div role="listbox" aria-labelledby={`${headId}-name`} className="jl-rows">

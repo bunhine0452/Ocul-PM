@@ -17,7 +17,7 @@ import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { JournalScreenV2, __resetJournalMemory } from "@/features/oculpm/JournalScreenV2";
 import { requestOnlyMissing, resetOnlyMissing } from "@/features/oculpm/onlyMissing";
 import { t } from "@/i18n";
-import { entry, jfx, resetJournalFixtures } from "./journalHarness";
+import { entry, jfx, resetJournalFixtures, openFilter } from "./journalHarness";
 
 const DAY = "20260531";
 const todayRows = [0, 1, 2].map((i) =>
@@ -58,7 +58,7 @@ describe("SCR-05 — the day scope filters entries, not day groups", () => {
     await waitFor(() => expect(jfx.searches).toContain("alpha"));
     // 관련도 순(기본)은 날 머리 없는 한 묶음 — 그 안에서 그날 것만, 관련도 순서 그대로 남는다.
     await waitFor(() => expect(paths(container)).toEqual(todayRows.map((e) => e.relative_path)));
-    expect(screen.getByRole("radio", { name: t("journal.order.rank") })).toHaveAttribute("aria-checked", "true");
+    expect(within(openFilter(t("journal.orderAria"))).getByRole("radio", { name: t("journal.order.rank") })).toHaveAttribute("aria-checked", "true");
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelector(".jl-only .jl-warn-n")?.textContent).toBe("3");
   });
@@ -87,11 +87,13 @@ describe("SCR-05 — 'today only' is a toggle that stays put", () => {
     expect(toggle).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("while narrowed to the day the period radio is not drawn; widened, it is back with 'last 14 days' blocked", async () => {
+  it("while narrowed to the day the period filter is not drawn; widened, it is back with 'last 14 days' blocked", async () => {
     const { toggle } = await renderScoped();
-    expect(screen.queryByRole("radiogroup", { name: t("journal.periodAria") })).toBeNull();
+    const periodButton = () => screen.queryAllByRole("button").find((b) => b.getAttribute("aria-label")?.startsWith(`${t("journal.periodAria")} `));
+    expect(periodButton()).toBeUndefined();
     fireEvent.click(toggle);
-    const period = await screen.findByRole("radiogroup", { name: t("journal.periodAria") });
+    await waitFor(() => expect(periodButton()).toBeDefined());
+    const period = openFilter(t("journal.periodAria"));
     expect(within(period).getByRole("radio", { name: t("journal.period.all") })).toHaveAttribute("aria-checked", "true");
     expect(within(period).getByRole("radio", { name: t("journal.period.recent") })).toHaveAttribute("aria-disabled", "true");
   });

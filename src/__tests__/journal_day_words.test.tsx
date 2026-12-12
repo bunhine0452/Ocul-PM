@@ -15,7 +15,7 @@ const lastYear = String(Number(today.slice(0, 4)) - 1);
 // 오늘 · 어제 · 지난주 어느 날 · 지난해 — ⌘K 가 일지를 찾아 줄 수 있는 날들.
 const DAYS = [today, shiftWorkday(today, -1), shiftWorkday(today, -5), `${lastYear}1104`];
 
-const view = (workday: string): DayView => ({ workday, count: 1, missing: 0, shown: [], folded: [], open: false });
+const view = (workday: string): DayView => ({ workday, count: 1, missing: 0, judged: 0, proven: 0, shown: [], folded: [], open: false });
 
 function headings(): string[] {
   const { container } = render(

@@ -30,6 +30,7 @@ import { JournalScreenV2, __resetJournalMemory } from "@/features/oculpm/Journal
 import { WorkspaceProvider, useWorkspace } from "@/contexts/WorkspaceContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { t } from "@/i18n";
+import { collectScreenActions } from "@/lib/screenActions";
 import { detail, item, pemit, pfx, plan, resetPlanFixtures, stage } from "./plannerHarness";
 import { entry, jfx, resetJournalFixtures } from "./journalHarness";
 
@@ -156,16 +157,19 @@ describe("journal — the detail belongs to the entry on screen", () => {
   it("a late answer to 'read' on a does not land on b", async () => {
     seed();
     jfx.holdVerify = true;
-    const { container, findByRole } = renderJournal();
-    fireEvent.click(await findByRole("button", { name: t("entry.verify"), pressed: false }));
+    const { container } = renderJournal();
+    // 읽음은 ⌘K 동작(12-13) — 팔레트가 읽는 그대로 찾아 누른다.
+    const readAction = () => collectScreenActions(container).find((a) => a.label === t("entry.verify") || a.label === t("journal.palette.unread"));
+    await waitFor(() => expect(readAction()?.label).toBe(t("entry.verify")));
+    fireEvent.click(readAction()!.el);
     await waitFor(() => expect(jfx.verified).toHaveLength(1));
     fireEvent.keyDown(container.querySelector(".jl-split")!, { key: "j" });
     await waitFor(() => expect(container.querySelector(".jd-title")?.textContent).toBe("Entry B"));
     act(() => jfx.held.splice(0).forEach((go) => go()));
     await act(async () => {});
-    const read = container.querySelector(".jd-read") as HTMLButtonElement;
-    expect(read.getAttribute("aria-pressed")).toBe("false");
-    expect(read.textContent).toBe(`${t("entry.verify")}v`);
+    // b 는 읽지 않은 채다 — 동작은 여전히 「읽음 표시」, 메타 줄에 읽음이 없다.
+    expect(readAction()?.label).toBe(t("entry.verify"));
+    expect(container.querySelector(".jd-meta")?.textContent).not.toContain(t("entry.verified"));
     expect(jfx.verified).toEqual([{ relativePath: "20260531/F/1200_a.md", verified: true }]);
   });
 });

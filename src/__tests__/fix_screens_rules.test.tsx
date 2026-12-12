@@ -290,9 +290,9 @@ describe("V-08 — inside a human line only the machine text is mono", () => {
     expect(out.textContent).toContain(summary);
     expect(rule("components/verdictLine.css", ".vl-out")).toMatch(/font-family:\s*var\(--font\)/);
     expect(rule("components/verdictLine.css", ".vl-out .mono")).toMatch(/font-family:\s*var\(--mono\)/);
-    // 검증 상자 · 바닥줄도 상자는 본문 서체, 안의 기계 글씨만 mono.
-    expect(rule("features/oculpm/journal.css", ".jd-term")).not.toMatch(/font-family/);
-    expect(rule("features/oculpm/journal.css", ".jd-term .mono")).toMatch(/font-family:\s*var\(--mono\)/);
+    // 검증 판 밖의 사람 글 · 바닥줄도 본문 서체, 안의 기계 글씨만 mono (판 안의 명령 · 결과 줄은 통째로 기계 글씨다).
+    expect(rule("features/oculpm/journal.css", ".jd-vrest")).not.toMatch(/font-family/);
+    expect(rule("features/oculpm/journal.css", ".jd-vrest .mono")).toMatch(/font-family:\s*var\(--mono\)/);
     expect(rule("features/diff/changes.css", ".def-line .mono")).toMatch(/font-family:\s*var\(--mono\)/);
     render(<MachineText text="`x`" />);
   });

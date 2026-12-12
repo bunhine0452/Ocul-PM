@@ -18,10 +18,14 @@ import { JournalScreenV2, __resetJournalMemory } from "@/features/oculpm/Journal
 import { ManualEntryModalV2 } from "@/features/oculpm/ManualEntryModalV2";
 import { setLangSetting, t } from "@/i18n";
 import { kbd } from "@/lib/kbd";
+import { collectScreenActions } from "@/lib/screenActions";
 import { localWorkdayKey } from "@/lib/workday";
 import { workdayDate } from "@/lib/workdayLabel";
 import { read } from "./designFs";
-import { entry, jfx, resetJournalFixtures } from "./journalHarness";
+import { entry, jfx, openFilter, resetJournalFixtures } from "./journalHarness";
+
+/** ⌘K 「지금 화면」 이 읽는 동작 하나(이름으로) — 읽음 표시는 12-13 부터 팔레트 동작이다. */
+const action = (root: HTMLElement, label: string) => collectScreenActions(root).find((a) => a.label === label);
 
 function renderDetail(e = entry({ type: "bug", evidence: 2 }), planLinks: Parameters<typeof JournalDetail>[0]["planLinks"] = []) {
   return render(
@@ -48,16 +52,21 @@ afterEach(() => {
   setLangSetting("ko");
 });
 
-describe("V-08 — the verification box is body type; only commands and results are mono", () => {
-  it("the agent's sentence is not drawn in a monospace fallback", async () => {
+describe("V-08 → 12-13 — the verification panel: machine text in rows, the agent's sentence stays body type", () => {
+  it("one row per command (command · result end), and the sentence it could not read is prose without mono", async () => {
     const e = entry({ relative_path: "20260531/B/1000_v.md", type: "bug", evidence: 2 });
     jfx.bodies[e.relative_path] = "[x] t\n\n## Verification\n- after merge: `pnpm test` 1652 passed · not eyeballed on the installed build\n";
     const { container } = renderDetail(e);
-    await waitFor(() => expect(container.querySelector(".jd-term")).not.toBeNull());
-    const box = container.querySelector(".jd-term")!;
-    expect(box.tagName).not.toBe("PRE");
-    expect([...box.querySelectorAll(".mono")].map((m) => m.textContent)).toEqual(["pnpm test 1652 passed"]);
-    expect(box.textContent).toBe("after merge: pnpm test 1652 passed · not eyeballed on the installed build");
+    await waitFor(() => expect(container.querySelector(".jd-vrow")).not.toBeNull());
+    const row = container.querySelector(".jd-vrow")!;
+    expect(row.querySelector(".jd-vc")?.textContent).toBe("pnpm test");
+    expect(row.querySelector(".jd-vo")?.textContent).toBe("1652 passed");
+    expect(row.querySelector('.jd-vk [role="img"], .jd-vk[role="img"]')?.getAttribute("aria-label")).toBe(t("verdict.pass"));
+    expect(container.querySelector(".jd-vlabel")?.textContent).toBe("after merge");
+    const prose = container.querySelector(".jd-vrest")!;
+    expect(prose.tagName).not.toBe("PRE");
+    expect(prose.textContent).toBe("after merge: not eyeballed on the installed build");
+    expect(prose.querySelector(".mono")).toBeNull();
   });
 });
 
@@ -74,23 +83,24 @@ describe("RC-23 — one date word on the journal screen, English included", () =
     expect(meta.textContent).toContain(`${date} 14:02`);
     expect(meta.querySelector(".mono")?.textContent).toBe("14:02");
     expect(meta.textContent).not.toMatch(/\b\d{1,2}\/\d{1,2}\b/);
-    fireEvent.click(within(container.querySelector(".jd-verify") as HTMLElement).getByRole("button", { name: t("entry.verify") }));
+    fireEvent.click(action(container, t("entry.verify"))!.el);
     await waitFor(() => expect(meta.textContent).toContain(t("journal.readOn", { date: workdayDate(localWorkdayKey(), "en") })));
     expect(meta.textContent).not.toMatch(/\b\d{1,2}\/\d{1,2}\b/);
   });
 });
 
 describe("RC-19 — the journal head uses the app's radio group (no local copy)", () => {
-  it("period · type are radiogroups; while filtering by verification 'last 14 days' is blocked and says why", async () => {
+  it("period · type open (▾) into radiogroups; while filtering by verification 'last 14 days' is blocked and says why", async () => {
     jfx.byWorkday["20260531"] = [entry({ relative_path: "20260531/B/1100_m.md", type: "bug", evidence: 0 })];
     jfx.allPeriod = jfx.byWorkday["20260531"];
     const { container } = renderJournal();
-    const period = await screen.findByRole("radiogroup", { name: t("journal.periodAria") });
+    await waitFor(() => expect(container.querySelector(".jl-item")).not.toBeNull());
+    const period = openFilter(t("journal.periodAria"));
     expect(within(period).getAllByRole("radio")).toHaveLength(2);
-    expect(screen.getByRole("radiogroup", { name: t("journal.typeFilterAria") })).toBeInTheDocument();
+    expect(openFilter(t("journal.typeFilterAria"))).toBeInTheDocument();
     expect(container.querySelector('[role="tab"], [role="tablist"]')).toBeNull();
     fireEvent.click(container.querySelector(".jl-only") as HTMLElement);
-    const recent = await within(screen.getByRole("radiogroup", { name: t("journal.periodAria") })).findByRole("radio", { name: t("journal.period.recent") });
+    const recent = await within(openFilter(t("journal.periodAria"))).findByRole("radio", { name: t("journal.period.recent") });
     await waitFor(() => expect(recent).toHaveAttribute("aria-disabled", "true"));
     expect(recent).toHaveAttribute("title", t("journal.period.locked"));
   });
@@ -98,17 +108,17 @@ describe("RC-19 — the journal head uses the app's radio group (no local copy)"
   // 위 DOM 단언은 옛 지역 라디오로도 통과한다 — 「지역 사본 없음」 은 소스가 문다.
   it("JournalHead draws RadioSeg and keeps no radio role or arrow-key handling of its own", () => {
     const src = read("features/oculpm/JournalHead.tsx");
-    expect(src).toContain('import { RadioSeg } from "@/components/RadioSeg";');
-    expect(src).not.toMatch(/role=["{]|aria-checked|onKeyDown|"Arrow(?:Left|Right|Up|Down)"/);
+    expect(src).toMatch(/import \{ RadioSeg\b[^}]*\} from "@\/components\/RadioSeg";/);
+    // ▾ 칸은 Esc 로 닫는 것만 듣는다 — 방향키 · 라디오 역할은 RadioSeg 의 것이다.
+    expect(src).not.toMatch(/role=["{]|aria-checked|"Arrow(?:Left|Right|Up|Down)"/);
   });
 });
 
 describe("V-06 — 'mark read' carries the same key mark as Today's", () => {
-  it("the detail's read button says v (the key the screen listens to), outside its accessible name", async () => {
-    const { findByRole } = renderDetail(entry({ relative_path: "20260531/B/1000_k.md", type: "bug", evidence: 2 }));
-    const btn = await findByRole("button", { name: t("entry.verify"), pressed: false });
-    expect(btn.querySelector(".kbd[aria-hidden='true']")?.textContent).toBe("v");
-    expect(btn.textContent).toBe(`${t("entry.verify")}v`);
+  it("the ⌘K read action says v (the key the screen listens to), outside its name", async () => {
+    const { container } = renderDetail(entry({ relative_path: "20260531/B/1000_k.md", type: "bug", evidence: 2 }));
+    await waitFor(() => expect(action(container, t("entry.verify"))).toBeDefined());
+    expect(action(container, t("entry.verify"))?.shortcut).toBe("v");
   });
 });
 

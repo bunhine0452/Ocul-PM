@@ -88,6 +88,10 @@ import { isConfirmed, isStaleVerified } from "@/features/oculpm/verified";
 import { evidenceStateOf } from "@/features/oculpm/evidenceState";
 import { verificationLines, withoutVerification } from "@/features/oculpm/verification";
 import { NAV_BUS } from "@/lib/navRegistry";
+import { collectScreenActions } from "@/lib/screenActions";
+
+/** ⌘K 「지금 화면」 이 읽는 동작 하나(이름으로) — 읽음 표시는 12-13 부터 팔레트 동작이다(`PaletteOnly`). */
+const action = (root: HTMLElement, label: string) => collectScreenActions(root).find((a) => a.label === label);
 
 function renderRow(entry: JournalEntrySummary) {
   return render(<JournalRow entry={entry} selected={false} onSelect={() => {}} />);
@@ -176,9 +180,9 @@ describe("검증 칸 읽기", () => {
 });
 
 describe("목록 행 — 증거 표시", () => {
-  it("증거 없음은 경고 칩", () => {
+  it("증거 없음은 경고 낱말 (줄 오른쪽, 호박)", () => {
     const { container } = renderRow(summary({ type: "bug", evidence: 0 }));
-    expect(container.querySelector(".chip.warn")?.textContent).toBe("검증 없음");
+    expect(container.querySelector(".jl-mk .is-warn")?.textContent).toBe("검증 없음");
   });
   it("명령 증거도 사람의 읽음도 목록에는 표시하지 않는다 — 목록은 예외만 (화면 검사 {#journal-list})", () => {
     const a = renderRow(summary({ evidence: 2 }));
@@ -186,44 +190,50 @@ describe("목록 행 — 증거 표시", () => {
     a.unmount();
     const b = renderRow(summary({ type: "bug", verified_by_user: true }));
     expect(b.container.querySelector('[role="img"][aria-label="읽음"]')).toBeNull();
-    expect(b.container.querySelector(".chip.warn")).toBeNull();
+    expect(b.container.querySelector(".jl-mk .is-warn")).toBeNull();
   });
-  it("확인 뒤 바뀐 일지는 체크가 아니라 다시 경고 칩이다", () => {
+  it("확인 뒤 바뀐 일지는 체크가 아니라 다시 경고 낱말이다", () => {
     const { container } = renderRow(summary({ type: "bug", verified_by_user: true, verified_stale: true }));
     expect(container.querySelector('[role="img"][aria-label="읽음"]')).toBeNull();
-    expect(container.querySelector(".chip.warn")).not.toBeNull();
+    expect(container.querySelector(".jl-mk .is-warn")).not.toBeNull();
   });
-  it("미완료는 칩으로 말하고, 잡일은 증거 요구가 없어 표시가 없다", () => {
+  it("미완료는 회색 낱말로 말하고, 잡일은 증거 요구가 없어 경고가 없다", () => {
     const { container } = renderRow(summary({ type: "chore", status: "in_progress" }));
-    expect(container.querySelector(".chip.sm:not(.warn)")?.textContent).toBe("미완료");
-    expect(container.querySelector(".chip.warn")).toBeNull();
+    expect(container.querySelector(".jl-mk > span:not(.is-warn)")?.textContent).toBe("미완료");
+    expect(container.querySelector(".jl-mk .is-warn")).toBeNull();
   });
 });
 
-describe("상세 — 검증 상자", () => {
-  it("명령 증거가 있으면 mono 상자에 돌린 명령과 결과 끝 줄이 서고 「주장」 문구는 없다", async () => {
+describe("상세 — 검증 판", () => {
+  it("명령 증거가 있으면 기계 판에 명령마다 한 줄(명령 · 결과 끝 줄 · ✓)이 서고 「주장」 문구는 없다", async () => {
     const { container, queryByText } = renderDetail(summary({ type: "bug", evidence: 2 }));
-    await waitFor(() => expect(container.querySelector(".jd-term")?.textContent).toBe("pnpm test → 2064 passed"));
-    expect(queryByText("명령 있음")).toBeNull(); // 머리의 ✓ 가 이미 말한다 — 상자에서 두 번 말하지 않는다
+    await waitFor(() => expect(container.querySelector(".jd-vrow")).not.toBeNull());
+    const row = container.querySelector(".jd-vrow")!;
+    expect(row.querySelector(".jd-vc")?.textContent).toBe("pnpm test");
+    expect(row.querySelector(".jd-vo")?.textContent).toBe("2064 passed");
+    // 머리는 수로 말한다 — 「명령 있음」 칩은 없다.
+    expect(container.querySelector(".jd-vh-n")?.textContent).toBe("1 ✓");
+    expect(queryByText("명령 있음")).toBeNull();
     expect(queryByText(/이 일지는 주장일 뿐이에요/)).toBeNull();
   });
 
-  it("검증 칸이 있어도 명령이 없으면 경고 칩 + 「주장이에요」 한 줄 + 에이전트가 쓴 문장 그대로", async () => {
+  it("검증 칸이 있어도 명령이 없으면 경고 칩 + 「주장이에요」 한 줄 + 에이전트가 쓴 문장 그대로(판 밖 사람 글)", async () => {
     mocks.body = BODY_CLAIM_ONLY;
     mocks.evidence = 1;
     const { container, findByText } = renderDetail(summary({ type: "bug", evidence: 1 }));
-    const chip = await within(await findByText("검증", { selector: ".jd-verify-hd b" }).then((b) => b.parentElement as HTMLElement)).findByText("명령 없음");
+    const chip = await within(await findByText("검증", { selector: ".jd-vh .jd-vh-name" }).then((b) => b.parentElement as HTMLElement)).findByText("명령 없음");
     expect(chip.className).toContain("warn");
     expect(await findByText(/돌린 명령과 결과 끝 줄이 없으면 이 일지는 주장일 뿐이에요/)).toBeInTheDocument();
-    await waitFor(() => expect(container.querySelector(".jd-term")?.textContent).toBe("수동으로 확인했다"));
+    await waitFor(() => expect(container.querySelector(".jd-vrest")?.textContent).toBe("수동으로 확인했다"));
+    expect(container.querySelector(".jd-vp")).toBeNull();
   });
 
-  it("검증 칸이 아예 없으면 그렇게 말하고 mono 상자는 없다", async () => {
+  it("검증 칸이 아예 없으면 그렇게 말하고 기계 판은 없다", async () => {
     mocks.body = BODY_NO_SECTION;
     mocks.evidence = 0;
     const { container, findByText } = renderDetail(summary({ type: "bug", evidence: 0 }));
     expect(await findByText("이 일지에는 검증을 적지 않았어요")).toBeInTheDocument();
-    expect(container.querySelector(".jd-term")).toBeNull();
+    expect(container.querySelector(".jd-vp")).toBeNull();
   });
 
   it("증거를 요구하지 않는 잡일에 검증 칸이 없으면 상자 자체를 그리지 않는다", async () => {
@@ -262,46 +272,53 @@ describe("상세 — 검증 상자", () => {
     window.removeEventListener(NAV_BUS.openEntity, onOpen);
     expect(seen).toEqual([{ kind: "plan_item", id: "p#drop-app-llm" }]);
     expect(container.querySelector(".tbadge")?.textContent).toContain("버그 수정");
-    expect(container.querySelector(".jd-chips .chip.warn")?.textContent).toBe("검증 없음");
+    // 증거 칩은 검증 판 머리에 한 번만(영수증 규칙 4) — 머리 칩 줄에는 다시 서지 않는다.
+    expect(container.querySelector(".jd-vh .chip.warn")?.textContent).toBe("검증 없음");
+    expect(container.querySelector(".jd-chips .chip.warn")).toBeNull();
   });
 });
 
-describe("상세 — 확인함 토글 (사람 확인은 증거와 다른 사실)", () => {
-  it("확인 안 된 일지: 「확인함」 을 누르면 true — 이때 백엔드가 해시를 묶고, 눌린 상태가 된다", async () => {
+describe("상세 — 읽음 (사람 확인은 증거와 다른 사실, ⌘K 동작 · 상태는 메타 줄)", () => {
+  it("확인 안 된 일지: 「읽음 표시」 를 고르면 true — 이때 백엔드가 해시를 묶고, 메타 줄이 읽음을 말한다", async () => {
     const entry = summary({ relative_path: "20260531/F/1000_no.md", type: "bug", evidence: 1 });
-    const { getByRole, findByRole } = renderDetail(entry);
-    const btn = await findByRole("button", { name: "읽음 표시", pressed: false });
-    fireEvent.click(btn);
+    const { container } = renderDetail(entry);
+    await waitFor(() => expect(action(container, "읽음 표시")).toBeDefined());
+    fireEvent.click(action(container, "읽음 표시")!.el);
     await waitFor(() =>
       expect(mocks.verify).toEqual([{ projectId: 1, relativePath: "20260531/F/1000_no.md", verified: true }]),
     );
-    await waitFor(() => expect(getByRole("button", { name: "읽음", pressed: true })).toBeTruthy());
+    await waitFor(() => expect(action(container, "읽음 표시 지우기")).toBeDefined());
+    expect(container.querySelector(".jd-meta")?.textContent).toContain("읽음");
   });
 
-  it("이미 확인된 일지: 눌린 상태로 시작하고, 다시 누르면 해제(false)", async () => {
+  it("이미 확인된 일지: 동작은 「읽음 표시 지우기」, 고르면 해제(false)", async () => {
     const entry = summary({ relative_path: "20260531/F/1000_ok.md", type: "bug", verified_by_user: true });
-    const { getByRole, findByRole } = renderDetail(entry);
-    fireEvent.click(await findByRole("button", { name: "읽음", pressed: true }));
+    const { container } = renderDetail(entry);
+    await waitFor(() => expect(action(container, "읽음 표시 지우기")).toBeDefined());
+    fireEvent.click(action(container, "읽음 표시 지우기")!.el);
     await waitFor(() =>
       expect(mocks.verify).toEqual([{ projectId: 1, relativePath: "20260531/F/1000_ok.md", verified: false }]),
     );
-    await waitFor(() => expect(getByRole("button", { name: "읽음 표시", pressed: false })).toBeTruthy());
+    await waitFor(() => expect(action(container, "읽음 표시")).toBeDefined());
   });
 
-  it("확인 뒤 바뀐 일지: 눌리지 않은 「다시 검토」, 누르면 true 로 다시 묶는다", async () => {
+  it("확인 뒤 바뀐 일지: 메타 줄이 「읽은 뒤 바뀜」(호박), 「다시 읽기」 를 고르면 true 로 다시 묶는다", async () => {
     const entry = summary({
       relative_path: "20260531/F/1000_stale.md",
       type: "bug",
       verified_by_user: true,
       verified_stale: true,
     });
-    const { getByRole, findByRole } = renderDetail(entry);
-    fireEvent.click(await findByRole("button", { name: "다시 읽기", pressed: false }));
+    const { container } = renderDetail(entry);
+    await waitFor(() => expect(action(container, "다시 읽기")).toBeDefined());
+    expect(container.querySelector(".jd-meta .jd-stale")?.textContent).toBe("읽은 뒤 바뀜");
+    fireEvent.click(action(container, "다시 읽기")!.el);
     await waitFor(() =>
       expect(mocks.verify).toEqual([{ projectId: 1, relativePath: "20260531/F/1000_stale.md", verified: true }]),
     );
-    // 다시 묶였다 — 워처 왕복 없이 바로 눌린 「확인함」이다.
-    await waitFor(() => expect(getByRole("button", { name: "읽음", pressed: true })).toBeTruthy());
+    // 다시 묶였다 — 워처 왕복 없이 바로 읽음이다.
+    await waitFor(() => expect(action(container, "읽음 표시 지우기")).toBeDefined());
+    expect(container.querySelector(".jd-meta .jd-stale")).toBeNull();
   });
 });
 

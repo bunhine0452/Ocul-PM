@@ -4,7 +4,7 @@
 // 마우스였다. 하루 300건인 날 검증 없는 일지는 목록 곳곳에 흩어져 있어 거르지 않으면 j 로 수백 줄을 지나야 한다.
 // 그리고 다 읽어 목록이 비면 「조건에 맞는 일지가 없어요」 가 아니라 볼 것이 없다는 말이 선다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 
 vi.mock("@/lib/toast", () => ({ toast: { info: vi.fn(), warning: vi.fn(), destructive: vi.fn() } }));
 vi.mock("@/api/oculpm", async () => (await import("./journalHarness")).oculpmModule());
@@ -18,7 +18,7 @@ import { JournalScreenV2, __resetJournalMemory } from "@/features/oculpm/Journal
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { t } from "@/i18n";
 import { buildShortcutGroups } from "@/lib/shortcutRegistry";
-import { entry, jfx, resetJournalFixtures } from "./journalHarness";
+import { entry, jfx, openFilter, resetJournalFixtures } from "./journalHarness";
 
 function renderJournal() {
   return render(
@@ -107,7 +107,7 @@ describe("journal — unverified only from the keyboard", () => {
     await waitFor(() => expect(titles(container)).toHaveLength(30));
     fireEvent.keyDown(split(container), { key: "u" });
     await waitFor(() => expect(container.querySelector(".jl-empty")?.textContent).toBe(t("journal.noneMissing")));
-    fireEvent.click(getByRole("radio", { name: t("journal.filter.fix") }));
+    fireEvent.click(within(openFilter(t("journal.typeFilterAria"))).getByRole("radio", { name: t("journal.filter.fix") }));
     await waitFor(() => expect(container.querySelector(".jl-empty")?.textContent).toBe(t("journal.noMatch")));
   });
 

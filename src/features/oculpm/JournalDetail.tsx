@@ -1,30 +1,32 @@
 import { forwardRef, useCallback, useEffect, useMemo, useState, type MutableRefObject } from "react";
 import { LoadingState } from "@/components/LoadingState";
-import { MachineText } from "@/components/MachineText";
 import { Markdown } from "@/components/Markdown";
-import { CheckMark, ChevronLeft, ChevronRight } from "@/components/Icons";
+import { ChevronLeft, ChevronRight, SquareTerminal } from "@/components/Icons";
 import { oculpmApi } from "@/api/oculpm";
 import { toAppError } from "@/api/invoke";
 import { tError } from "@/i18n/errors";
 import { useOptionalSettings } from "@/contexts/SettingsContext";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { PatchView } from "@/features/diff/PatchView";
-import { ReceiptButton, useReceiptActions, useReceiptKey } from "@/features/diff/ReceiptButton";
+import { useReceiptActions, useReceiptKey } from "@/features/diff/ReceiptButton";
 import { buildJournalReceipt } from "@/features/diff/receipt";
 import { countPatchStats, langFromPath } from "@/features/diff/diffParse";
 import { agentLabel } from "@/features/today/agentColor";
 import { useT, type Lang } from "@/i18n";
 import type { EntryFileDiff, JournalEntry, JournalEntrySummary, JournalPlanLink } from "@/lib/bindings";
 import { splitPath } from "@/lib/filePath";
+import { kbd } from "@/lib/kbd";
 import { toast } from "@/lib/toast";
 import { localWorkdayKey } from "@/lib/workday";
 import { workdayDate } from "@/lib/workdayLabel";
 import { EvidenceMark, plainTitle } from "./JournalRow";
 import { JournalRelated } from "./JournalRelated";
+import { JournalVerify } from "./JournalVerify";
+import { PaletteOnly } from "./PaletteOnly";
 import { RedGreenChip } from "./RedGreenChip";
 import { evidenceStateOf, saysUnchecked } from "./evidenceState";
 import { TriggerBadge } from "./triggerMeta";
-import { unverifiedLines, verificationLines, withoutTitle, withoutVerification } from "./verification";
+import { withoutTitle, withoutVerification } from "./verification";
 import { isConfirmed, isStaleVerified } from "./verified";
 import { useJournalEntryEvents } from "./useOculpmLive";
 import { useOpenInEditor } from "@/features/shell/useOpenInEditor";
@@ -32,10 +34,14 @@ import { requestSendToClaude } from "@/features/terminal/sendToClaude";
 import { conversationOf, resumeConversationInTerminal } from "@/features/terminal/conversation";
 import { NAV_BUS, type OpenEntityDetail } from "@/lib/navRegistry";
 
-// 작업 일지 상세 (4.0 → 화면 검사 {#journal-body} → 11-15) — 한 건을 한 장에. 위에서 아래로: 무엇이었나
-// (종류·검증·메타 → 제목) → 믿을 근거(검증 상자: 돌린 명령과 결과 끝 줄) → 사람이 읽는 본문(검증 칸만 뺀
-// 그대로) → 실제로 바뀐 것(인라인 diff) → 관련 일지. 근거가 본문 앞이다 — 본문이 긴 일지(대부분)에서 검증
-// 상자가 800px 본문 뒤에 서 있었다(계획 문서가 판정 카드를 제목 아래 두는 이유와 같다).
+// 작업 일지 상세 (4.0 → 화면 검사 {#journal-body} → 11-15 → 12-13 시안 2판) — 한 건을 한 장에. 위에서 아래로:
+// 무엇이었나(종류 · 시각 · 에이전트 → 제목 → 동작 둘) → 믿을 근거(검증 판: 명령마다 한 줄, `JournalVerify`) → 사람이
+// 읽는 본문(검증 칸만 뺀 그대로) → 실제로 바뀐 것(인라인 diff) → 관련 일지. 근거가 본문 앞이다 — 본문이 긴 일지에서
+// 검증 상자가 800px 본문 뒤에 서 있었다(계획 문서가 판정 카드를 제목 아래 두는 이유와 같다).
+//
+// 머리에 보이는 동작은 둘이다 — 「이 대화 이어서 R」 · 「Claude 에게 보내기 ⌘↵」(조용한 단추 + 키). 나머지(일지 파일
+// 열기 · 영수증 복사 · 영수증 HTML 저장 · 읽음 표시)는 ⌘K 「지금 화면」 에 선다(`PaletteOnly`) — 키(⇧⌘C · v)는 그대로다.
+// 바탕은 화면 바탕(--bg-content) 하나다 — 문서가 흰 종이로 뒤집히지 않고, 기계 판만 --bg-inset 이다.
 //
 // 화면이 `key={경로}` 로 그린다 — 다른 일지로 옮기면 이 컴포넌트가 새로 선다. 옮긴 직후 새 제목 아래
 // 옛 본문 · diff 가 한 프레임 서던 것, 늦게 온 읽음 응답이 옮긴 일지에 붙던 것이 그렇게 사라진다.
@@ -50,10 +56,12 @@ function whenParts(createdAt: string, lang: Lang): { date: string; time: string 
   return { date: workdayDate(`${m[1]}${m[2]}${m[3]}`, lang), time: m[4] };
 }
 
-/** 화면이 키로 부르는 상세의 동작 — v(읽음) · [ ](이전 · 다음 파일). */
+/** 화면이 키로 부르는 상세의 동작 — v(읽음) · [ ](이전 · 다음 파일) · r(이 대화 이어서) · ⌘↵(Claude 에게 보내기). */
 export interface JournalDetailActions {
   toggleVerified: () => void;
   stepFile: (delta: number) => void;
+  resume: () => void;
+  send: () => void;
 }
 
 interface JournalDetailProps {
@@ -161,14 +169,14 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
 
   // 이 일지를 쓴 Claude 대화 — 번호가 UUID 꼴이고 Claude Code 가 쓴 일지일 때만 「이 대화 이어서」 가 선다(#journal-resume).
   const conversation = conversationOf(detail?.frontmatter.agent);
-  const resumeConversation = async () => {
+  const resumeConversation = useCallback(async () => {
     if (!conversation) return;
     try {
       await resumeConversationInTerminal(projectId, conversation);
     } catch (e) {
       toast.destructive(t("terminal.openFailed", { error: tError(toAppError(e)) }));
     }
-  };
+  }, [conversation, projectId, t]);
 
   const body = detail?.body_markdown ?? "";
   const level = detail?.evidence ?? entry.evidence;
@@ -178,10 +186,6 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
   const judged = entry.type === "bug" || entry.type === "feature" || entry.type === "refactor";
   // 머리는 디스크의 제목이 먼저다 — 에이전트가 제목을 고치면 목록 요약은 한 박자 늦는다.
   const title = plainTitle(detail?.title || entry.title) || entry.slug;
-  // 백틱을 남긴 줄 — 그릴 때 코드 조각을 기계 글씨로 읽는다(`MachineText`).
-  const lines = useMemo(() => verificationLines(body, 12, true), [body]);
-  // 검증 칸의 `미확인:` 줄 (템플릿 v22) — 결과 줄과 섞지 않고 「사람이 볼 것」 으로 따로 세운다. 경고가 아니라 중립이다.
-  const checks = useMemo(() => unverifiedLines(body), [body]);
   const prose = useMemo(() => withoutVerification(withoutTitle(body, detail?.title || entry.title)), [body, detail?.title, entry.title]);
   const confirmed = isConfirmed({ verified_by_user: verified, verified_stale: stale });
   const evState = evidenceStateOf({ ...entry, evidence: level, verified_by_user: verified, verified_stale: stale });
@@ -189,8 +193,18 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
   // 목록 줄(`JournalRow`)과 같은 판정 — 못 읽은 파일만 예외다. 비치명 경고(빠진 칸을 기본값으로 채움)까지
   // warn 칩으로 세우면 목록과 상세가 다른 말을 했다.
   const parseWarn = (detail?.parse_ok ?? entry.parse_ok) === false;
-  // 검증 상자가 서는 일지 — 「읽음」 단추가 여기 있다. 없는 일지에서 v 는 아무것도 쓰지 않는다.
+  // 검증 판이 서는 일지 — 「읽음」(v · ⌘K)도 이 일지에만 있다. 없는 일지에서 v 는 아무것도 쓰지 않는다.
   const showVerify = judged || level > 0;
+  const sendToClaude = useCallback(
+    () =>
+      requestSendToClaude({
+        kind: "journal",
+        label: title,
+        ref: `.oculpm/journal/${entry.relative_path}`,
+        note: level === 0 ? t("today.check.kind.evidence") : undefined,
+      }),
+    [title, entry.relative_path, level, t],
+  );
 
   // 기록된 diff 가 있는 파일만 오간다. frontmatter 에는 있는데 패치가 없는 파일은 개수로만 말한다.
   const editor = useOpenInEditor(state.currentProjectRoot);
@@ -208,15 +222,20 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
     [files.length],
   );
 
-  // 화면의 키(v · [ ])가 부를 동작. 렌더마다 갈아 끼운다 — 늘 지금 상태의 함수다. 「읽음」 단추가 없는
-  // 일지(잡일 · 증거 0)에서 v 는 아무것도 하지 않는다 — 단추도 없이 디스크에 읽음을 쓰지 않게.
+  // 화면의 키(v · [ ] · r · ⌘↵)가 부를 동작. 렌더마다 갈아 끼운다 — 늘 지금 상태의 함수다. 검증 판이 없는
+  // 일지(잡일 · 증거 0)에서 v 는 아무것도 하지 않는다 — 동작도 없이 디스크에 읽음을 쓰지 않게. r 은 대화가 있을 때만.
   useEffect(() => {
     if (!actionsRef) return;
-    actionsRef.current = { toggleVerified: showVerify ? () => void toggleVerified() : () => {}, stepFile };
+    actionsRef.current = {
+      toggleVerified: showVerify ? () => void toggleVerified() : () => {},
+      stepFile,
+      resume: () => void resumeConversation(),
+      send: sendToClaude,
+    };
     return () => {
       actionsRef.current = null;
     };
-  }, [actionsRef, toggleVerified, stepFile, showVerify]);
+  }, [actionsRef, toggleVerified, stepFile, showVerify, resumeConversation, sendToClaude]);
 
   const planText =
     planLinks.length > 0
@@ -226,6 +245,7 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
       : null;
   const model = detail?.frontmatter.agent.version ?? entry.agent_version;
   const readText = confirmed ? (readNow ? t("journal.readOn", { date: workdayDate(localWorkdayKey(), lang) }) : t("entry.verified")) : null;
+  const staleRead = isStaleVerified({ verified_by_user: verified, verified_stale: stale });
   const when = whenParts(entry.created_at, lang);
   // 시각만 기계 글씨다(영수증 규칙 2) — 날짜는 사람 말이라 본문 서체.
   const metaText = [agentLabel(entry.agent_id), model, readText].filter(Boolean).join(" · ");
@@ -241,9 +261,9 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
   const receipt = useReceiptActions(() => buildJournalReceipt(projectId, entry, t, planLinks));
   useReceiptKey(() => void receipt.copy());
 
-  const staleRead = isStaleVerified({ verified_by_user: verified, verified_stale: stale });
-  const readTitle = staleRead ? t("entry.reverifyTitle") : confirmed ? t("entry.unverifyTitle") : t("entry.verifyTitle");
-  const readLabel = stale ? t("entry.reverify") : confirmed ? t("entry.verified") : t("entry.verify");
+  // ⌘K 의 읽음 동작 이름 — 지금 누르면 하는 일(표시 · 다시 읽기 · 지우기). 상태는 메타 줄이 말한다.
+  const readAction = stale ? t("entry.reverify") : confirmed ? t("journal.palette.unread") : t("entry.verify");
+  const touched = useMemo(() => (detail?.frontmatter.files_touched ?? []).map((f) => f.path), [detail]);
   const { dir, base } = active ? splitPath(active.path, "", Infinity) : { dir: "", base: "" };
 
   return (
@@ -251,9 +271,9 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
       <header className="jd-head">
         <div className="jd-chips">
           <TriggerBadge type={entry.type} />
-          {/* 「명령 없음」(level 1)은 아래 검증 상자의 머리 칩이 같은 말을 한다 — 한 화면에 같은 칩을 두 번 세우지
-              않는다(영수증 규칙 4). 「검증 없음」(level 0)은 상자가 다른 말(적지 않음)을 하니 머리에 둔다. */}
-          {showVerify && evState === "missing" && level === 1 ? null : <EvidenceMark state={evState} level={level} gap={gap} />}
+          {/* 증거 표시는 아래 검증 판의 머리가 말한다 — 한 화면에 같은 칩을 두 번 세우지 않는다(영수증 규칙 4). 판이
+              없는 일지(잡일 · 증거 0)만 사람이 읽었다는 ✓ 를 여기 둔다. */}
+          {showVerify ? null : <EvidenceMark state={evState} level={level} gap={gap} />}
           {entry.status !== "done" ? (
             <span className="chip sm hairline">
               {entry.status === "abandoned" ? t("entry.status.abandoned") : t("entry.status.open")}
@@ -280,6 +300,15 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
               entry.created_at
             )}
             {metaText ? ` · ${metaText}` : null}
+            {/* 읽은 뒤 본문이 바뀌었다 — 「통과 뒤 바뀜」 과 같은 호박색(영수증 규칙 1). 다시 읽기는 v · ⌘K. */}
+            {staleRead ? (
+              <>
+                {" · "}
+                <span className="jd-stale" title={t("entry.reverifyTitle")}>
+                  {t("journal.readStale")}
+                </span>
+              </>
+            ) : null}
             {planText ? (
               <>
                 {" · "}
@@ -291,37 +320,44 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
           </span>
         </div>
         <h2 className="jd-title">{title}</h2>
+        {/* 보이는 동작은 둘 — 조용한 단추 + 키. 둘 다 ⌘K 「지금 화면」 에도 선다(`data-palette-action`). */}
         <div className="jd-actions">
-          <button type="button" className="btn sm" onClick={() => void openInEditor()} title={t("entry.openInEditorTitle")}>
-            {t("journal.openFile")}
-          </button>
           {conversation ? (
             <button
               type="button"
-              className="btn sm"
+              className="btn ghost quiet jd-act"
               title={t("journal.resumeConversationTitle")}
+              aria-label={t("journal.resumeConversation")}
+              aria-keyshortcuts="R"
+              data-palette-action=""
               onClick={() => void resumeConversation()}
             >
+              <SquareTerminal size={15} aria-hidden="true" />
               {t("journal.resumeConversation")}
+              <kbd className="kbd">R</kbd>
             </button>
           ) : null}
           <button
             type="button"
-            className="btn sm"
-            onClick={() =>
-              requestSendToClaude({
-                kind: "journal",
-                label: title,
-                ref: `.oculpm/journal/${entry.relative_path}`,
-                note: level === 0 ? t("today.check.kind.evidence") : undefined,
-              })
-            }
+            className="btn ghost quiet jd-act"
+            aria-label={t("send.title")}
+            aria-keyshortcuts="Meta+Enter"
+            data-palette-action=""
+            onClick={sendToClaude}
           >
             {t("send.title")}
+            <kbd className="kbd">{kbd("⌘↩")}</kbd>
           </button>
-          {/* 이 일지 한 건의 영수증 — 변경 · 오늘과 같은 단추 · 같은 키(⇧⌘C), 같은 줄 모양 (11-23). */}
-          <ReceiptButton actions={receipt} title={t("diff.receipt.entryTitle")} outlined />
         </div>
+        {/* 나머지 동작은 ⌘K 에만 — 툴바 테두리 단추 넷(파일 열기 · 영수증 · ▾ · 읽음)을 걷었다(12-13 시안 2판). */}
+        <PaletteOnly
+          actions={[
+            { label: t("journal.openFile"), run: () => void openInEditor() },
+            { label: t("diff.receipt.copy"), shortcut: kbd("⇧⌘C"), run: () => void receipt.copy() },
+            { label: t("journal.palette.saveReceipt"), run: () => void receipt.saveHtml() },
+            showVerify && { label: readAction, shortcut: "v", run: () => void toggleVerified() },
+          ]}
+        />
       </header>
 
       {parseWarn && warnsOpen ? (
@@ -340,61 +376,7 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
       ) : null}
 
       {showVerify ? (
-        <section className="jd-verify" aria-label={t("journal.verify.aria")}>
-          <div className="jd-verify-hd">
-            <b>{t("journal.verify.title")}</b>
-            {/* 칩의 색은 목록 · 필터와 같은 정의(`evidenceStateOf`)를 따른다 — 호박색은 증거를 요구하는 유형에서만
-                (영수증 규칙 4, love-round G2). 명령이 있으면 머리의 ✓ 가 이미 말했으니 여기서 다시 말하지 않는다. */}
-            {level >= 2 ? null : (
-              <span className={evState === "missing" ? "chip sm warn" : "chip sm hairline"}>
-                {said ? t("journal.verify.saysUnchecked") : level === 1 ? t("journal.verify.noCommand") : t("journal.verify.noSection")}
-              </span>
-            )}
-            <span className="jd-verify-sp" />
-            {/* 「읽음」 — 눌렸는지 눈으로 안다: ✓ + 상태 글자, 눌리면 면 + 테(눌린 단추 한 벌, screens-overflow.css), 툴팁은
-                그때 할 일(해제). 키 v 는 오늘의 「읽음 표시 v」 와 같은 표기다(알린 키 = 듣는 키, V-06). */}
-            <button
-              type="button"
-              className="btn sm jd-read"
-              aria-pressed={confirmed}
-              disabled={verifying}
-              onClick={() => void toggleVerified()}
-              title={readTitle}
-            >
-              {confirmed ? <CheckMark size={13} aria-hidden="true" /> : null}
-              {readLabel}
-              <span className="kbd" aria-hidden="true">
-                v
-              </span>
-            </button>
-          </div>
-          {evState === "missing" ? (
-            <p className="jd-verify-note">{said ? t("journal.verify.saysUncheckedNote") : t("journal.verify.claimOnly")}</p>
-          ) : null}
-          {/* 본문 서체에 명령 · 결과 토큰만 기계 글씨 — 에이전트가 쓴 한국어 문장까지 고정폭으로 그리지 않는다(V-08). */}
-          {lines.length > 0 ? (
-            <div className="jd-term">
-              {lines.map((line, i) => (
-                <span key={i}>
-                  {i > 0 ? "\n" : null}
-                  <MachineText text={line} />
-                </span>
-              ))}
-            </div>
-          ) : null}
-          {checks.length > 0 ? (
-            <div className="jd-check" title={t("journal.verify.humanCheckTitle")}>
-              <span className="jd-check-hd">{t("journal.verify.humanCheck")}</span>
-              <ul>
-                {checks.map((c, i) => (
-                  <li key={i}>
-                    <MachineText text={c} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </section>
+        <JournalVerify body={body} level={level} said={said} missing={evState === "missing"} files={touched} />
       ) : null}
 
       {prose ? (

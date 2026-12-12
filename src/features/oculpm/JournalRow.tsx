@@ -6,9 +6,10 @@ import type { JournalEntrySummary } from "@/lib/bindings";
 import { evidenceStateOf, saysUnchecked, type EvidenceState } from "./evidenceState";
 import { TRIGGER_META } from "./triggerMeta";
 
-// 작업 일지 목록의 한 줄 (4.0 → 11-15). 증거가 선 일지(명령 · 읽음)는 36px 한 줄 — 제목과 오른쪽 고정 칸의
-// 시각뿐이다. 예외(검증 없음 · 미완료 · 중단 · 파싱 경고)만 두 줄을 받아 이유 칩을 단다. 예전엔 모든 일지가
-// 같은 두 줄이고 예외는 끝의 작은 칩 하나라, 1440×900 에 58px 행 13개 중 칩이 하나 섰다 — 예외가 묻혔다.
+// 작업 일지 목록의 한 줄 (4.0 → 11-15 → 12-13 시안 2판) — 원장 한 줄 「시각 · 제목 · 예외 낱말」. 시각은 왼쪽 고정 칸
+// (기계 글씨), 제목은 두 줄까지, 오른쪽에는 예외(검증 없음 · 명령 없음 · 안 봤다고 적음 · 열림 · 중단 · 파싱 경고)만
+// 낱말로 선다. 증거가 선 일지는 아무 표시도 없다 — 통과는 조용하다(영수증 규칙 1). 예전엔 증거가 선 줄은 한 줄 ·
+// 예외 줄은 두 줄(이유 칩 + 종류 메타)이라 줄 높이가 둘이었고, 760 창에서는 한 줄 제목이 전부 잘렸다.
 // 줄은 listbox 의 option 이다(고른 줄만 Tab 이 멈춘다 — 로빙 tabindex). 키는 화면 컨테이너가 듣는다.
 
 /**
@@ -86,16 +87,32 @@ interface JournalRowProps {
   entry: JournalEntrySummary;
   selected: boolean;
   onSelect: (entry: JournalEntrySummary) => void;
-  /** 목록에 에이전트가 둘 이상인가 — 하나면 줄마다 이름을 쓰지 않는다 (화면 검사 {#journal-list}). */
+  /** 목록에 에이전트가 둘 이상인가 — 하나면 툴팁에도 이름을 쓰지 않는다 (화면 검사 {#journal-list}). */
   showAgent?: boolean;
-  /** 검색 발췌 — 있으면 둘째 줄이 「왜 걸렸는가」 를 말한다. */
+  /** 검색 발췌 — 있으면 제목 아래 한 줄이 「왜 걸렸는가」 를 말한다. */
   excerpt?: string;
   /** 발췌에서 굵게 할 검색어. */
   query?: string;
-  /** 오른쪽 칸에 시각 대신 날짜 — 날짜 머리가 없는 관련도 순서. */
+  /** 왼쪽 칸에 시각 대신 날짜 — 날짜 머리가 없는 관련도 순서. */
   withDate?: boolean;
   /** 로빙 tabindex — 고른 줄 하나만 Tab 이 멈춘다. */
   tabbable?: boolean;
+}
+
+/**
+ * 줄 오른쪽의 예외 낱말 — 증거(검증 없음 · 명령 없음 · 안 봤다고 적음, 호박) · 상태(열림 · 중단, 회색) · 파싱 경고(호박).
+ * 증거 낱말은 상세의 검증 판 머리 · 오늘 화면과 같은 말이다(영수증 규칙 4 — `EvidenceMark` 와 같은 사전 열쇠).
+ */
+function exceptionWords(entry: JournalEntrySummary, t: ReturnType<typeof useT>["t"]): Array<{ text: string; warn: boolean; title?: string }> {
+  const out: Array<{ text: string; warn: boolean; title?: string }> = [];
+  if (evidenceStateOf(entry) === "missing") {
+    if (saysUnchecked(entry)) out.push({ text: t("journal.verify.saysUnchecked"), warn: true, title: t("journal.evidence.saysUncheckedTitle") });
+    else if (entry.evidence === 1) out.push({ text: t("journal.verify.noCommand"), warn: true, title: t("journal.evidence.wordsTitle") });
+    else out.push({ text: t("journal.evidence.missing"), warn: true });
+  }
+  if (entry.status !== "done") out.push({ text: entry.status === "abandoned" ? t("entry.status.abandoned") : t("entry.status.open"), warn: false });
+  if (entry.parse_ok === false) out.push({ text: t("entry.parseWarnShort"), warn: true });
+  return out;
 }
 
 export const JournalRow = memo(function JournalRow({
@@ -109,55 +126,38 @@ export const JournalRow = memo(function JournalRow({
   tabbable = false,
 }: JournalRowProps) {
   const { t } = useT();
-  const evState = evidenceStateOf(entry);
-  const missing = evState === "missing";
-  const open = entry.status !== "done";
-  const parseWarn = entry.parse_ok === false;
-  const exception = missing || open || parseWarn;
-  const two = exception || !!excerpt;
   const title = plainTitle(entry.title) || entry.slug;
   const kind = TRIGGER_META[entry.type] ?? TRIGGER_META.chore;
-  // 둘째 줄의 메타 — 종류를 첫 낱말로(영수증 규칙 1, 색 점이 아니라). 시각은 첫 줄 오른쪽 칸에 있다.
-  const meta = [
-    t(kind.labelKey),
-    showAgent ? agentLabel(entry.agent_id) : "",
-    entry.files_count > 0 ? t("journal.row.files", { n: entry.files_count }) : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // 원장 줄은 「시각 · 제목」 뿐이다(12-13) — 종류 · 에이전트 · 파일 수는 제목의 툴팁에 남긴다(제목의 「영역:」 머리가
+  // 종류보다 먼저 무엇인지 말한다).
+  const tip = [
+    title,
+    [t(kind.labelKey), showAgent ? agentLabel(entry.agent_id) : "", entry.files_count > 0 ? t("journal.row.files", { n: entry.files_count }) : ""]
+      .filter(Boolean)
+      .join(" · "),
+  ].join("\n");
+  const words = exceptionWords(entry, t);
   return (
     <div
       role="option"
       aria-selected={selected}
       tabIndex={tabbable ? 0 : -1}
-      className={"jl-item " + (two ? "is-two" : "is-one")}
+      className="jl-item"
       data-path={entry.relative_path}
       onClick={() => onSelect(entry)}
     >
-      <span className="jl-r1">
-        <span className="jl-ti" title={title}>
-          {title}
-        </span>
-        <span className="jl-when">{withDate ? shortDate(entry.created_at) : timeLabel(entry.created_at)}</span>
+      <span className="jl-when">{withDate ? shortDate(entry.created_at) : timeLabel(entry.created_at)}</span>
+      <span className="jl-ti" title={tip}>
+        {title}
       </span>
-      {two ? (
-        <span className="jl-r2">
-          {missing ? <EvidenceMark state={evState} level={entry.evidence} gap={entry.evidence_gap} /> : null}
-          {open ? (
-            <span className="chip sm hairline">
-              {entry.status === "abandoned" ? t("entry.status.abandoned") : t("entry.status.open")}
-            </span>
-          ) : null}
-          {parseWarn ? <span className="chip sm warn">{t("entry.parseWarnShort")}</span> : null}
-          {excerpt ? (
-            <span className="jl-excerpt">{highlight(excerpt, query)}</span>
-          ) : (
-            <span className="jl-meta">{meta}</span>
-          )}
-          {/* 통과 표시는 예외 줄에만 — 미완료지만 검증은 섰다처럼, 두 사실이 함께일 때만 뜻이 있다. */}
-          {exception && !missing ? <EvidenceMark state={evState} level={entry.evidence} gap={entry.evidence_gap} /> : null}
-        </span>
-      ) : null}
+      <span className="jl-mk">
+        {words.map((w) => (
+          <span key={w.text} className={w.warn ? "is-warn" : undefined} title={w.title}>
+            {w.text}
+          </span>
+        ))}
+      </span>
+      {excerpt ? <span className="jl-excerpt">{highlight(excerpt, query)}</span> : null}
     </div>
   );
 });

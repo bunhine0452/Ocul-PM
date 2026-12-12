@@ -61,7 +61,7 @@ describe("the Unverified: line", () => {
     expect(unverifiedLines("## 검증\r\n미확인: 실기기\r\n")).toEqual(["실기기"]);
   });
 
-  it("stands apart in the detail as a neutral 「For a person to check」 block", async () => {
+  it("stands apart at the foot of the verification panel — an amber 「Unverified」 chip and the sentence (12-13)", async () => {
     const { findByText, container } = render(
       <WorkspaceProvider projectId={1}>
         <JournalDetail
@@ -73,12 +73,14 @@ describe("the Unverified: line", () => {
         />
       </WorkspaceProvider>,
     );
-    const head = await findByText(t("journal.verify.humanCheck"));
-    const block = head.closest(".jd-check")!;
+    const chip = await findByText(t("journal.verify.unverifiedChip"), { selector: ".chip" });
+    // 확인 못 한 것은 호박(영수증 규칙 1 · 시안 2판) — 결과 줄 아래, 판 안의 따로 선 칸.
+    expect(chip.classList.contains("warn")).toBe(true);
+    const block = chip.closest(".jd-vunk")!;
+    expect(block.closest(".jd-vp")).not.toBeNull();
     expect(block.textContent).toContain("the installed app on Windows");
     // i18n-ignore-next-line -- 일지 본문 재료 (표시 문자열 아님)
     expect(block.textContent).not.toContain("없음");
-    expect(block.querySelector(".warn")).toBeNull();
-    expect(container.querySelector(".jd-term")?.textContent).not.toContain("Unverified");
+    expect(container.querySelector(".jd-vrows")?.textContent ?? "").not.toContain("Unverified");
   });
 });

@@ -35,7 +35,8 @@ describe("journal prose — one typesetting", () => {
   });
 
   it("journal.css owns the reading width, the reset and the broken-code background", () => {
-    expect(css).toMatch(/\.jd-prose\s*\{[^}]*max-width:\s*var\(--read-narrow\)/);
+    // 사람 글은 15 · 폭 68자 안팎(12-13 시안 2판).
+    expect(css).toMatch(/\.jd-prose\s*\{[^}]*font-size:\s*var\(--fs-6\);[^}]*max-width:\s*68ch/);
     expect(css).toMatch(/\.jd-prose > \* > :first-child\s*\{\s*margin-top:\s*0/);
     expect(css).toMatch(/box-decoration-break:\s*clone/);
     expect(css).toMatch(/\.jd-prose :not\(pre\) > code\.nowrap\s*\{\s*white-space:\s*nowrap/);

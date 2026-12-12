@@ -1,4 +1,5 @@
 import type { JournalEntrySummary } from "@/lib/bindings";
+import { evidenceStateOf } from "./evidenceState";
 import type { JournalDay } from "./useJournalDays";
 
 /** 한 번에 그리는 행 수 — 하루 60건을 쓰는 사용자에게도 마운트 수가 건수에 비례하지 않게 한다. */
@@ -9,8 +10,11 @@ export interface DayView {
   workday: string;
   /** 그날 건수(접힌 것 포함, 상한에 잘리기 전). */
   count: number;
-  /** 그날 검증 없음 수 — 날짜 머리의 warn 숫자. */
+  /** 그날 검증 없음 수. */
   missing: number;
+  /** 그날 증거가 필요한 일지 · 그중 증거가 선 일지(명령 · 사람 확인) — 날짜 머리의 「proven/judged」(오늘의 원장 합계와 같은 셈). */
+  judged: number;
+  proven: number;
   /** 목록에 바로 서는 줄. */
   shown: JournalEntrySummary[];
   /** 사라진 코드의 일지 — 그날 끝에 한 줄로 접힌다. */
@@ -63,6 +67,7 @@ export function visibleOrder(
       workday: day.workday,
       count: day.entries.length,
       missing: day.entries.filter(isMissing).length,
+      ...provenOf(day.entries),
       shown,
       folded,
       open,
@@ -71,6 +76,18 @@ export function visibleOrder(
     if (open) order.push(...folded);
   }
   return { views, order, drawn, total };
+}
+
+/** 오늘의 원장 합계(`TodayWork`)와 같은 셈 — 증거를 말할 것이 있는 일지(judged) 가운데 명령 · 사람 확인이 선 것(proven). */
+function provenOf(entries: readonly JournalEntrySummary[]): { judged: number; proven: number } {
+  let judged = 0;
+  let proven = 0;
+  for (const e of entries) {
+    const state = evidenceStateOf(e);
+    if (state !== "none") judged += 1;
+    if (state === "command" || state === "confirmed") proven += 1;
+  }
+  return { judged, proven };
 }
 
 /** 이 일지가 어느 날의 접힘 안에 있는가 — 밖에서 건너와 고르면 그날 접힘을 연다. */

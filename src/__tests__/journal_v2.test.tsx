@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, fireEvent, waitFor } from "@testing-library/react";
+import { cleanup, render, fireEvent, waitFor, within } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import type { AxeResults, Result } from "axe-core";
 // 타입 전용 — brief mock 을 생성된 DTO 에 `satisfies` 로 못 박는다 (`today_v2.test.tsx` 와 같은 관용구).
@@ -204,6 +204,13 @@ vi.mock("@/lib/bindings", async (importOriginal) => {
 import { JournalScreenV2, __resetJournalMemory } from "@/features/oculpm/JournalScreenV2";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { t } from "@/i18n";
+import { openFilter } from "./journalHarness";
+
+/** 목록 머리의 ▾ 칸을 열고 그 안의 하나를 고른다 (12-13 한 줄 머리). */
+const pick = (group: "type" | "period", name: string) =>
+  fireEvent.click(
+    within(openFilter(t(group === "type" ? "journal.typeFilterAria" : "journal.periodAria"))).getByRole("radio", { name }),
+  );
 
 function renderJournal(props: Partial<React.ComponentProps<typeof JournalScreenV2>> = {}) {
   const onOpenDiff = vi.fn();
@@ -261,8 +268,8 @@ describe("작업 일지 — 목록", () => {
     expect(await findByText("기능 작업")).toBeInTheDocument();
     expect(getByText("오늘 · 5월 31일")).toBeInTheDocument();
     expect(rowTitles(container)).toEqual(["기능 작업", "버그 작업"]);
-    // 증거가 선 일지는 한 줄 — 제목과 오른쪽 고정 칸의 시각뿐이다 (11-15, 예외만 두 줄).
-    expect(container.querySelector(".jl-item.is-one .jl-when")?.textContent).toBe("10:00");
+    // 원장 한 줄 — 왼쪽 고정 칸의 시각과 제목(12-13). 증거가 선 일지는 예외 낱말이 없다.
+    expect(container.querySelector(".jl-item .jl-when")?.textContent).toBe("10:00");
     // 가장 위 줄이 자동으로 골라져 상세가 선다.
     await waitFor(() => expect(detailTitle(container)).toBe("기능 작업"));
     expect(container.querySelector('.jl-item[aria-selected="true"] .jl-ti')?.textContent).toBe("기능 작업");
@@ -291,7 +298,7 @@ describe("작업 일지 — 목록", () => {
     ];
     const { findByText, getByRole, container } = renderJournal();
     await findByText("기능 작업");
-    fireEvent.click(getByRole("radio", { name: "버그·에러" }));
+    pick("type", "버그·에러");
     await waitFor(() => expect(rowTitles(container)).toEqual(["버그 작업", "에러 작업"]));
     expect(calls.page[calls.page.length - 1]?.filters).toMatchObject({ types: ["bug", "error"] });
     // 고른 줄이 목록에서 사라졌으니 새 목록의 첫 줄이 상세에 열린다.
@@ -311,13 +318,13 @@ describe("작업 일지 — 목록", () => {
     const { findByText, getByRole, container } = renderJournal();
     await findByText("증거 있음");
     // 종류 세그먼트와 따로 켜는 단추다 — 둘을 같이 걸 수 있다 (화면 검사 {#journal-filter}).
-    fireEvent.click(getByRole("button", { name: "검증 없는 것만" }));
+    fireEvent.click(getByRole("button", { name: "검증 없음만" }));
     await waitFor(() => expect(rowTitles(container)).toEqual(["증거 없음 기능", "칸만 있는 결함"]));
-    // 목록의 경고 칩도 같은 정의다.
-    expect(container.querySelectorAll(".jl-item .chip.warn")).toHaveLength(2);
+    // 목록의 경고 낱말도 같은 정의다.
+    expect(container.querySelectorAll(".jl-item .jl-mk .is-warn")).toHaveLength(2);
   });
 
-  it("행의 증거 표시 — 없으면 경고 칩, 있으면 아무것도 (목록은 예외만)", async () => {
+  it("행의 증거 표시 — 없으면 경고 낱말, 있으면 아무것도 (목록은 예외만)", async () => {
     fixtures.byWorkday["20260531"] = [
       summary({ relative_path: "a", title: "증거 없음 기능", type: "feature", evidence: 0 }),
       summary({ relative_path: "b", title: "증거 있는 결함", type: "bug", evidence: 2 }),
@@ -325,8 +332,8 @@ describe("작업 일지 — 목록", () => {
     const { findByText, container } = renderJournal();
     await findByText("증거 없음 기능");
     const rows = container.querySelectorAll(".jl-item");
-    expect(rows[0].querySelector(".chip.warn")?.textContent).toBe("검증 없음");
-    expect(rows[1].querySelector(".chip.warn")).toBeNull();
+    expect(rows[0].querySelector(".jl-mk .is-warn")?.textContent).toBe("검증 없음");
+    expect(rows[1].querySelector(".jl-mk .is-warn")).toBeNull();
     expect(rows[1].querySelector(".jl-ok")).toBeNull();
   });
 
@@ -353,7 +360,7 @@ describe("작업 일지 — 목록", () => {
     fixtures.allPeriodTotal = 250;
     const { findByText, getByText, queryByText, getByRole } = renderJournal();
     await findByText("최근");
-    fireEvent.click(getByRole("radio", { name: "전체 기간" }));
+    pick("period", "전체 기간");
     expect(await findByText("조건에 맞는 250 · 표시 150")).toBeInTheDocument();
     fireEvent.click(getByText("50건 더 보기"));
     await waitFor(() => expect(queryByText(/조건에 맞는 250/)).toBeNull());
@@ -396,7 +403,7 @@ describe("작업 일지 — 사라진 코드의 일지는 날마다 한 줄로 �
     seed();
     const { findByRole, container } = renderJournal();
     await findByRole("button", { name: "사라진 코드의 일지 1" });
-    fireEvent.click(await findByRole("radio", { name: "버그·에러" }));
+    pick("type", "버그·에러");
     await waitFor(() => expect(rowTitles(container)).toEqual(["걷어낸 화면"]));
     expect(container.querySelector(".jl-gone")).toBeNull();
   });
@@ -442,7 +449,7 @@ describe("작업 일지 — 검색 (이 화면이 일지 검색의 집이다)", 
     fixtures.hits = [{ relative_path: hit.relative_path, workday: "20260401" }];
     const { findByText, getByLabelText, getByRole, container } = renderJournal();
     await findByText("최근");
-    fireEvent.click(getByRole("radio", { name: "버그·에러" }));
+    pick("type", "버그·에러");
     fireEvent.change(getByLabelText("일지 검색"), { target: { value: "watcher.rs" } });
     await waitFor(() => expect(calls.search.length).toBeGreaterThan(0), { timeout: 2000 });
     expect(calls.search[calls.search.length - 1]?.filters).toEqual({ types: ["bug", "error"] });
