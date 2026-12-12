@@ -157,6 +157,16 @@
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .jd-term .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-variant-ligatures: none; }
+/* 사람이 볼 것 — 검증 칸의 `미확인:` 줄(템플릿 v22). 경고가 아니라 중립이다(영수증 규칙 1): 색 없이 머리 글자만 회색,
+   결과 줄(.jd-term) 아래 머리 띠와 같은 테 한 줄로 가른다. */
+.jd-check {
+  display: flex; gap: var(--space-4); align-items: baseline;
+  padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-card);
+  font-size: var(--fs-3); line-height: var(--lh-prose);
+}
+.jd-check-hd { flex: none; color: var(--text-2); }
+.jd-check ul { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.jd-check .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-variant-ligatures: none; }
 
 /* 인라인 diff — 기존 렌더러(PatchView)를 그대로 얹는다. 안쪽 세로 스크롤은 없다(휠이 갇히지 않게) —
    긴 패치는 상세가 통째로 스크롤한다. */

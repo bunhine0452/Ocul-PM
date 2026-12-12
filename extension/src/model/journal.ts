@@ -1,6 +1,6 @@
 // 일지 한 건 — `.oculpm/journal/{날짜}/{폴더}/{시각}_{종류}_{slug}.md`.
 
-import { evidenceGap, evidenceLevel, proofLine, verificationSection, type Evidence, type Gap } from "./evidence";
+import { evidenceGap, evidenceLevel, proofLine, unverifiedLines, verificationSection, type Evidence, type Gap } from "./evidence";
 import { filesTouched, scalar, splitFrontmatter } from "./frontmatter";
 
 export interface Journal {
@@ -14,6 +14,8 @@ export interface Journal {
   /** 등급 1 의 이유 — 「명령 없음」 과 「안 봤다고 적음」 을 가른다 (`evidence::Gap`). */
   gap: Gap;
   proof: string | null;
+  /** 검증 칸의 `미확인:` 줄 값 — 사람이 볼 것 (템플릿 v22, `evidence::unverified_lines`). */
+  unverified: string[];
 }
 
 /** 본문 첫 줄의 제목 — `[x] 제목` · `# 제목` · 맨 첫 줄 (`oculpm::markdown::extract_title`). */
@@ -49,5 +51,6 @@ export function parseJournal(path: string, raw: string): Journal {
     evidence: evidenceLevel(body),
     gap: evidenceGap(body),
     proof: section === null ? null : proofLine(section),
+    unverified: section === null ? [] : unverifiedLines(section),
   };
 }

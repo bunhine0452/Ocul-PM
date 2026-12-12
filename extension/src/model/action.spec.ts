@@ -81,6 +81,21 @@ describe("PR receipt", () => {
     expect(md).toContain("- · 오늘: 줄을 접는다 — 검증 칸에 돌린 명령 없음");
   });
 
+  it("gathers every 미확인: line into one 「사람이 볼 것」 group, kept inert", () => {
+    const files = {
+      [J1]: journal("터미널: 붙여넣기를 고친다", ["src/a.ts"], "`pnpm test` 12 passed\n- 미확인: 설치본에서 눈으로 보기"),
+      [J2]: journal("오늘: 줄을 접는다", ["src/b.ts"], "`pnpm test` 3 passed\n미확인: Windows 실기기 @owner"),
+    };
+    const md = build(branch(files, [J1, J2, "src/a.ts", "src/b.ts"]), "ko").markdown;
+    expect(md).toContain(
+      ["**사람이 볼 것**", "- 터미널: 붙여넣기를 고친다 — 설치본에서 눈으로 보기", "- 오늘: 줄을 접는다 — Windows 실기기 @​owner"].join("\n"),
+    );
+    expect(md).not.toMatch(/@owner/);
+    // 「없음」 만 적었거나 줄이 없으면 묶음이 서지 않는다.
+    const quiet = { [J1]: journal("터미널: 붙여넣기를 고친다", ["src/a.ts"], "`pnpm test` 12 passed\n미확인: 없음") };
+    expect(build(branch(quiet, [J1, "src/a.ts"]), "ko").markdown).not.toContain("사람이 볼 것");
+  });
+
   it("skips a journal this branch deleted, a closed plan, and a plan no journal here is tied to", () => {
     const files = {
       [J1]: journal("터미널: 붙여넣기를 고친다", ["src/a.ts"], "`pnpm test` 12 passed"),

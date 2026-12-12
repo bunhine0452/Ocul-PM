@@ -54,6 +54,7 @@ export const receiptText = (): ReceiptText => ({
   noJournals: t("No journal entries on this branch"),
   noProof: t("no command run in verification"),
   saysUnchecked: t("ran a command but says it did not check something"),
+  humanCheck: t("For a person to check"),
   unrecorded: (n) => t("{0} changes in no journal entry", n),
   more: (n) => t("{0} more", n),
   footer: t("Built by Ocul from this repository's .oculpm/ records, without an LLM"),

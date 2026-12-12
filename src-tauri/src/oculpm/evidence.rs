@@ -76,9 +76,49 @@ fn self_unverified() -> &'static Regex {
     })
 }
 
+/// 검증 칸의 `미확인: <확인 못 한 것>` 줄 (템플릿 v22 · 12-12 `#unverified-line`, 영어 판 `Unverified:`). 줄 머리에서만
+/// 읽는다 — 목록 기호(`-` · `*` · `+`)와 굵게(`**`)는 걷는다. 값은 첫 묶음.
+fn unverified_line() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| {
+        Regex::new(
+            r"(?m)^[ \t]*(?:[-*+][ \t]+)?(?:\*\*)?(?:미확인|[Uu]nverified)(?:\*\*)?[ \t]*[:：](?:\*\*)?[ \t]*(.*)$",
+        )
+        .expect("regex")
+    })
+}
+
+/// 「없음」 류 값 — `미확인: 없음` 은 확인 못 한 것이 없다는 말이다.
+fn nothing_left() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| Regex::new(r"^(?i:없음|없다|none|n/?a|-|—|–)\.?$").expect("regex"))
+}
+
+/// 검증 칸의 `미확인:` 줄들의 값 — 사람이 볼 것. 「없음」 류와 빈 값은 뺀다.
+pub fn unverified_lines(section: &str) -> Vec<String> {
+    unverified_line()
+        .captures_iter(section)
+        .filter_map(|c| {
+            let v = c.get(1)?.as_str().trim().trim_end_matches("**").trim();
+            (!v.is_empty() && !nothing_left().is_match(v)).then(|| v.to_string())
+        })
+        .collect()
+}
+
+/// 이 한 줄이 `미확인:` 줄인가 — 검증 칸의 끝 줄(`git::race::proof_line`)은 결과 줄이지 이 줄이 아니다.
+pub fn is_unverified_line(line: &str) -> bool {
+    unverified_line().is_match(line)
+}
+
 /// 검증 칸이 스스로 「안 봤다」 고 적었는가 — 증거 대조(`verdict::claims`)가 그런 칸을 견주지 않는다.
+///
+/// 첫 근거는 `미확인:` 줄이다(템플릿 v22). 문장 추정(`self_unverified`)은 그 줄을 뺀 나머지에만 뒤로 남긴다 —
+/// `unverified: none` 같은 줄이 문장 규칙의 `unverified` 에 걸려 「안 봤다」 가 되지 않게.
 pub fn admits_unverified(section: &str) -> bool {
-    self_unverified().is_match(section)
+    if !unverified_lines(section).is_empty() {
+        return true;
+    }
+    self_unverified().is_match(&unverified_line().replace_all(section, ""))
 }
 
 /// 검증 칸 본문만 — 다음 헤딩 앞까지. 원인 설명의 「확인하지 않아서」를 미검증으로
@@ -203,6 +243,44 @@ mod tests {
         );
         assert_eq!(Gap::NoCommand.code(), 1);
         assert_eq!(Gap::SelfReportedUnverified.code(), 2);
+    }
+
+    /// 12-12 `#unverified-line` — 확인 못 한 것은 문장 속이 아니라 `미확인:` 줄로. 그 줄이 「안 봤다」 의 첫 근거다.
+    #[test]
+    fn the_unverified_line_is_the_first_witness() {
+        let section = "\n`pnpm test` 12 passed\n- 미확인: 설치본에서 눈으로 보기\n**Unverified:** Windows 실기기\n";
+        assert_eq!(
+            unverified_lines(section),
+            vec!["설치본에서 눈으로 보기", "Windows 실기기"]
+        );
+        assert!(admits_unverified(section));
+        assert_eq!(
+            evidence_level(&format!("## 검증{section}")),
+            SECTION,
+            "명령이 있어도 미확인 줄이 있으면 등급 1"
+        );
+        assert_eq!(
+            evidence_gap(&format!("## 검증{section}")),
+            Some(Gap::SelfReportedUnverified)
+        );
+
+        let nothing = "\n`pnpm test` 12 passed\n미확인: 없음\nunverified: none\n";
+        assert!(
+            unverified_lines(nothing).is_empty(),
+            "「없음」 은 줄이 아니다"
+        );
+        assert!(
+            !admits_unverified(nothing),
+            "줄을 뺀 나머지에만 문장 추정을 건다"
+        );
+        assert_eq!(evidence_level(&format!("## 검증{nothing}")), COMMAND);
+
+        assert!(
+            unverified_lines("\n이 줄의 미확인: 은 줄 머리가 아니다\n").is_empty(),
+            "줄 머리에서만 읽는다"
+        );
+        assert!(is_unverified_line("미확인： 전각 쌍점"));
+        assert!(!is_unverified_line("cargo test 통과"));
     }
 
     #[test]

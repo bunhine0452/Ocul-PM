@@ -105,6 +105,23 @@ SELF_UNVERIFIED = re.compile(
     r"|확인하지는 않|설치본으로 본 것은 없"
 )
 
+# 검증 칸의 `미확인: <확인 못 한 것>` 줄 (템플릿 v22, 영어 판 `Unverified:`) — 「안 봤다」 의 첫 근거.
+# 문장 추정(SELF_UNVERIFIED)은 그 줄을 뺀 나머지에만 건다 (`oculpm/evidence.rs` 의 admits_unverified).
+UNVERIFIED_LINE = re.compile(
+    r"^[ \t]*(?:[-*+][ \t]+)?(?:\*\*)?(?:미확인|[Uu]nverified)(?:\*\*)?[ \t]*[:：](?:\*\*)?[ \t]*(.*)$", re.M
+)
+NOTHING_LEFT = re.compile(r"^(없음|없다|none|n/?a|-|—|–)\.?$", re.I)
+
+
+def admits_unverified(section):
+    """스스로 안 봤다고 적은 칸 — 그 근거(줄 값 또는 문장 조각)를, 없으면 None."""
+    for m in UNVERIFIED_LINE.finditer(section):
+        v = m.group(1).strip().rstrip("*").strip()
+        if v and not NOTHING_LEFT.match(v):
+            return v
+    hit = SELF_UNVERIFIED.search(UNVERIFIED_LINE.sub("", section))
+    return hit.group(0) if hit else None
+
 
 def verify_section(body):
     """검증 칸 본문만 — 원인 설명의 "확인하지 않아서" 를 미검증으로 오인하지 않게."""
@@ -207,7 +224,7 @@ def main():
     res["models"] = collections.Counter(mnorm(j["model"]) for j in J).most_common(12)
 
     # ---- 검증 칸 (전 기간, done 일지)
-    unv = [j for j in done if SELF_UNVERIFIED.search(verify_section(j["body"]))]
+    unv = [j for j in done if admits_unverified(verify_section(j["body"]))]
     res["verification"] = dict(
         done=len(done),
         with_section=sum(1 for j in done if VERIFY_HEADER.search(j["body"])),
@@ -217,7 +234,7 @@ def main():
     )
     if SAMPLES:
         res["_samples_unverified"] = [
-            (j["path"], SELF_UNVERIFIED.search(verify_section(j["body"])).group(0))
+            (j["path"], admits_unverified(verify_section(j["body"])))
             for j in unv[:: max(1, len(unv) // 12)]
         ]
 

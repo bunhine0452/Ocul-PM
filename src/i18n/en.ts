@@ -898,6 +898,8 @@ export const en: Record<keyof typeof ko, string> = {
   "journal.verify.hasCommand": "Has command",
   "journal.verify.noCommand": "No command",
   "journal.verify.saysUnchecked": "Says not checked",
+  "journal.verify.humanCheck": "For a person to check",
+  "journal.verify.humanCheckTitle": "The agent wrote that it could not check these. Look at them yourself",
   "journal.verify.saysUncheckedNote": "A command ran, but the agent wrote that it did not check something. Check that part yourself.",
   "journal.verify.noSection": "This entry has no Verification section",
   "journal.verify.claimOnly": "Without the command that was run and the last line of its output, this entry is only a claim — run it yourself or have the agent run it again.",

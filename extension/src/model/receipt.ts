@@ -37,6 +37,8 @@ export interface ReceiptText {
   noProof: string;
   /** 명령은 있는데 스스로 안 봤다고 적은 일지 — 「돌린 명령 없음」 이라 하면 거짓이다 (`evidence::Gap`). */
   saysUnchecked: string;
+  /** 검증 칸의 `미확인:` 줄을 모은 묶음의 머리 — 「사람이 볼 것」. */
+  humanCheck: string;
   unrecorded: (n: number) => string;
   more: (n: number) => string;
   footer: string;
@@ -80,6 +82,8 @@ export function receiptMarkdown(r: ReceiptInput, t: ReceiptText): string {
     out.push(`- ${j.evidence >= COMMAND ? "✓" : "·"} ${j.title || j.path} — ${proof}`);
   }
 
+  out.push(...humanChecks(r.journals, t));
+
   if (r.unrecorded.length > 0) {
     out.push("", `**${t.unrecorded(r.unrecorded.length)}**`);
     for (const f of r.unrecorded.slice(0, MAX_FILES)) out.push(`- ${code(f)}`);
@@ -87,4 +91,13 @@ export function receiptMarkdown(r: ReceiptInput, t: ReceiptText): string {
   }
   out.push("", `<sub>${t.footer}</sub>`);
   return out.join("\n");
+}
+
+/**
+ * 「사람이 볼 것」 — 일지들의 검증 칸 `미확인:` 줄을 한 묶음으로 (템플릿 v22, 12-12 `#unverified-line`). 에이전트가
+ * 확인 못 했다고 적은 것은 리뷰어가 볼 것이다 — 문장 속에 숨어 있으면 PR 에서 아무도 못 본다. 없으면 빈 배열.
+ */
+export function humanChecks(journals: readonly Journal[], t: Pick<ReceiptText, "humanCheck">): string[] {
+  const lines = journals.flatMap((j) => j.unverified.map((u) => `- ${j.title || j.path} — ${u}`));
+  return lines.length === 0 ? [] : ["", `**${t.humanCheck}**`, ...lines];
 }

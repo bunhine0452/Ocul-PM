@@ -26,6 +26,24 @@ fn evidence_and_proof() {
     }
 }
 
+/// 검증 칸의 `미확인:` 줄 (템플릿 v22) — 상세의 「사람이 볼 것」 과 PR 영수증이 같은 줄을 모은다.
+#[test]
+fn unverified_lines() {
+    for c in cases()["unverified"].as_array().unwrap() {
+        let body = c["body"].as_str().unwrap();
+        let want: Vec<&str> = c["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let got = evidence::verification_section(body)
+            .map(evidence::unverified_lines)
+            .unwrap_or_default();
+        assert_eq!(got, want, "{body:?}");
+    }
+}
+
 #[test]
 fn journal_title() {
     for c in cases()["title"].as_array().unwrap() {

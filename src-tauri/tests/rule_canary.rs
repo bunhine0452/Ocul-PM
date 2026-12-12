@@ -45,6 +45,8 @@ fn master_ko_carries_load_bearing_rules() {
             "결과 끝 줄",
             "실패도 기록",
             "`판정 ✓ <결과 끝 줄>`",
+            // v22 — 확인 못 한 것은 `## 검증` 안의 이 줄로 (파서 `evidence::unverified_lines` 가 읽는 머리말).
+            "`미확인: <확인 못 한 것>`",
             "journal_write",
             "plan_create",
         ],
@@ -69,6 +71,7 @@ fn master_en_carries_load_bearing_rules() {
             "last result line",
             "Record failures too",
             "`verdict ✓ <last result line>`",
+            "`Unverified: <what was not checked>`",
             "journal_write",
             "plan_create",
         ],

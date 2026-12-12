@@ -125,6 +125,22 @@ fn master_template_no_longer_points_at_discussion_docs() {
     }
 }
 
+/// v22 (2026-12-12, 플랜 `dev-bench-20261212` {#unverified-line}) — 확인 못 한 것은 문장 속이 아니라 `## 검증` 안의
+/// `미확인:` 줄로. 파서(`evidence::unverified_lines`)가 읽는 그 머리말을 마스터 · 규격이 똑같이 가르쳐야 한다.
+#[test]
+fn templates_teach_the_unverified_line() {
+    assert!(MASTER_KO.contains("`미확인: <확인 못 한 것>`"));
+    assert!(MASTER_EN.contains("`Unverified: <what was not checked>`"));
+    assert!(JOURNAL_SPEC_KO.contains("`미확인: <확인 못 한 것>`"));
+    assert!(JOURNAL_SPEC_EN.contains("`Unverified: <what was not checked>`"));
+    for line in ["미확인: x", "Unverified: x"] {
+        assert!(
+            crate::oculpm::evidence::is_unverified_line(line),
+            "템플릿이 가르치는 줄을 파서가 못 읽는다: {line}"
+        );
+    }
+}
+
 /// An `@path` import inside an adapter file resolves **relative to the file
 /// that contains it**, not to the project root — that is what the Claude
 /// Code memory docs specify. So an adapter written into a subdirectory must
@@ -201,6 +217,10 @@ fn adapter_agents_imports_resolve_to_the_root_agents_md() {
 ///   (논의 화면 제거), 회고 화면이 사라져 아무도 수확하지 않는 `oculpm-defer` 마커 줄을 삭제, §0 의
 ///   롤업 줄 삭제(MCP 응답에서 걷힘). §1 을 Rieseberg 「How to be more ambitious」 로 다시 썼다 —
 ///   결과+그다음 · 바깥 판정 · 원재료 · 어려운 숫자 · 실패도 기록 (플랜 4.0 plugin 레인). 상한은 내렸다.
+/// - v22 (2026-12-12): en 4,700 → 4,850 (ko 는 상한 안). §1 「판정은 네가 아닌 것이」 에 `미확인:` 줄 한 문장을
+///   샀다 — 확인 못 한 것을 문장 속에 숨기면 앱이 말투를 추정해야 했다(11-23: 모르던 말투 셋 때문에 이 저장소의
+///   등급 2 일지 835건 중 55건이 틀리게 섰다). 줄 하나면 추정이 아니라 읽기다(플랜 `dev-bench-20261212`
+///   {#unverified-line}). 도구가 있는 세션은 journal-spec 을 안 읽으므로 이 줄이 마스터에 있어야 닿는다.
 #[test]
 fn master_templates_stay_lean_and_in_parity() {
     let ko = MASTER_KO.chars().count();
@@ -210,8 +230,8 @@ fn master_templates_stay_lean_and_in_parity() {
         "ko 마스터 {ko} chars — 토큰 다이어트 회귀 (상한 2,900 — v20 에서 4,100 에서 내렸다, 근거는 위 이력)"
     );
     assert!(
-        en <= 4_700,
-        "en 마스터 {en} chars — 상한 4,700 (v20 에서 6,100 에서 내렸다, 근거는 위 이력. 다음 인상은 같은 급의 근거를 요구할 것)"
+        en <= 4_850,
+        "en 마스터 {en} chars — 상한 4,850 (v20 에서 6,100 → 4,700 으로 내렸고 v22 의 `Unverified:` 줄에 150, 근거는 위 이력. 다음 인상은 같은 급의 근거를 요구할 것)"
     );
     assert_eq!(
         template_version(MASTER_KO),
@@ -734,9 +754,9 @@ async fn a_newer_journal_spec_is_left_alone_and_reported() {
 #[test]
 fn journal_spec_pins() {
     const PIN: (u32, &str, &str) = (
-        4,
-        "b97c488b4b73596201b1f282889e3b7747227e0a53330b4b1a0e5d37b599f1db",
-        "ab82670960068141e07a90e16ba82fc0e061bc5500fe03c50ffabdcf9bd38aa8",
+        5,
+        "56ba9bb88a820fe75fcddfdbcbd437dae0737d670563c8057bc2c810228f4961",
+        "191c27f421643c102f3b89724fd601d558a4ec558a82cbeafc52c4c9065c90d4",
     );
     let hash = |t: &str| blake3::hash(t.as_bytes()).to_hex().to_string();
     assert_eq!(
