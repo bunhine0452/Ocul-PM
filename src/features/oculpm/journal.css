@@ -264,13 +264,24 @@
 .jd-prose th, .jd-prose td { border: 1px solid var(--sep); padding: var(--space-2) var(--space-4); text-align: left; vertical-align: top; }
 .jd-prose th { background: var(--bg-inset); font-weight: var(--fw-strong); }
 
-/* 좁은 창(≤900, 12-13) — 목록이 위(높이 40%), 본문이 아래. 760 창에서 옆으로 서면 목록 칸이 232 로 줄어 제목 13건이
+/* 좁은 창(≤900, 12-13) — 목록이 위(줄 수로 정한 높이), 본문이 아래. 760 창에서 옆으로 서면 목록 칸이 232 로 줄어 제목 13건이
    전부 잘리고 거르는 줄이 두 줄로 꺾였다 — 위로 쌓으면 목록 줄이 창 폭을 다 써 제목이 온전히 서고, 본문(검증 판)도
    창 폭을 쓴다. 640 아래는 문서 여백을 줄이고 검증 판의 결과를 명령 아래로 내린다. */
+/* 목록의 높이는 창의 몇 % 가 아니라 **줄 수**다(12-13 화면 측정) — 40% 일 때 760 창에서 목록이 130px 쯤이라 셋째 줄이
+   글자 한가운데서 잘렸다. 날짜 머리 하나 + 한 줄짜리 줄 다섯(낮은 창은 셋)에 맞춘다: 맨 위에 섰을 때 마지막 줄이 칸 끝에서
+   끝난다. 제목이 두 줄인 줄 · 예외 낱말이 둘인 줄은 더 높아 그때는 어긋날 수 있다. 줄 높이 = 위아래 여백 + 시각 칸 22. */
 @media (max-width: 900px) {
   .jl-split { flex-direction: column; }
-  .jl-col { width: auto; max-width: none; max-height: 40%; border-right: 0; border-bottom: 1px solid var(--sep); }
+  .jl-col { width: auto; max-width: none; border-right: 0; border-bottom: 1px solid var(--sep); }
+  .jl-list {
+    --jl-dayh-h: calc(var(--space-5) + var(--space-2) + var(--fs-6) * var(--lh-tight) + 1px);
+    --jl-row-h: calc(var(--space-2) * 2 + 22px);
+    flex: 0 1 auto; max-height: calc(var(--jl-dayh-h) + var(--space-1) + var(--jl-row-h) * 5);
+  }
   .jl-keys { display: none; }
+}
+@media (max-width: 900px) and (max-height: 640px) {
+  .jl-list { max-height: calc(var(--jl-dayh-h) + var(--space-1) + var(--jl-row-h) * 3); }
 }
 @media (max-width: 640px) {
   .jd { padding: var(--space-6) var(--space-6); }
