@@ -80,7 +80,9 @@ vi.mock("@/api/terminal", () => ({
   },
 }));
 
-import { ACK_BYTES, DROP_BYTES, closeTerm, openTerm } from "@/features/terminal/termStore";
+import type { TermInfo } from "@/api/terminal";
+import { quietMinutes } from "@/features/terminal/status";
+import { ACK_BYTES, DROP_BYTES, closeTerm, openTerm, termsSnapshot } from "@/features/terminal/termStore";
 import { t } from "@/i18n";
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -146,5 +148,24 @@ describe("terminal output flow control", () => {
     expect(note).toBeDefined();
     expect(h.writes[h.writes.length - 1]).toBe("after");
     expect(h.drawnBytes).toBe(accepted * mb.length + 5);
+  });
+
+  // The backend's reader thread keeps sending what was left in the PTY, and then always `exit`, after
+  // `term_close` took the session off its table. That tail must not reach the disposed xterm or bring back
+  // the per-session records `closeTerm` just dropped (they would stay for the life of the window).
+  it("ignores the tail a closed session still sends", async () => {
+    await openTerm(1);
+    const onEvent = h.onEvent;
+    onEvent?.({ kind: "output", data: "a", n: 1 });
+    closeTerm(7);
+    const written = h.writes.length;
+    onEvent?.({ kind: "output", data: "logout", n: 6 });
+    onEvent?.({ kind: "status", status: { state: "blocked", msg: "", since: "" } });
+    onEvent?.({ kind: "exit", code: null });
+    await settle();
+    expect(h.writes.length).toBe(written);
+    expect(termsSnapshot()).toEqual([]);
+    const working = { id: 7, status: { state: "working" } } as TermInfo;
+    expect(quietMinutes(working, Date.now() + 60 * 60_000)).toBeNull();
   });
 });

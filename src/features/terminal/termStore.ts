@@ -306,6 +306,9 @@ export async function openTerm(
     flow.drawn = 0;
   };
   const onEvent = (ev: TermEvent) => {
+    // 닫은 세션의 꼬리는 버린다 — 백엔드의 읽기 스레드는 닫은 뒤에도 남은 출력과 끝(exit)을 보낸다. 받으면 버린
+    // xterm 에 쓰고, `closeTerm` 이 지운 기록(활동 시각 · 한도 문구 · 기다림)이 다시 생겨 창이 사는 동안 남았다.
+    if (entry && entries.get(entry.info.id) !== entry) return;
     if (ev.kind === "output") {
       // 「조용함 n분」 의 시계 — 출력 조각마다 시각 하나(Map 한 칸)라 값싸다. 표시는 화면의 분 틱이 다시 읽는다.
       if (entry) noteTermActivity(entry.info.id);
