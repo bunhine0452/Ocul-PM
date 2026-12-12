@@ -203,6 +203,35 @@ describe("report.mjs — _report.json holds values, not JSON strings", () => {
   });
 });
 
+describe("plan.mjs — the shot plan does not make findings of its own", () => {
+  type Shot = { name: string; steps: unknown[] };
+  type PlanKit = { buildPlan: (o: Record<string, unknown>) => { shots: Shot[] } };
+  const load = async () => (await import(/* @vite-ignore */ pathToFileURL(resolvePath(ROOT, "scripts/harness/plan.mjs")).href)) as PlanKit;
+  const fx = {
+    workdays: ["20261212", "20261213"],
+    journals: [
+      { workday: "20261213", evidence: 0, files_count: 3, relative_path: "20261213/Feature/a.md" },
+      { workday: "20261212", evidence: 2, files_count: 1, relative_path: "20261212/Bugfix/b.md" },
+    ],
+    plans: [{ summary: { plan_id: "p1", title: "plan title one" } }],
+  };
+  const opens = (shot: Shot | undefined) => (shot?.steps ?? []).filter((st) => typeof st === "string" && st.includes("oculpm:open-entity")) as string[];
+
+  it("an empty project is never told to open a journal or a plan", async () => {
+    const { shots } = (await load()).buildPlan({ fx, outDir: tmp, base: "http://x" });
+    const empty = shots.filter((x) => x.name.startsWith("30-empty-"));
+    expect(empty.length).toBeGreaterThan(3);
+    for (const shot of empty) expect(opens(shot)).toEqual([]);
+    expect(opens(shots.find((x) => x.name === "04-planner-light"))).toHaveLength(1);
+  });
+
+  it("the journal shot opens an entry with proof even when the last day has none", async () => {
+    const { shots } = (await load()).buildPlan({ fx, outDir: tmp, base: "http://x" });
+    expect(opens(shots.find((x) => x.name === "03-journal-light"))[0]).toContain("20261212/Bugfix/b.md");
+    expect(opens(shots.find((x) => x.name === "70-journal-noevidence-light"))[0]).toContain("20261213/Feature/a.md");
+  });
+});
+
 describe("never touches the app bundle or egress", () => {
   // 되돌리면 깨진다: 앱 소스가 하네스를 불러오기, vite 빌드 입력에 harness.html 넣기, 산출물 .gitignore 지우기.
   it("the vite build input is index.html alone — the dev server serves harness.html", () => {
