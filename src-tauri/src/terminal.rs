@@ -472,7 +472,12 @@ impl TermSessions {
                     }
                 }
             })
-            .map_err(|e| format!("thread: {e}"))?;
+            .map_err(|e| {
+                // 이미 표에 넣었다 — 읽을 스레드 없이 두면 출력도 끝도 오지 않는 「살아 있는」 세션이 목록에 남고
+                // 그 셸은 아무도 거두지 않는다. 표에서 빼고 자식을 거둔다.
+                self.close(id);
+                format!("thread: {e}")
+            })?;
         let table = self.inner.clone();
         std::thread::Builder::new()
             .name(format!("term-{id}"))
@@ -505,7 +510,11 @@ impl TermSessions {
                 }
                 emit(TermEvent::Exit { code });
             })
-            .map_err(|e| format!("thread: {e}"))?;
+            .map_err(|e| {
+                // 위와 같다 — 펌프가 없으면 읽기 스레드는 채널이 끊겨 스스로 끝나고, 세션은 여기서 거둔다.
+                self.close(id);
+                format!("thread: {e}")
+            })?;
         Ok(info)
     }
 
