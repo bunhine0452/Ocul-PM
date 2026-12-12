@@ -152,6 +152,20 @@ describe("업데이트 × Windows", () => {
     expect(fx.prepare).toHaveBeenCalledTimes(1);
   });
 
+  it("설치 파일도 다시 띄우기도 실패하면 오류로 풀린다 — 「바꾸고 있어요」 가 창을 덮은 채 남지 않고 다시 누를 수 있다", async () => {
+    __setPlatformForTests("windows");
+    fx.install = vi.fn(() => Promise.reject(new Error("ShellExecute failed")));
+    vi.mocked(relaunch).mockRejectedValueOnce(new Error("relaunch denied"));
+    const { result } = await installed();
+    await vi.waitFor(() => expect(result.current.status).toEqual({ kind: "error", message: "relaunch denied" }));
+
+    // 잠기지 않았다 — 「지금 재시작」 이 다시 설치 파일로 간다.
+    await act(async () => {
+      await result.current.restartNow();
+    });
+    expect(fx.install).toHaveBeenCalledTimes(2);
+  });
+
   it("받기가 실패하면 정리도 설치도 하지 않고 오류로 남는다", async () => {
     __setPlatformForTests("windows");
     fx.download = vi.fn(() => Promise.reject(new Error("signature mismatch")));

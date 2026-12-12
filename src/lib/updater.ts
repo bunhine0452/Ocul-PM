@@ -192,7 +192,16 @@ export function useUpdater() {
       await upd.install();
     } catch (e) {
       oculpmLog.warn("updater", "apply -> error, relaunching", { version: upd.version, message: errMessage(e) });
-      await relaunch();
+      try {
+        await relaunch();
+      } catch (again) {
+        // 다시 띄우지도 못했다 — 위(macOS · Linux)와 같이 「바꾸고 있어요」 를 풀고 다시 누를 수 있게 한다.
+        // 예전엔 여기서 던져 그 안내가 창을 덮은 채 남았고, `applying` 이 잠겨 「지금 재시작」 도 듣지 않았다.
+        const message = errMessage(again);
+        oculpmLog.warn("updater", "apply -> relaunch failed", { version: upd.version, message });
+        applying.current = false;
+        setStatus({ kind: "error", message });
+      }
     }
   }, []);
 
