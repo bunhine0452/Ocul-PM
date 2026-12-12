@@ -14,6 +14,23 @@ const UNVERIFIED = /^[ \t]*(?:[-*+][ \t]+)?(?:\*\*)?(?:미확인|[Uu]nverified)(
 // i18n-ignore-next-line -- 「없음」 류 값 (표시 문자열 아님)
 const NOTHING_LEFT = /^(없음|없다|none|n\/?a|-|—|–)\.?$/iu;
 
+/**
+ * 검증 칸의 본문 — 다음 헤딩 앞까지. 칸이 없으면 `null`. 머리 줄에 남은 글(「## 검증 결과」 의 「결과」 · 「## 검증 (로컬)」)은
+ * 머리의 말이지 칸의 줄이 아니다 — 예전엔 그 조각이 첫 줄로 읽혀 판 아래에 사람 글 한 줄로 섰다. 이음표(`:` · `—` · `-`)
+ * 뒤에 적은 것(「## 검증: `pnpm test` → 5 passed」)만 줄로 남긴다(잃지 않는다).
+ */
+function sectionOf(body: string): string | null {
+  const m = HEADER.exec(body);
+  if (!m) return null;
+  const rest = body.slice(m.index + m[0].length);
+  const end = NEXT.exec(rest);
+  const section = end ? rest.slice(0, end.index) : rest;
+  const nl = section.indexOf("\n");
+  const head = (nl < 0 ? section : section.slice(0, nl)).replace(/\r$/, "");
+  const said = /^\s*[:：—–-]\s*(.*)$/u.exec(head);
+  return (said ? said[1] : "") + (nl < 0 ? "" : section.slice(nl));
+}
+
 /** 이 한 줄이 `미확인:` 줄인가. */
 export function isUnverifiedLine(line: string): boolean {
   return UNVERIFIED.test(line);
@@ -21,11 +38,7 @@ export function isUnverifiedLine(line: string): boolean {
 
 /** 검증 칸의 `미확인:` 줄 값들 — 「없음」 류와 빈 값은 뺀다. 상세가 「사람이 볼 것」 으로 따로 세운다. */
 export function unverifiedLines(body: string): string[] {
-  const m = HEADER.exec(body);
-  if (!m) return [];
-  const rest = body.slice(m.index + m[0].length);
-  const end = NEXT.exec(rest);
-  return (end ? rest.slice(0, end.index) : rest)
+  return (sectionOf(body) ?? "")
     .split("\n")
     .map((l) => UNVERIFIED.exec(l)?.[1].trim().replace(/(\*\*)+$/, "").trim() ?? "")
     .filter((v) => v !== "" && !NOTHING_LEFT.test(v));
@@ -42,12 +55,7 @@ function plain(line: string): string {
  * `미확인:` 줄은 뺀다 — 결과 줄이 아니다(검증 칸의 끝 줄 `proof_line` 도 건너뛴다). 그 값은 [`unverifiedLines`].
  */
 export function verificationLines(body: string, cap = 8, raw = false): string[] {
-  const m = HEADER.exec(body);
-  if (!m) return [];
-  const rest = body.slice(m.index + m[0].length);
-  const end = NEXT.exec(rest);
-  const section = end ? rest.slice(0, end.index) : rest;
-  return section
+  return (sectionOf(body) ?? "")
     .split("\n")
     .filter((l) => !isUnverifiedLine(l))
     .map((l) => l.replace(/^\s*[-*]\s+/, "").trim())

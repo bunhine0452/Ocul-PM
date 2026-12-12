@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { markOf, verificationPanel } from "@/features/oculpm/verification";
+import { markOf, unverifiedLines, verificationLines, verificationPanel } from "@/features/oculpm/verification";
 
 // 검증 판 (12-13 시안 2판 #journal-screen) — 검증 칸을 「명령마다 한 줄」 로 가른다. 확신할 때만 행이 되고, 명령으로
 // 읽지 못한 조각은 사람 글로 남는다(잃지 않는다). 표시는 결과 끝 줄이 말하는 대로 — 실패가 먼저, 토큰이 없으면 없음.
@@ -84,6 +84,36 @@ describe("verificationPanel — one row per command", () => {
   it("an ambiguous word is not a command (make sure …)", () => {
     const p = verificationPanel(body(["- make sure the window opens"]));
     expect(p.rows).toEqual([]);
+  });
+});
+
+describe("verification section — the heading's own words are not a line", () => {
+  // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
+  const titled = (head: string, lines: string[]) => ["## 원인", "", "본문", "", head, ...lines, "", "## 해결", "", "끝"].join("\n");
+
+  it("a titled heading ('Verification (local)') does not leave a stray first line under the panel", () => {
+    // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
+    const ko = verificationPanel(titled("## 검증 결과", ["- `pnpm test` → Tests 12 passed", "- 미확인: 설치본"]));
+    expect(ko.rows.map((r) => [r.command, r.result])).toEqual([["pnpm test", "Tests 12 passed"]]);
+    expect(ko.rest).toEqual([]);
+    const en = titled("## Verification (local)\r", ["- `pnpm lint` → exit 0\r"]);
+    expect(verificationPanel(en).rest).toEqual([]);
+    expect(verificationLines(en)).toEqual(["pnpm lint → exit 0"]);
+    // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
+    expect(unverifiedLines(titled("## 검증 결과", ["- 미확인: 설치본"]))).toEqual(["설치본"]);
+  });
+
+  it("what follows a joiner on the heading line is kept as a line", () => {
+    // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
+    const p = verificationPanel(titled("## 검증: `pnpm test` → Tests 3 passed", []));
+    expect(p.rows.map((r) => [r.command, r.result, r.mark])).toEqual([["pnpm test", "Tests 3 passed", "pass"]]);
+  });
+
+  it("a heading with nothing under it is an empty section", () => {
+    // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
+    expect(verificationLines("## 검증")).toEqual([]);
+    // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
+    expect(verificationLines("## 검증\n## 해결\n끝")).toEqual([]);
   });
 });
 
