@@ -166,10 +166,13 @@
 .tdy-pad { margin: 0; padding: var(--space-5) var(--card-pad-x); }
 .tdy-grow { flex: 1; min-width: 0; }
 .tdy-rows, .tdy-ents, .tdy-list, .tdy-steps { margin: 0; padding: 0; list-style: none; }
-/* 키 안내 — 창 아래에 붙어 선다(내용이 길면 그 위로 흐른다). 바탕은 화면 그대로라 줄이 비치지 않는다. */
+/* 키 안내 — 창 아래에 붙어 선다(내용이 길면 그 위로 흐른다). 바탕은 화면 그대로라 줄이 비치지 않는다.
+   12-13 시안 2판: 높이 40 의 한 줄, 위에 머리카락 선 하나. 이 화면이 실제로 듣는 키만 적는다. */
 .tdy-keys {
   position: sticky; bottom: 0; margin-top: auto;
-  padding: var(--space-4) var(--card-pad-x) var(--space-5);
+  display: flex; align-items: center; min-height: 40px;
+  padding: 0 var(--card-pad-x);
+  border-top: 1px solid var(--sep);
   background: var(--bg-content);
 }
 .tdy-notice { display: flex; align-items: center; gap: var(--space-5); }

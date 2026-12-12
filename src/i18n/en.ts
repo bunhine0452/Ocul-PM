@@ -599,7 +599,7 @@ export const en: Record<keyof typeof ko, string> = {
   "terminal.peek.revealFailed__win": "Could not show the image in Explorer — {error}",
   "terminal.peek.revealFailed__linux": "Could not show the image in the file manager — {error}",
   // ── Today 4.0 — show only the exceptions (features/today) ──────────────
-  "today.kbd.hint": "j k move · v read · r run next",
+  "today.kbd.hint": "j k move · ↩ first action · ⌘↩ second action · v read · ⌘E next to check · ⌘K all actions",
   "today.plans.all": "See all",
   "today.plans.failed": "Failed",
   "today.plans.next": "Next {title}",
