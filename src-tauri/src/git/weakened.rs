@@ -154,7 +154,7 @@ fn re(s: &str) -> Regex {
 }
 
 fn compile(list: &[String]) -> Vec<Regex> {
-    list.iter().map(|s| re(s)).collect()
+    list.iter().map(String::as_str).map(re).collect()
 }
 
 /// 표는 바이너리에 실린다 — 틀린 정규식은 사례표 시험이 CI 에서 붉힌다.
@@ -521,7 +521,7 @@ fn base_since(root: &Path, since: u32) -> String {
     ) else {
         return EMPTY_TREE.to_string();
     };
-    match out.lines().last() {
+    match out.lines().next_back() {
         None => "HEAD".to_string(),
         Some(parents) => parents
             .split_whitespace()
