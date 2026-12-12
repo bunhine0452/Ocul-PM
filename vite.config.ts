@@ -61,8 +61,8 @@ const buildHash = (() => {
 // 내보내고, 웹뷰가 첫 줄에서 `require is not defined` 로 멈췄다(빌드는 rolldown 이 CJS 를
 // 풀어 줘서 안 드러났다 — 4.0 화면 하네스에서 잡음).
 function tauriEventShim(): Plugin {
-  const shim = path.resolve(__dirname, "./src/lib/transport/event.ts");
-  const transportDir = path.resolve(__dirname, "./src/lib/transport");
+  const shim = path.resolve(import.meta.dirname, "./src/lib/transport/event.ts");
+  const transportDir = path.resolve(import.meta.dirname, "./src/lib/transport");
   return {
     name: "oculpm:tauri-event-shim",
     enforce: "pre",
@@ -94,7 +94,7 @@ export default defineConfig(async () => ({
     // 돌린다. 셤 자신(transport/ 안)의 임포트만 진짜 모듈로 — 그래야 셤이
     // 원본 위에 설 수 있다. vitest 는 vitest.config.ts(별도, alias 없음)라
     // 테스트에는 영향이 없다.
-    alias: [{ find: "@", replacement: path.resolve(__dirname, "./src") }],
+    alias: [{ find: "@", replacement: path.resolve(import.meta.dirname, "./src") }],
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
