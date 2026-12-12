@@ -117,6 +117,25 @@ describe("verification section — the heading's own words are not a line", () =
   });
 });
 
+describe("verification lines — every list marker is stripped", () => {
+  it("numbered, '+' and task-list items still become command rows", () => {
+    const p = verificationPanel(
+      body(["1. `pnpm typecheck` → exit 0", "2) `pnpm lint` → exit 0", "+ `pnpm test` → Tests 12 passed", "- [x] `cargo fmt --check` → exit 0"]),
+    );
+    expect(p.rows.map((r) => [r.command, r.result, r.mark])).toEqual([
+      ["pnpm typecheck", "exit 0", "pass"],
+      ["pnpm lint", "exit 0", "pass"],
+      ["pnpm test", "Tests 12 passed", "pass"],
+      ["cargo fmt --check", "exit 0", "pass"],
+    ]);
+    expect(p.rest).toEqual([]);
+  });
+
+  it("a result line that starts with a number is left alone", () => {
+    expect(verificationLines(body(["$ pnpm test", "12 passed (12)", "1.2 s"]))).toEqual(["$ pnpm test", "12 passed (12)", "1.2 s"]);
+  });
+});
+
 describe("markOf", () => {
   it.each([
     ["exit 0", "pass"],
