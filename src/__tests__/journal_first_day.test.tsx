@@ -57,6 +57,12 @@ describe("narrow list column", () => {
     expect(css("styles/tokens.css")).toMatch(/--panel-w:\s*clamp\(232px, 30vw, 320px\)/);
   });
 
+  it("under 900 the list stacks above the detail — a 760 window keeps two-line titles and a full-width verification panel", () => {
+    const journal = css("features/oculpm/journal.css");
+    expect(journal).toMatch(/@media \(max-width: 900px\)\s*\{\s*\.jl-split\s*\{\s*flex-direction:\s*column/);
+    expect(journal).toMatch(/\.jl-ti\s*\{[^}]*-webkit-line-clamp:\s*2/);
+  });
+
   it("the one filter row wraps before the search box drops under 88px", () => {
     const journal = css("features/oculpm/journal.css");
     expect(journal).toMatch(/\.jl-head-row\s*\{[^}]*flex-wrap:\s*wrap/);
