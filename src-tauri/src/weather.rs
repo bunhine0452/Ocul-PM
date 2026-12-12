@@ -23,6 +23,8 @@ pub const PLACE_KEY: &str = "weather_place";
 
 const ENDPOINT: &str = "https://api.open-meteo.com/v1/forecast";
 const TIMEOUT: Duration = Duration::from_secs(8);
+/// 응답 본문의 상한 — 실제 답은 1KB 남짓이다. 넘으면 읽다 말고 그만둔다.
+const MAX_BODY: usize = 64 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct WeatherNow {
@@ -74,32 +76,44 @@ struct ApiCurrent {
     is_day: u8,
 }
 
+/// 하루 값은 덤이다 — 칸이 없어도, `null` 이어도 지금 날씨는 읽는다(`default` 는 없는 칸만 받아서 `Option` 으로).
 #[derive(Deserialize, Default)]
 struct ApiDaily {
     #[serde(default)]
-    temperature_2m_max: Vec<Option<f64>>,
+    temperature_2m_max: Option<Vec<Option<f64>>>,
     #[serde(default)]
-    temperature_2m_min: Vec<Option<f64>>,
+    temperature_2m_min: Option<Vec<Option<f64>>>,
 }
 
 #[derive(Deserialize)]
 struct ApiBody {
     current: ApiCurrent,
     #[serde(default)]
-    daily: ApiDaily,
+    daily: Option<ApiDaily>,
 }
 
 fn read_body(place: String, body: &str) -> Result<WeatherNow, String> {
     let api: ApiBody =
         serde_json::from_str(body).map_err(|e| format!("날씨 응답을 읽지 못했어요: {e}"))?;
+    let daily = api.daily.unwrap_or_default();
+    let first = |v: Option<Vec<Option<f64>>>| v.unwrap_or_default().first().copied().flatten();
     Ok(WeatherNow {
         place,
         temperature_c: api.current.temperature_2m,
         code: api.current.weather_code,
         is_day: api.current.is_day != 0,
-        high_c: api.daily.temperature_2m_max.first().copied().flatten(),
-        low_c: api.daily.temperature_2m_min.first().copied().flatten(),
+        high_c: first(daily.temperature_2m_max),
+        low_c: first(daily.temperature_2m_min),
     })
+}
+
+/// 본문 조각을 붙인다 — [`MAX_BODY`] 를 넘기는 조각은 붙이지 않고 거절한다.
+fn push_capped(body: &mut Vec<u8>, chunk: &[u8]) -> Result<(), String> {
+    if body.len() + chunk.len() > MAX_BODY {
+        return Err("날씨 응답이 너무 커요".to_string());
+    }
+    body.extend_from_slice(chunk);
+    Ok(())
 }
 
 /// 지금 날씨 — 꺼져 있거나 곳을 고르지 않았으면 네트워크를 만지지 않고 `None`.
@@ -129,7 +143,7 @@ pub async fn weather_now(db: State<'_, Db>) -> Result<Option<WeatherNow>, String
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| e.to_string())?;
-    let res = client
+    let mut res = client
         .get(request_url(lat, lon))
         .send()
         .await
@@ -137,8 +151,11 @@ pub async fn weather_now(db: State<'_, Db>) -> Result<Option<WeatherNow>, String
     if !res.status().is_success() {
         return Err(format!("날씨 서버가 {} 로 답했어요", res.status().as_u16()));
     }
-    let body = res.text().await.map_err(|e| e.to_string())?;
-    read_body(name, &body).map(Some)
+    let mut body = Vec::new();
+    while let Some(chunk) = res.chunk().await.map_err(|e| e.to_string())? {
+        push_capped(&mut body, &chunk)?;
+    }
+    read_body(name, &String::from_utf8_lossy(&body)).map(Some)
 }
 
 #[cfg(test)]
@@ -202,5 +219,31 @@ mod tests {
         let now = read_body("x".into(), bare).unwrap();
         assert_eq!((now.is_day, now.high_c), (true, None));
         assert!(read_body("x".into(), "{}").is_err());
+    }
+
+    /// 하루 값이 `null` 로 와도(칸째로든, 배열만이든) 지금 날씨는 읽는다 — 최고 · 최저만 비운다.
+    #[test]
+    fn a_null_daily_block_still_reads_the_current_weather() {
+        for body in [
+            r#"{"current":{"temperature_2m":1.5,"weather_code":3,"is_day":1},"daily":null}"#,
+            r#"{"current":{"temperature_2m":1.5,"weather_code":3,"is_day":1},"daily":{"temperature_2m_max":null,"temperature_2m_min":[null]}}"#,
+        ] {
+            let now = read_body("x".into(), body).unwrap();
+            assert_eq!(
+                (now.temperature_c, now.code, now.high_c, now.low_c),
+                (1.5, 3, None, None),
+                "{body}"
+            );
+        }
+    }
+
+    /// 본문은 상한까지만 모은다 — 넘기는 조각에서 거절하고 그 조각은 붙이지 않는다.
+    #[test]
+    fn the_body_stops_at_the_cap() {
+        let mut body = Vec::new();
+        assert!(push_capped(&mut body, &vec![b'x'; MAX_BODY]).is_ok());
+        assert!(push_capped(&mut body, b"").is_ok());
+        assert!(push_capped(&mut body, b"y").is_err());
+        assert_eq!(body.len(), MAX_BODY);
     }
 }
