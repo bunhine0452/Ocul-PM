@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { commands, events } from "@/lib/bindings";
 import { call } from "@/api/invoke";
 import { announceFailure } from "@/lib/reportFailure";
@@ -67,9 +67,16 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   // 한 번이라도 읽어 냈는가 — 나중의 다시 읽기가 실패해도 알던 값은 그대로라 참으로 남는다.
   const [ready, setReady] = useState(false);
 
+  // 늦게 온 옛 읽기는 버린다 (12-13). 설정 둘을 잇달아 쓰면(날씨: 곳 → 켜기) 변경 이벤트마다 읽기가 한 벌씩 나가는데,
+  // 먼저 나간 읽기가 나중에 닿으면 그 옛 값이 화면에 남았다 — 디스크는 「켜짐」 인데 줄은 「꺼짐」. 실패한 읽기는
+  // 차례를 차지하지 않는다: 새 읽기가 실패해도 앞서 나간 읽기가 가져온 값은 쓴다.
+  const reloadSeq = useRef(0);
+  const reloadApplied = useRef(0);
   const reload = useCallback(async () => {
+    const mine = ++reloadSeq.current;
     const res = await commands.settingsGetAll();
-    if (res.status === "ok") {
+    if (res.status === "ok" && mine > reloadApplied.current) {
+      reloadApplied.current = mine;
       setSettings(entriesToSettings(res.data));
       setReady(true);
     }
