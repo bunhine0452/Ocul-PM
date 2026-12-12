@@ -93,7 +93,10 @@ export function useDiffFile(
   }, [selected]);
   const [loading, setLoading] = useState(false);
   const [slow, setSlow] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // 오류는 그 파일의 것이다 — 경로 없이 들고 있던 때는 다른 파일을 고른 뒤 그 답이 올 때까지 앞 파일의 오류 카드가
+  // 새 파일 머리 아래 서 있었다(느린 조회면 오래). 고른 파일의 오류만 내보낸다.
+  const [failure, setError] = useState<{ path: string; text: string } | null>(null);
+  const error = failure != null && failure.path === selected ? failure.text : null;
   const [diffNonce, setDiffNonce] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [changedAt, setChangedAt] = useState<number | null>(null);
@@ -163,7 +166,7 @@ export function useDiffFile(
       .catch((e) => {
         if (cancelled) return;
         setDiff(null);
-        setError(tError(toAppError(e)));
+        setError({ path: selected, text: tError(toAppError(e)) });
       })
       .finally(() => {
         clearTimeout(timer);
