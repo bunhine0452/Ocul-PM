@@ -75,7 +75,27 @@ export const NAV_BUS = {
   openEntity: "oculpm:open-entity",
   /** detail: UiV2View — 화면 전환 요청. 프로바이더를 모르는 자리가 쏜다. */
   setView: "oculpm:set-view",
+  /** 「다음 볼 것으로」 — ⌘E · 팔레트가 쏘고 셸이 듣는다(`features/shell/nextException`). */
+  nextException: "oculpm:next-exception",
 } as const;
+
+/**
+ * 「다음 볼 것으로」 키 (12-12 `dev-bench-20261212` #next-exception-key) — ⌘E, Windows·Linux 는 Ctrl+E(터미널 안은
+ * 터미널 가족 규칙대로 Ctrl+Shift+E). E 는 예외(Exception)의 첫 글자이고, 앱 메뉴(`menu.rs`: ⌘Q · ⇧⌘N · ⌘W · ⌥⌘T ·
+ * 편집 ⌘Z ⌘X ⌘C ⌘V ⌘A · ⌘H · ⌘M) · 전역 키 · 화면 키 어디에도 없다. cmux 의 ⇧⌘U 는 Linux 에서 Ctrl+Shift+U 가 되는데
+ * 그것은 IBus 의 유니코드 입력 키라 웹뷰에 닿기 전에 먹힌다. 키 이름은 `readChord` 가 `code` 로 되찾는다(두벌식의 ㄷ).
+ */
+export const NEXT_EXCEPTION_KEY = "e";
+
+/** 표시용 — macOS `⌘E`, Windows·Linux `Ctrl+E`. */
+export function nextExceptionShortcutLabel(): string {
+  return modLabel(NEXT_EXCEPTION_KEY.toUpperCase());
+}
+
+/** 「다음 볼 것으로」 한 번 — 셸이 받아 오늘 목록의 다음 것으로 간다. 셸이 없으면(시작 창) 아무도 안 듣는다. */
+export function requestNextException(): void {
+  window.dispatchEvent(new CustomEvent(NAV_BUS.nextException));
+}
 
 export interface OpenEntityDetail {
   kind: "journal" | "plan" | "plan_item" | "code";

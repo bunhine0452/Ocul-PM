@@ -14,6 +14,7 @@ import { toAppError } from "@/api/invoke";
 
 import { CommandPalette } from "@/components/CommandPalette";
 import { onOpenPaletteRequest } from "@/lib/paletteNav";
+import { requestNextException } from "@/lib/navRegistry";
 import { windowApi } from "@/api/window";
 
 import { useProjectRuntime, useUiPrefs } from "@/contexts/WorkspaceContext";
@@ -107,6 +108,8 @@ export default function ProjectWindow({
     onNavForward: navHistory.goForward,
     // ⌘J — 이 창의 기다리는 세션 · 질문, 없으면 기다리는 다른 프로젝트 창.
     onJumpWaiting: () => void jumpToWaiting(projectId),
+    // ⌘E — 오늘 목록의 다음 볼 것으로. 셸이 듣는다(`features/shell/nextException`).
+    onNextException: requestNextException,
   });
   // ⌃Tab 화면 순환 · 트랙패드 두 손가락 쓸기 — 윗줄까지 가지 않고 (ocul-next #nav-cycle).
   useScreenCycle(prefs.uiV2View, setUiV2View);

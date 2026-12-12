@@ -66,6 +66,7 @@ import { TodayWeather } from "./TodayWeather";
 import { UNREAD_LIMIT, firstNext, osLabel, splitExceptions, type TodayException } from "./todayModel";
 import { skyStateOf } from "./sky/skyModel";
 import { useTodayExceptions } from "./useTodayExceptions";
+import { consumeTodayRow, onTodayRow } from "./rowRequest";
 import { liveSessionsOf, useLiveSessions } from "./useLiveSessions";
 import "./today.css";
 
@@ -432,6 +433,18 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     setActive(i);
     rowRefs.current[i]?.focus();
   };
+
+  // ⌘E(다음 볼 것으로)가 이 화면의 줄을 골랐다(`rowRequest`) — 목록이 서면 그 줄로. 화면이 설 때 와 있던 요청은 한 번 회수한다.
+  const [wantRow, setWantRow] = useState<string | null>(() => consumeTodayRow());
+  useEffect(() => onTodayRow(setWantRow), []);
+  useEffect(() => {
+    if (!wantRow || !split) return;
+    setWantRow(null);
+    const i = navRows.findIndex((r) => r.key === wantRow);
+    if (i >= 0) focusRow(i);
+    // 목록(`navRows`)은 그릴 때마다 새 배열이라 이 효과는 요청이 있는 동안만 뜻이 있다 — 요청이 없으면 곧장 돌아간다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantRow, split, navSig]);
 
   // 행 수가 바뀌면 지금 행을 범위 안으로. 포커스가 남은 행의 자리가 바뀌었으면(위에 행이 끼거나 빠짐) 따라 옮긴다.
   useLayoutEffect(() => {

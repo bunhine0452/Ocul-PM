@@ -20,6 +20,7 @@ import { PlannerScreenV2 } from "@/features/planner/PlannerScreenV2";
 import { SettingsPage, TerminalScreen } from "./screens";
 import { KNOWN_VIEWS, useShellNav } from "./useShellNav";
 import { useNavBadges } from "./useNavBadges";
+import { useNextExceptionKey } from "./nextException";
 import { useTodayExceptions } from "@/features/today/useTodayExceptions";
 import { splitExceptions } from "@/features/today/todayModel";
 import { TodaySky } from "@/features/today/sky/TodaySky";
@@ -128,6 +129,15 @@ export default function ShellV2({
     setPrefs,
     initialView,
     initialEntryPath,
+  });
+
+  // ⌘E · 팔레트의 「다음 볼 것으로」 — 배지와 같은 오늘 목록의 다음 것으로 (`./nextException`).
+  useNextExceptionKey(exceptions, {
+    view: setUiV2View,
+    journal: (path) => {
+      setJournalFocus(path);
+      setUiV2View("journal");
+    },
   });
 
   // 화면 전환 요청 (`NAV_BUS.setView`) — 프로바이더를 모르는 자리가 쏜다.

@@ -456,6 +456,7 @@ export const en: Record<keyof typeof ko, string> = {
   "palette.searching": "Searching the journal",
   "palette.cheatsheet": "All shortcuts",
   "palette.projectColor": "Change project color",
+  "palette.nextException": "Next thing that needs your eyes",
   "palette.waiting": "Waiting",
   "palette.list": "Commands",
   // ⌘K "This screen" group · the ? sheet (11-23, love-round P1).
@@ -1271,6 +1272,7 @@ export const en: Record<keyof typeof ko, string> = {
   "keys.termNewline": "New line in Claude input",
   "keys.startAdd": "Open folder",
   "keys.jumpWaiting": "Jump to the waiting session (again for the next)",
+  "keys.nextException": "Next thing that needs your eyes (again for the one after)",
   "keys.rowMove": "Move between rows",
   "keys.todayGroup": "Today",
   "keys.todayEnds": "First · last row",
