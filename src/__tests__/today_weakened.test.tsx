@@ -90,7 +90,8 @@ describe("the row on Today", () => {
     expect(chip?.textContent).toBe(t("today.check.kind.weakened"));
     expect(chip?.className).toContain("warn");
     expect(within(row).getByText(t("today.check.weakenedTitle"))).toBeInTheDocument();
-    const meta = row.querySelector(".tdy-meta");
+    // 하나뿐이면 편 볼 것 — 메타는 머리의 출처 자리에 선다(12-13).
+    const meta = row.querySelector(".tdy-meta, .tdy-f-src");
     const what = [t("today.weakened.skip", { n: 2 }), t("today.weakened.shrink", { n: 14 }), t("today.weakened.swallow", { n: 1 })];
     const files = t("today.check.moreFiles", { first: ".github/workflows/ci.yml", n: 1 });
     expect(meta?.textContent).toBe([...what, files].join(" · "));

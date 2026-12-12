@@ -110,6 +110,8 @@ describe("three weights", () => {
     renderToday();
     const title = await screen.findByText(t("today.check.unrecordedTitle", { n: 3 }));
     expect(title.getAttribute("title")).toBe(t("today.check.unrecordedTitle", { n: 3 }));
-    expect((title.nextElementSibling as HTMLElement).title).toBe("src/a.ts\nsrc/b.ts\nsrc/c.ts");
+    // 하나뿐이면 편 볼 것 — 메타는 머리의 출처 자리에 선다(12-13).
+    const row = title.closest("li") as HTMLElement;
+    expect((row.querySelector(".tdy-meta, .tdy-f-src") as HTMLElement).title).toBe("src/a.ts\nsrc/b.ts\nsrc/c.ts");
   });
 });

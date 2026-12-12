@@ -91,6 +91,7 @@ const TODAY: ShortcutGroup = {
     { keys: "j / k · ↑ / ↓", labelKey: "keys.rowMove" },
     { keys: "Home / End", labelKey: "keys.todayEnds" },
     { keys: "↩", labelKey: "keys.todayAct" },
+    { keys: "⌘↩", labelKey: "keys.todaySecond" },
     { keys: "v", labelKey: "keys.todayRead" },
     { keys: "r", labelKey: "keys.todayRun" },
     { keys: "Esc", labelKey: "keys.todayLeave" },

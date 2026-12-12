@@ -76,12 +76,16 @@ describe("each exception offers its next step", () => {
     expect(term.opened[0]).toBe(t("today.check.askJournalPrompt", { ids: "conv-1234567890abcdef" }));
   });
 
-  it("a failed check offers 'check again' first and 'open plan' second; without a check command 'check again' says why", async () => {
+  it("a failed check offers 'check again', then 'have Claude fix it', then 'open plan'; without a check command both say why", async () => {
     fx.digest = digest({ plans: [plan("a", { last_verdict: failed }), plan("b", { check: null, last_verdict: failed })] });
     const { onNavigate } = renderToday();
     await waitFor(() => expect(checkCard().querySelectorAll('[data-kind="verdict"]')).toHaveLength(2));
     const [withCheck, without] = [...checkCard().querySelectorAll<HTMLElement>('[data-kind="verdict"]')];
-    expect(within(withCheck).getAllByRole("button").map((b) => b.textContent)).toEqual([t("today.check.recheck"), t("today.check.openPlan")]);
+    // 12-13: 실패의 둘째 동작은 「Claude 에게 고치게 하기」(⌘↩). 키 표시(.kbd)는 이름에 들지 않는다.
+    const names = (row: HTMLElement) => within(row).getAllByRole("button").map((b) => [...b.childNodes].filter((n) => !(n instanceof Element && n.classList.contains("kbd"))).map((n) => n.textContent).join(""));
+    expect(names(withCheck)).toEqual([t("today.check.recheck"), t("today.check.fix"), t("today.check.openPlan")]);
+    expect(names(without)).toEqual([t("today.check.recheck"), t("today.check.fix"), t("today.check.openPlan")]);
+    expect(within(without).getByRole("button", { name: t("today.check.fix") })).toHaveAttribute("aria-disabled", "true");
     const blockedRecheck = within(without).getByRole("button", { name: t("today.check.recheck") });
     expect(blockedRecheck).toHaveAttribute("aria-disabled", "true");
     expect(blockedRecheck).toHaveAttribute("title", t("today.check.noCheck"));
@@ -89,6 +93,9 @@ describe("each exception offers its next step", () => {
     fireEvent.click(within(withCheck).getByRole("button", { name: t("today.check.recheck") }));
     await waitFor(() => expect(term.opened).toHaveLength(1));
     expect(term.opened[0]).toContain("`pnpm test`");
+    fireEvent.click(within(withCheck).getByRole("button", { name: t("today.check.fix") }));
+    await waitFor(() => expect(term.opened).toHaveLength(2));
+    expect(term.opened[1]).toBe(t("today.check.fixPrompt", { plan: "a", check: "pnpm test", summary: failed.summary }));
     fireEvent.click(within(without).getByRole("button", { name: t("today.check.openPlan") }));
     expect(onNavigate).toHaveBeenCalledWith("planner");
   });
@@ -97,7 +104,8 @@ describe("each exception offers its next step", () => {
     fx.digest = digest({ blocked: [{ plan_id: "a", plan_title: "plan a", item_id: "hook", title: "start hook", status: "blocked" }] });
     renderToday();
     const row = await rowOf("blocked");
-    const meta = row.querySelector(".tdy-meta") as HTMLElement;
+    // 하나뿐이면 편 볼 것이다 — 메타는 머리의 출처 자리(`.tdy-f-src`)에 선다.
+    const meta = row.querySelector(".tdy-meta, .tdy-f-src") as HTMLElement;
     expect(meta.textContent).not.toContain("#hook");
     expect(meta.title).toBe("#hook");
   });

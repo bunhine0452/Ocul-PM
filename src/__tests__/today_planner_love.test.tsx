@@ -33,6 +33,8 @@ afterEach(() => {
 describe("a failed verdict row says which plan first", () => {
   it("puts the plan name before the check command, and the time at the end of the line under it", async () => {
     fx.digest = digest({ plans: [plan("f", { title: "Release round", check: LONG_CHECK, last_verdict: failed })] });
+    // 맨 위 볼 것(질문)이 편다 — 판정은 그 아래 원장 줄이다(12-13 #focus-one).
+    fx.questions = [{ id: "q1", question: "ship?", options: [], asked_at: new Date().toISOString(), session_id: "s" } as never];
     const { container } = renderToday();
     await waitFor(() => expect(container.querySelector('.tdy-row[data-kind="verdict"] .vl-sub')).not.toBeNull());
     const row = container.querySelector('.tdy-row[data-kind="verdict"]') as HTMLElement;
@@ -92,8 +94,8 @@ describe("one count, one name", () => {
     fx.plugin = { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: true, installed_version: "3.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" };
     const { container } = renderToday();
     await waitFor(() => expect(container.querySelectorAll(".tdy-rows .tdy-row")).toHaveLength(2));
-    const card = screen.getByRole("region", { name: t("today.check.title") });
-    expect(card.querySelector(".tdy-cnt")?.textContent).toBe("1");
+    // 머리의 큰 수(12-13 — 묶음 머리의 수였다)와 탭의 수가 같은 규칙이다.
+    expect(container.querySelector(".tdy-hero-n")?.textContent).toBe("1");
     const rows = [{ kind: "verdict" }, { kind: "plugin" }];
     expect(countedExceptions(rows)).toEqual([{ kind: "verdict" }]);
     expect(navBadgesOf(null, undefined, { todayRows: rows }).today).toEqual({ n: 1, tone: "danger", title: t("nav.badgeTitleFail", { n: 1, m: 1 }) });

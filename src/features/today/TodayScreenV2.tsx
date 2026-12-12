@@ -15,7 +15,7 @@
  * (`useTodayExceptions`)가 들고 있어 탭에 돌아오면 마지막 값으로 바로 그린다.
  *
  * 키보드는 이 화면 안에서만 — j/k(↑↓) 행 이동 · Home/End · Esc 목록 밖으로, 그리고 포커스가 행에 있을 때만
- * ↩ 기본 동작 · v 읽음 · r 다음을 터미널에서. 전역 keydown 은 쓰지 않는다(화면 컨테이너가 받는다). 한 글자 키는
+ * ↩ 기본 동작 · ⌘↩ 둘째 동작 · v 읽음 · r 다음을 터미널에서. 전역 keydown 은 쓰지 않는다(화면 컨테이너가 받는다). 한 글자 키는
  * `readChord(e).key` 로 읽는다 — 두벌식 자판에서도 같은 키다(`lib/kbd`).
  */
 
@@ -351,18 +351,38 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
       case "stale":
       case "elsewhere": {
         const id = `recheck:${ex.key}`;
-        return [
-          {
-            id,
-            label: t("today.check.recheck"),
-            // 확인 명령이 없는 계획에 「다시 확인」 은 빈 명령을 보낸다 — 이유를 말하고 막는다.
-            reason: ex.plan.check ? null : t("today.check.noCheck"),
-            busy: busy.has(id),
-            busyLabel: t("today.busy.opening"),
-            run: () => void busy.run(id, () => runInTerminal(recheckPrompt(ex))),
-          },
-          { id: "plan", label: t("today.check.openPlan"), run: () => openPlan(ex.plan.plan_id) },
-        ];
+        const fixId = `fix:${ex.key}`;
+        // 확인 명령이 없는 계획에 「다시 확인」 은 빈 명령을 보낸다 — 이유를 말하고 막는다.
+        const noCheck = ex.plan.check ? null : t("today.check.noCheck");
+        const recheck: RowAction = {
+          id,
+          label: t("today.check.recheck"),
+          reason: noCheck,
+          busy: busy.has(id),
+          busyLabel: t("today.busy.opening"),
+          run: () => void busy.run(id, () => runInTerminal(recheckPrompt(ex))),
+        };
+        // 실패면 둘째 동작(⌘↩)은 고치기를 맡기는 것이다(12-13 시안 2판) — 다시 돌려도 같은 끝 줄이 나올 실패를
+        // 「다시 확인」 하나로만 두면 사람이 프롬프트를 손으로 썼다. 통과 뒤 바뀜 · 여기선 아직은 다시 돌리는 것이 답이다.
+        const fix: RowAction[] =
+          ex.kind === "verdict"
+            ? [
+                {
+                  id: "fix",
+                  label: t("today.check.fix"),
+                  reason: noCheck,
+                  busy: busy.has(fixId),
+                  busyLabel: t("today.busy.opening"),
+                  run: () =>
+                    void busy.run(fixId, () =>
+                      runInTerminal(
+                        t("today.check.fixPrompt", { plan: ex.plan.plan_id, check: ex.plan.check ?? "", summary: ex.verdict.summary || t("today.check.noSummary") }),
+                      ),
+                    ),
+                },
+              ]
+            : [];
+        return [recheck, ...fix, { id: "plan", label: t("today.check.openPlan"), run: () => openPlan(ex.plan.plan_id) }];
       }
       case "autoBlocked": {
         // 볼 것은 그 줄에 다 있다 — 갈 곳이 없으니 「알았어요」 하나. 믿는 자리를 알려 주는 것은 Claude 의 자동 모드 설정이다.
@@ -504,6 +524,14 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) lastFocus.current = null;
   };
 
+  /** 행에서 누른 ⌘↩ — 막히지 않은 둘째 동작(실패면 「Claude 에게 고치게 하기」). 질문 · 일지 · 「다음」 에는 없다. */
+  const secondOfRow = (row: NavRow) => {
+    if (row.kind === "next" || row.kind === "question" || row.kind === "evidence") return;
+    actionsFor(row)
+      .filter((a) => !a.reason)[1]
+      ?.run();
+  };
+
   /** 행에서 누른 ↩ — 질문은 답 칸으로, 일지는 그 일지로, 그 밖은 첫 동작. */
   const enterRow = (row: NavRow, host: HTMLElement) => {
     if (row.kind === "next") return runNext();
@@ -517,6 +545,13 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (isTyping(e.target)) return;
     const c = readChord(e);
+    if (c.mod && !c.alt && !c.shift && c.key === "Enter") {
+      // ⌘↩ 도 ↩ 처럼 행 자신에 포커스가 있을 때만 — 행 안의 단추에서 누른 것은 그 단추의 것이다.
+      const row = e.target instanceof HTMLElement && e.target.matches("[data-row]") ? e.target : null;
+      if (!row) return;
+      e.preventDefault();
+      return secondOfRow(navRows[Number(row.dataset.row)]);
+    }
     if (c.mod || c.alt) return;
     const len = navRows.length;
     const host = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-row]") : null;

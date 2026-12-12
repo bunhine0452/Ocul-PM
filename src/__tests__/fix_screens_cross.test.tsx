@@ -48,12 +48,13 @@ afterEach(() => {
 
 const PASS = { passed: true, summary: "12 passed", ts: new Date().toISOString(), agent_id: "claude-code", item_id: "x" };
 
-/** 오늘 「먼저 볼 것」 의 판정 행 아래 줄. */
+/** 오늘 「먼저 볼 것」 의 판정 아래 줄 — 원장 줄의 판정 줄이든, 맨 위에 편 볼 것의 판이든(12-13 #focus-one). */
 async function todaySub(kind: string): Promise<HTMLElement> {
   mux.screen = "today";
   const { container } = renderToday();
-  await waitFor(() => expect(container.querySelector(`.tdy-row[data-kind="${kind}"] .vl-sub`)).not.toBeNull());
-  return container.querySelector(`.tdy-row[data-kind="${kind}"] .vl-sub`) as HTMLElement;
+  const sel = `[data-kind="${kind}"] .vl-sub, [data-kind="${kind}"] .tdy-f-ev-sub`;
+  await waitFor(() => expect(container.querySelector(sel)).not.toBeNull());
+  return container.querySelector(sel) as HTMLElement;
 }
 
 /** 계획 판정 카드의 아래 줄. */
