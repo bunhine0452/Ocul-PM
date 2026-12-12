@@ -1038,6 +1038,7 @@ export const ko = {
   "diff.noBaseline": "비교할 이전 내용도 지금 내용도 없어요.",
   "diff.newFileNote": "아직 커밋한 적 없는 새 파일이라 전체 내용을 보여 줘요. 커밋하면 바뀐 부분만 보여요.",
   "diff.noChanges": "바뀐 것이 없어요 · {base} 과 같아요",
+  "diff.modeOnly": "내용은 그대로고 파일 권한만 바뀌었어요 · {from} → {to}",
   "diff.baseSnapshot": "앱이 처음 본 내용",
   "diff.baseHead": "최근 커밋",
   "diff.footerLastCommit": "최근 커밋에서 바뀐 것이에요. 방금 커밋한 변경을 검토하세요.",

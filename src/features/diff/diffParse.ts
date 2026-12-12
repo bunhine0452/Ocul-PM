@@ -124,6 +124,23 @@ export function countPatchStats(patch: string): { add: number; del: number } {
   return { add, del };
 }
 
+/**
+ * 덩이 없이 파일 권한만 바뀐 패치(`chmod +x`) — 머리 구역의 `old mode` · `new mode` 두 줄. 덩이(`@@`)가 시작된
+ * 뒤의 줄은 보지 않는다(코드에 그런 글이 있을 수 있다). 둘 다 있을 때만 준다.
+ */
+export function modeChange(patch: string): { from: string; to: string } | null {
+  let from: string | null = null;
+  let to: string | null = null;
+  for (const line of patch.split("\n")) {
+    if (line.startsWith("@@")) break;
+    const m = /^(old|new) mode (\d{6})\s*$/.exec(line);
+    if (!m) continue;
+    if (m[1] === "old") from = m[2];
+    else to = m[2];
+  }
+  return from != null && to != null ? { from, to } : null;
+}
+
 /** 패치가 바이트 예산에서 잘렸다 — 보인 것 · 전체 (바이트). */
 export interface PatchCut {
   shown: number;
