@@ -193,3 +193,27 @@ fn a_symlinked_config_is_not_written_through() {
     assert!(register(AgentMcpTarget::Cursor, &root, None, &bin).is_err());
     assert_eq!(std::fs::read_to_string(&outside).unwrap(), "{}");
 }
+
+/// 해제로 `mcpServers` 가 비어 걷힐 때도 남은 키의 순서는 그대로다 — 예전에는 마지막 키가 걷힌 자리로
+/// 옮겨 와(순서 보존 맵의 `remove` 는 swap) 사용자의 설정 파일 순서가 바뀌었다.
+#[test]
+fn unregister_that_empties_mcp_servers_keeps_the_order_of_the_other_keys() {
+    let body = r#"{
+  "theme": "GitHub",
+  "mcpServers": {
+    "oculpm": { "command": "/old/oculpm-mcp", "args": [] }
+  },
+  "contextFileName": "GEMINI.md",
+  "telemetry": false
+}"#;
+    for t in BOTH {
+        let dir = TempDir::new().unwrap();
+        let root = dir.path();
+        let bin = fake_binary(root);
+        write(root, t, body);
+        unregister(t, root, None, Some(&bin)).unwrap();
+        let v: Value = serde_json::from_str(&read(root, t)).unwrap();
+        let top: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(top, ["theme", "contextFileName", "telemetry"], "{t:?}");
+    }
+}

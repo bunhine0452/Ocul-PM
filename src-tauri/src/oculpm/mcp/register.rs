@@ -305,7 +305,8 @@ pub fn unregister_with_binary(
         if let Some(servers) = obj.get_mut("mcpServers").and_then(Value::as_object_mut) {
             servers.retain(|key, entry| key != SERVER_KEY && !entry_is_ours(entry));
             if servers.is_empty() {
-                obj.remove("mcpServers");
+                // 순서 보존 맵의 `remove` 는 swap 이다 — 남은 키의 순서를 지킨다 (`agent_json.rs` 와 같다).
+                obj.shift_remove("mcpServers");
             }
         }
         write_mcp_json(root, &value)?;
