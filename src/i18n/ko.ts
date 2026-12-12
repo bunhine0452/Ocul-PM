@@ -1024,7 +1024,7 @@ export const ko = {
   "diff.notes.cleared": "메모 {n}개를 지웠어요",
   "diff.notes.undo": "되돌리기",
   "diff.handoffMissing": "이 일지의 파일은 지금 변경에 없어요",
-  "diff.keysHint": "j k 파일 · [ ] 일지 · n p 바뀐 곳 · ⌥n 메모 · v 봤음 · e 편집기",
+  "diff.keysHint": "j k 파일 · [ ] 묶음 · n p 바뀐 곳 · ⌥n 메모 · v 봤음 · e 편집기",
   "diff.copyVerify": "검증 줄 복사",
   "diff.copiedVerify": "검증 줄을 복사했어요",
   // 바닥줄의 읽음 단추 — 이름은 일지 상세와 같은 `entry.verify` 를 쓴다. 이 화면의 v 는 파일의 「봤음」 이라

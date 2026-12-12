@@ -1019,7 +1019,7 @@ export const en: Record<keyof typeof ko, string> = {
   "diff.notes.cleared": "Cleared {n} {n|note|notes}",
   "diff.notes.undo": "Undo",
   "diff.handoffMissing": "This entry's files aren't in the current changes",
-  "diff.keysHint": "j k files · [ ] entries · n p changes · ⌥n notes · v viewed · e editor",
+  "diff.keysHint": "j k files · [ ] groups · n p changes · ⌥n notes · v viewed · e editor",
   "diff.copyVerify": "Copy verification",
   "diff.copiedVerify": "Verification line copied",
   "diff.markReadTitle": "Mark this entry as read and matching the real change",
