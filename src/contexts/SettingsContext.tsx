@@ -30,7 +30,6 @@ interface SettingsContextValue {
   ready: boolean;
   set: <K extends keyof Settings>(field: K, value: Settings[K]) => Promise<void>;
   reload: () => Promise<void>;
-  resetAll: () => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -127,18 +126,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const resetAll = useCallback(async () => {
-    setSettings(DEFAULTS);
-    const entries = (Object.keys(DEFAULTS) as Array<keyof Settings>).map(
-      (field) => [keyForField(field), serialize(field, DEFAULTS[field])] as [string, string]
-    );
-    try {
-      await call("settings_set_many", commands.settingsSetMany(entries));
-    } catch (e) {
-      announceFailure("settings.saveFailed", e);
-    }
-  }, []);
-
   // --- UI language: push the persisted setting into the i18n module store.
   // The store (not this context) is the source `t()` reads, because a large
   // share of translatable strings live in plain modules — lib/toast.ts,
@@ -226,8 +213,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, [settings.uiScale, loaded]);
 
   const value = useMemo<SettingsContextValue>(
-    () => ({ settings, loaded, ready, set, reload, resetAll }),
-    [settings, loaded, ready, set, reload, resetAll]
+    () => ({ settings, loaded, ready, set, reload }),
+    [settings, loaded, ready, set, reload]
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
