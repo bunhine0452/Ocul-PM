@@ -21,7 +21,7 @@ import { AgentsSection } from "./AgentsSection";
 import { AppSection } from "./DataSection";
 import { DisplaySection } from "./DisplaySection";
 import { ProjectSection } from "./ProjectSection";
-import { PrefsFixProvider, type PrefsFix } from "./prefsUi";
+import { PrefsFixProvider, visibleFixes, type PrefsFix } from "./prefsUi";
 import "./prefs.css";
 
 export const SECTION_ID: Record<SettingsSection, string> = {
@@ -57,7 +57,13 @@ function scrollTo(section: SettingsSection) {
 export const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 
 const sameFix = (a: PrefsFix | undefined, b: PrefsFix) =>
-  !!a && a.section === b.section && a.label === b.label && a.detail === b.detail && a.mono === b.mono && a.code === b.code;
+  !!a &&
+  a.section === b.section &&
+  a.label === b.label &&
+  a.detail === b.detail &&
+  a.mono === b.mono &&
+  a.code === b.code &&
+  (a.covers ?? []).join(",") === (b.covers ?? []).join(",");
 
 export function SettingsPage() {
   const { t } = useT();
@@ -89,7 +95,7 @@ export function SettingsPage() {
   }, [go]);
 
   const arrivedAt = (s: SettingsSection) => (arrived?.section === s ? arrived.n : 0);
-  const items = [...fixes.values()];
+  const items = visibleFixes(fixes);
 
   return (
     <>
@@ -103,8 +109,9 @@ export function SettingsPage() {
               <span className="chip sm warn">
                 {t("prefs.fixes")} <span className="mono">{items.length}</span>
               </span>
-              {items.map((f) => (
-                <button key={f.section + f.label} type="button" className="prefs-fix" onClick={() => go(f.section)}>
+              {/* 열쇠는 보고한 칸의 것 — 같은 줄(「일지가 안 와요」)이 둘을 올릴 때 칸 · 라벨로는 겹쳤다. */}
+              {items.map(([key, f]) => (
+                <button key={key} type="button" className="prefs-fix" onClick={() => go(f.section)}>
                   {f.label} <span className={f.mono ? "mono" : undefined}>{f.mono ? f.detail : lowerFirst(f.detail)}</span>
                   {f.code ? <> <span className="mono">{f.code}</span></> : null}
                 </button>
