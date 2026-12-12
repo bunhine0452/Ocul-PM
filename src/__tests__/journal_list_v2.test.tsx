@@ -30,7 +30,7 @@ import { JournalScreenV2, __resetJournalMemory } from "@/features/oculpm/Journal
 import { excerptOf } from "@/features/oculpm/useJournalSearch";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { t } from "@/i18n";
-import { entry, jfx, resetJournalFixtures } from "./journalHarness";
+import { entry, jfx, openFilter, resetJournalFixtures } from "./journalHarness";
 
 function renderJournal() {
   return render(
@@ -51,8 +51,8 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("journal list — exceptions take two lines", () => {
-  it("a row with a command is one line; an unverified row is two lines with a warn chip", async () => {
+describe("journal list — a ledger row: time · title · exception words (12-13)", () => {
+  it("a row with evidence says nothing; an unverified row names why in amber; a state is grey", async () => {
     jfx.byWorkday["20260531"] = [
       entry({ relative_path: "20260531/F/1100_c.md", title: "Has a command", evidence: 2, created_at: "2026-05-31T11:00:00+09:00" }),
       entry({ relative_path: "20260531/F/1000_m.md", title: "No verification", evidence: 0 }),
@@ -62,20 +62,21 @@ describe("journal list — exceptions take two lines", () => {
     const { container, findByText } = renderJournal();
     await findByText("Has a command");
     const command = rowOf(container, "Has a command");
-    expect(command.classList.contains("is-one")).toBe(true);
-    expect(command.querySelector(".jl-r2")).toBeNull();
+    // 시각이 먼저(왼쪽 고정 칸), 통과는 조용하다 — 낱말도 ✓ 도 없다(영수증 규칙 1).
+    expect(command.firstElementChild?.className).toBe("jl-when");
     expect(command.querySelector(".jl-when")?.textContent).toBe("11:00");
-    expect(rowOf(container, "Read by me").classList.contains("is-one")).toBe(true);
+    expect(command.querySelector(".jl-mk")?.textContent).toBe("");
+    expect(rowOf(container, "Read by me").querySelector(".jl-mk")?.textContent).toBe("");
     const missing = rowOf(container, "No verification");
-    expect(missing.classList.contains("is-two")).toBe(true);
-    expect(missing.querySelector(".chip.warn")?.textContent).toBe(t("journal.evidence.missing"));
-    // 미완료는 상태 이름 — 머리카락 선 칩, 그리고 검증은 섰으니 회색 ✓ 가 같이 선다(예외 줄에만).
+    expect(missing.querySelector(".jl-mk .is-warn")?.textContent).toBe(t("journal.evidence.missing"));
+    // 미완료는 상태 이름 — 회색 낱말(예외 색이 아니다).
     const open = rowOf(container, "Unfinished");
-    expect(open.querySelector(".chip.sm.hairline")?.textContent).toBe(t("entry.status.open"));
-    expect(open.querySelector('[role="img"]')).not.toBeNull();
+    const state = open.querySelector(".jl-mk > span")!;
+    expect(state.textContent).toBe(t("entry.status.open"));
+    expect(state.classList.contains("is-warn")).toBe(false);
   });
 
-  it("the day header counts the day and its unverified rows (only the number is warn)", async () => {
+  it("the day header speaks in numbers — proven/judged, the same count as Today's ledger total", async () => {
     jfx.byWorkday["20260531"] = [
       entry({ relative_path: "20260531/F/1200_a.md", title: "A", evidence: 0, created_at: "2026-05-31T12:00:00+09:00" }),
       entry({ relative_path: "20260531/F/1100_b.md", title: "B", evidence: 0, created_at: "2026-05-31T11:00:00+09:00" }),
@@ -84,8 +85,9 @@ describe("journal list — exceptions take two lines", () => {
     const { container, findByText } = renderJournal();
     await findByText("A");
     const head = container.querySelector(".jl-dayn")!;
-    expect(head.textContent).toBe(`3 · ${t("journal.evidence.missing")} 2`);
-    expect(head.querySelector(".jl-warn-n")?.textContent).toBe("2");
+    expect(head.querySelector('[aria-hidden="true"]')?.textContent).toBe("1/3");
+    expect(head.getAttribute("title")).toBe(t("today.work.totalProven", { n: 1, of: 3 }));
+    expect(container.querySelector(".jl-dayh")?.classList.contains("sec-head")).toBe(true);
   });
 });
 
@@ -107,13 +109,13 @@ describe("journal list — search keeps why and order", () => {
     await findByText("Newer weaker match");
     fireEvent.change(getByLabelText(t("journal.searchAria")), { target: { value: "watcher" } });
     await waitFor(() => expect(titles(container)).toEqual(["Older best match", "Newer weaker match"]), { timeout: 2000 });
-    expect(container.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toBe(t("journal.order.rank"));
+    expect(openFilter(t("journal.orderAria")).querySelector('[role="radio"][aria-checked="true"]')?.textContent).toBe(t("journal.order.rank"));
     const first = rowOf(container, "Older best match");
     expect(first.querySelector(".jl-excerpt")?.textContent).toBe("the watcher raced the scanner");
     expect(first.querySelector(".jl-excerpt b")?.textContent).toBe("watcher");
     expect(first.querySelector(".jl-when")?.textContent).toBe("4/1");
     // 「최신」 은 날짜 묶음 — 새 일지가 먼저.
-    fireEvent.click(container.querySelector(`[role="radio"][aria-checked="false"]`)!);
+    fireEvent.click(openFilter(t("journal.orderAria")).querySelector(`[role="radio"][aria-checked="false"]`)!);
     await waitFor(() => expect(titles(container)).toEqual(["Newer weaker match", "Older best match"]));
   });
 

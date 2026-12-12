@@ -42,11 +42,11 @@ describe("evidence mark says who stands behind the verdict", () => {
     const words = render(
       <JournalRow entry={entry({ type: "bug", evidence: 1 })} selected={false} onSelect={vi.fn()} />,
     ).container;
-    expect(words.querySelector(".chip.warn")?.textContent).toBe(t("journal.verify.noCommand"));
+    expect(words.querySelector(".jl-mk .is-warn")?.textContent).toBe(t("journal.verify.noCommand"));
     cleanup();
     const none = render(
       <JournalRow entry={entry({ type: "bug", evidence: 0 })} selected={false} onSelect={vi.fn()} />,
     ).container;
-    expect(none.querySelector(".chip.warn")?.textContent).toBe(t("journal.evidence.missing"));
+    expect(none.querySelector(".jl-mk .is-warn")?.textContent).toBe(t("journal.evidence.missing"));
   });
 });

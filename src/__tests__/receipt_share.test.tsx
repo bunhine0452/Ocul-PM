@@ -57,6 +57,7 @@ import { journalReceiptMarkdown, proofLine } from "@/features/diff/receipt";
 import { escapeHtml, receiptBodyHtml, receiptFileName, receiptHtmlDocument } from "@/features/diff/receiptHtml";
 import { JournalDetail } from "@/features/oculpm/JournalDetail";
 import { setLangSetting, t } from "@/i18n";
+import { collectScreenActions } from "@/lib/screenActions";
 import { toast } from "@/lib/toast";
 import { entry, jfx, resetJournalFixtures } from "./journalHarness";
 
@@ -83,7 +84,9 @@ function renderDetail() {
   );
 }
 
-const copyButton = (c: HTMLElement) => [...c.querySelectorAll("button")].find((b) => b.textContent === t("diff.receipt.copy"))!;
+// 일지 한 건의 영수증은 ⌘K 동작이다(12-13 — 머리의 테두리 단추를 걷었다). 팔레트가 읽는 그대로 찾는다.
+const paletteAction = (c: HTMLElement, label: string) => collectScreenActions(c).find((a) => a.label === label)!.el;
+const copyButton = (c: HTMLElement) => paletteAction(c, t("diff.receipt.copy"));
 
 describe("journal detail: one entry's receipt", () => {
   it("copies the entry's receipt with the same line shapes as the PR receipt", async () => {
@@ -107,11 +110,9 @@ describe("journal detail: one entry's receipt", () => {
     expect(clip.writeText.mock.calls[0][0]).toContain("Shell: names clashed");
   });
 
-  it("saves one self-contained HTML file from the ▾ menu", async () => {
+  it("saves one self-contained HTML file from its ⌘K action", async () => {
     const { container } = renderDetail();
-    fireEvent.click(container.querySelector(".rcpt-more")!);
-    const item = [...container.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent === t("diff.receipt.saveHtml"))!;
-    fireEvent.click(item);
+    fireEvent.click(paletteAction(container, t("journal.palette.saveReceipt")));
     await waitFor(() => expect(saved.calls).toHaveLength(1));
     const { name, html } = saved.calls[0];
     expect(name).toBe("ocul-receipt-Shell-names-clashed.html");
@@ -128,7 +129,7 @@ describe("journal detail: one entry's receipt", () => {
 describe("today and diff share the branch receipt button", () => {
   it("copies the branch receipt by click and by ⇧⌘C", async () => {
     const { container } = render(<BranchReceiptButton projectId={1} />);
-    fireEvent.click(copyButton(container));
+    fireEvent.click([...container.querySelectorAll("button")].find((b) => b.textContent === t("diff.receipt.copy"))!);
     await waitFor(() => expect(clip.writeText).toHaveBeenCalledTimes(1));
     expect(clip.writeText.mock.calls[0][0]).toContain("`feat/x` ← `main`");
     fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true, ctrlKey: true, shiftKey: true });

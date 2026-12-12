@@ -5,7 +5,19 @@
  * 불러 쓴다(`vi.mock("@/api/oculpm", async () => (await import("./journalHarness")).oculpmModule())`).
  * 같은 시험 파일 안에서는 모듈 하나라 `jfx` 가 시험과 가짜 백엔드 사이의 공유 상태다.
  */
+import { fireEvent, screen } from "@testing-library/react";
 import type { JournalEntrySummary, WorkdayBrief } from "@/lib/bindings";
+
+/**
+ * 일지 목록 머리의 ▾ 칸(기간 · 종류 · 순서, 12-13 한 줄 머리)을 열고 그 안의 라디오 묶음을 돌려준다. 단추의 읽는 이름은
+ * 「묶음 이름 지금 값」 이다. 이미 열려 있으면 그대로.
+ */
+export function openFilter(group: string): HTMLElement {
+  const btn = screen.getAllByRole("button").find((b) => b.getAttribute("aria-label")?.startsWith(`${group} `));
+  if (!btn) throw new Error(`no filter button for ${group}`);
+  if (btn.getAttribute("aria-expanded") !== "true") fireEvent.click(btn);
+  return screen.getByRole("radiogroup", { name: group });
+}
 
 export function entry(over: Partial<JournalEntrySummary> = {}): JournalEntrySummary {
   return {

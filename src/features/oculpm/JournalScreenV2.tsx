@@ -4,12 +4,10 @@ import { ErrorCard } from "@/components/ErrorCard";
 import { KeyHints } from "@/components/KeyHints";
 import { Toolbar } from "@/components/Toolbar";
 import { SkeletonList } from "@/components/ui/Skeleton";
-import { Plus } from "@/components/Icons";
 import { oculpmApi } from "@/api/oculpm";
 import type { EntryFilters, JournalEntrySummary } from "@/lib/bindings";
 import { useT } from "@/i18n";
-import { blocked } from "@/lib/blocked";
-import { isModChord, readChord } from "@/lib/kbd";
+import { isModChord, isModalOpen, isTextEntry, kbd, readChord } from "@/lib/kbd";
 import { requestOculpmActivate } from "@/lib/projectActions";
 import { toast } from "@/lib/toast";
 import { dayWord } from "@/lib/workdayLabel";
@@ -18,6 +16,7 @@ import { JournalFirstDay } from "./JournalFirstDay";
 import { FILTERS, JournalHead, type Filter } from "./JournalHead";
 import { JournalList } from "./JournalList";
 import { ManualEntryModalV2 } from "./ManualEntryModalV2";
+import { PaletteOnly } from "./PaletteOnly";
 import { isEvidenceMissing } from "./evidenceState";
 import { foldedDayOf, ROW_LIMIT, visibleOrder } from "./journalOrder";
 import { rememberedJournal, rememberJournal } from "./journalMemory";
@@ -38,7 +37,8 @@ export { __resetJournalMemory } from "./journalMemory";
 // 거르는 필터다 — 결함·기능·리팩토링인데 검증 칸에 돌린 명령이 없고 사람의 읽음도 없는 일지.
 //
 // 키는 이 화면의 컨테이너가 듣는다 (11-15): j/k · ↑↓ · Home/End 이동, Enter 상세로, Esc 목록으로, / 검색,
-// v 읽음, [ ] 변경 파일. 전역 keydown 이 아니다. ⌘N(새 일지)·⌘F(검색)만 수식키 조합이라 창에서 듣는다.
+// v 읽음, u 검증 없음만, [ ] 변경 파일, r 이 대화 이어서. 전역 keydown 이 아니다. ⌘N(새 일지) · ⌘F(검색) ·
+// ⌘↩(Claude 에게 보내기)만 수식키 조합이라 창에서 듣는다.
 // 화면 순서는 `visibleOrder` 하나가 정한다 — 그리기 · 이동 · 자동 선택이 같은 줄을 본다.
 
 interface JournalScreenV2Props {
@@ -366,12 +366,17 @@ export function JournalScreenV2({
     if (!typing) splitRef.current?.focus({ preventScroll: true });
   }, [active]);
 
-  // 수식키 조합만 창에서 듣는다: ⌘F 검색 포커스 · ⌘N 새 일지 (비-mac 의 Ctrl+Shift+N 은 새 창이라 아니다).
+  // 수식키 조합만 창에서 듣는다: ⌘F 검색 포커스 · ⌘N 새 일지 (비-mac 의 Ctrl+Shift+N 은 새 창이라 아니다) ·
+  // ⌘↩ 고른 일지를 Claude 에게 보내기(머리의 단추와 같은 길). ⌘↩ 는 글자 칸 · 대화상자 안에서는 그쪽 것이다(보내기 창의 보내기).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isModChord(e)) return;
       const k = e.key.toLowerCase();
-      if (k === "f") {
+      if (k === "enter") {
+        if (e.repeat || e.isComposing || isModalOpen() || isTextEntry(e.target)) return;
+        e.preventDefault();
+        detailActions.current?.send();
+      } else if (k === "f") {
         e.preventDefault();
         e.stopPropagation();
         searchRef.current?.focus();
@@ -486,6 +491,10 @@ export function JournalScreenV2({
     } else if (key === "[" || key === "]") {
       e.preventDefault();
       detailActions.current?.stepFile(key === "]" ? 1 : -1);
+    } else if (key === "r" || key === "R") {
+      // 이 일지를 쓴 Claude 대화를 이어서(머리의 「이 대화 이어서 R」). 대화가 없는 일지에서는 아무것도 하지 않는다.
+      e.preventDefault();
+      if (!e.repeat) detailActions.current?.resume();
     } else if (key === "Enter") {
       const row = el.closest<HTMLElement>(".jl-item");
       if (!row) return;
@@ -568,18 +577,11 @@ export function JournalScreenV2({
     return () => io.disconnect();
   }, [moreN, vis.drawn]);
 
-  // 윗줄의 보통 단추 — 일지는 에이전트가 쓰고 직접 쓰기는 드문 예외다. 채운 단추는 화면에 하나,
-  // 그 화면의 다음 행동(빈 화면의 「커밋에서 일지 만들기」)에만 (영수증 규칙 3, 11-04).
-  const newEntry = (
-    <button
-      type="button"
-      className="btn"
-      onClick={() => setManualOpen(true)}
-      {...blocked(todayKey ? null : t("journal.newDisabled"), t("journal.newTitle"))}
-    >
-      <Plus size={15} /> {t("journal.new")}
-    </button>
-  );
+  // 「새 일지」 는 ⌘K 동작이다(12-13 시안 2판 — 툴바 테두리 단추는 ⌘K 로). 일지는 에이전트가 쓰고 직접 쓰기는 드문
+  // 예외다(영수증 규칙 3). 키 ⌘N 은 그대로 듣는다. 기록이 꺼져 있으면(오늘 키 없음) 동작도 서지 않는다.
+  const newEntry = todayKey ? (
+    <PaletteOnly actions={[{ label: t("journal.new"), shortcut: kbd("⌘N"), run: () => setManualOpen(true) }]} />
+  ) : null;
 
   const nothingYet =
     oculpmReady && !loading && !error && rawDays != null && rawDays.length === 0 && !searching && filter === "all" && !onlyMissing && !showAll;
@@ -601,7 +603,8 @@ export function JournalScreenV2({
 
   return (
     <>
-      <Toolbar title={t("nav.journal")}>{newEntry}</Toolbar>
+      <Toolbar title={t("nav.journal")} />
+      {newEntry}
 
       {!oculpmReady ? (
         <div className="scroll">
@@ -667,7 +670,6 @@ export function JournalScreenV2({
               showAgent={showAgent}
               excerpts={searching ? found.excerpts : undefined}
               query={searching ? query : undefined}
-              onlyMissing={onlyMissing}
               notice={error ? <ErrorCard title={t("journal.loadFailed")} error={error} onRetry={refresh} style={{ margin: 12 }} /> : null}
               empty={
                 // 못 불러왔는데 「일지가 없어요」 를 같이 띄우면 없는 건지 못 읽은 건지 모른다.

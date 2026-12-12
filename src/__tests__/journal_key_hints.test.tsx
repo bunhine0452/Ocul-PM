@@ -42,7 +42,7 @@ describe("journal key hints", () => {
     const hints = container.querySelector(".jl-col > .key-hints.jl-keys") as HTMLElement;
     expect(hints).not.toBeNull();
     expect(hints.parentElement?.lastElementChild).toBe(hints);
-    expect([...hints.querySelectorAll("kbd.kbd")].map((k) => k.textContent)).toEqual(["j", "k", "/", "v", "u", "[", "]"]);
+    expect([...hints.querySelectorAll("kbd.kbd")].map((k) => k.textContent)).toEqual(["j", "k", "/", "v", "u", "[", "]", "R"]);
     expect(hints.querySelector(".sr-only")?.textContent).toBe(t("journal.keysHint"));
   });
 

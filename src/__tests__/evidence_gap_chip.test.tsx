@@ -59,9 +59,11 @@ describe("level 1 says why", () => {
     expect(plain.textContent).toBe(t("journal.verify.noCommand"));
   });
 
-  it("the journal list row carries the same chip", () => {
+  it("the journal list row carries the same words, in amber", () => {
     const row = render(<JournalRow entry={said()} selected={false} onSelect={vi.fn()} />).container;
-    expect(row.querySelector(".chip.warn")?.textContent).toBe(t("journal.verify.saysUnchecked"));
+    const word = row.querySelector(".jl-mk .is-warn")!;
+    expect(word.textContent).toBe(t("journal.verify.saysUnchecked"));
+    expect(word.getAttribute("title")).toBe(t("journal.evidence.saysUncheckedTitle"));
   });
 
   it("the detail's verification box does not say 「No command」 above a passing command", async () => {
@@ -71,10 +73,10 @@ describe("level 1 says why", () => {
       </WorkspaceProvider>,
     );
     expect(await findByText(t("journal.verify.saysUncheckedNote"))).toBeInTheDocument();
-    const head = container.querySelector(".jd-verify-hd")!;
+    const head = container.querySelector(".jd-vh")!;
     expect(head.textContent).toContain(t("journal.verify.saysUnchecked"));
     expect(queryByText(t("journal.verify.noCommand"))).toBeNull();
     expect(queryByText(t("journal.verify.claimOnly"))).toBeNull();
-    expect(container.querySelector(".jd-term")?.textContent).toContain("Tests 25 passed");
+    expect(container.querySelector(".jd-vp")?.textContent).toContain("Tests 25 passed");
   });
 });

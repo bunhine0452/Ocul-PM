@@ -43,7 +43,7 @@ export function JournalSearchInput({
   }, [value]);
 
   return (
-    <div className="search-box sm jl-search">
+    <div className="search-box jl-search">
       <SearchIcon size={15} color="var(--text-2)" />
       <input
         ref={inputRef}
