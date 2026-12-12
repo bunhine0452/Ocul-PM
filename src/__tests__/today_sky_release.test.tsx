@@ -50,6 +50,7 @@ afterEach(() => {
   HTMLCanvasElement.prototype.getContext = original;
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("the Today sky hands its GL context back", () => {
@@ -73,6 +74,39 @@ describe("the Today sky hands its GL context back", () => {
     window.dispatchEvent(new Event("focus"));
     vi.advanceTimersByTime(200);
     expect(h.draws).toBe(drawn);
+  });
+
+  it("follows 'reduce motion' while the screen is up: one still picture when it turns on, moving again when it turns off", () => {
+    const mq = { matches: true, on: [] as Array<() => void>, off: 0 };
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return mq.matches;
+      },
+      addEventListener: (_: string, cb: () => void) => void mq.on.push(cb),
+      removeEventListener: (_: string, cb: () => void) => void (mq.off += mq.on.includes(cb) ? 1 : 0),
+    }));
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const { unmount } = render(<TodaySky state={{ weather: "cloud", night: false }} />);
+    // 설 때의 0.9초 넘어가기가 끝나면 멈춘 그림이다 — 더 그리지 않는다.
+    vi.advanceTimersByTime(1200);
+    const still = h.draws;
+    vi.advanceTimersByTime(300);
+    expect(h.draws).toBe(still);
+
+    mq.matches = false;
+    mq.on.forEach((cb) => cb());
+    vi.advanceTimersByTime(300);
+    expect(h.draws).toBeGreaterThan(still + 4);
+
+    mq.matches = true;
+    mq.on.forEach((cb) => cb());
+    vi.advanceTimersByTime(100);
+    const stopped = h.draws;
+    vi.advanceTimersByTime(300);
+    expect(h.draws).toBe(stopped);
+
+    unmount();
+    expect(mq.off).toBe(1);
   });
 
   it("also lets go when the program fails to link and the two-colour fallback stands in", () => {
