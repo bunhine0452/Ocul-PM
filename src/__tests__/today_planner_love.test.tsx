@@ -109,7 +109,7 @@ describe("one count, one name", () => {
   });
 
   it("calls a journal a journal on the first screens", () => {
-    for (const k of ["today.first.title", "today.first.body", "today.live.noneYet", "today.live.quiet", "today.live.quietHours", "today.live.restQuiet", "start.noRecords"] as const) {
+    for (const k of ["today.first.title", "today.first.body", "today.live.noneYet", "today.live.quiet", "today.live.quietHours", "start.noRecords"] as const) {
       expect(ko[k], k).not.toMatch(/기록/); // i18n-ignore -- 금지어 검사 재료
       expect(ko[k], k).toMatch(/일지/); // i18n-ignore -- 낱말 검사 재료
     }

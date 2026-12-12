@@ -29,6 +29,9 @@ import { blocked } from "@/lib/blocked";
 import { whenLabel } from "@/lib/whenLabel";
 import type { TodayException, TodaySplit } from "./todayModel";
 import { TodayFocus } from "./TodayFocus";
+import { QuietRow } from "./TodaySide";
+import type { LiveSession } from "./useLiveSessions";
+import type { TermInfo } from "@/api/terminal";
 import { QuestionAnswer } from "./TodayQuestion";
 import { PILL, metaLine, rowProps, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
 
@@ -283,6 +286,8 @@ interface TodayExceptionsProps {
   onRunNext: () => void;
   /** 볼 것도 「다음」 도 없을 때의 한 동작 — 계획 화면으로(새 항목을 세우거나 끝난 계획을 닫는 곳). */
   onOpenPlans: () => void;
+  /** 오래 조용한 작업 세션 — 있으면 볼 것 뒤 · 「다음」 앞의 한 줄(`QuietRow`). */
+  quiet?: { sessions: LiveSession[]; now: number; term: TermInfo | null; onShowTerminal: (id: number) => void } | null;
 }
 
 /** 「먼저 볼 것」 — 예외 행 + 마지막의 「다음」. */
@@ -302,6 +307,7 @@ export function TodayExceptions({
   isBusy,
   onRunNext,
   onOpenPlans,
+  quiet = null,
 }: TodayExceptionsProps) {
   const { t } = useT();
   if (split == null) {
@@ -320,7 +326,8 @@ export function TodayExceptions({
 
   const { first, unread } = split;
   const empty = !firstRun && first.length === 0 && unread.length === 0;
-  if (first.length === 0 && !next && !empty && staleSince == null) return null;
+  if (first.length === 0 && !next && !quiet && !empty && staleSince == null) return null;
+  const nextAt = first.length + (quiet ? 1 : 0);
   return (
     <section className="card tdy-card tdy-check" aria-labelledby="tdy-check-h">
       {/* 묶음 이름은 화면 읽기에만 — 머리의 「N 볼 것」 이 같은 말을 이미 크게 한다(12-13). 다시 읽다 실패했으면 그 한 줄. */}
@@ -357,7 +364,7 @@ export function TodayExceptions({
           </div>
         </div>
       ) : null}
-      {first.length > 0 || next ? (
+      {first.length > 0 || next || quiet ? (
         <ul className="tdy-rows is-ex" aria-label={t("today.check.title")}>
           {/* 맨 위 볼 것 하나만 종이 위에 크게(`TodayFocus`), 나머지는 종이 없는 원장 줄(12-13 #focus-one). */}
           {first.map((ex, i) => {
@@ -371,7 +378,8 @@ export function TodayExceptions({
             };
             return i === 0 ? <TodayFocus key={ex.key} {...props} total={first.length} /> : <ExceptionRow key={ex.key} {...props} />;
           })}
-          {next ? <NextRow next={next} nav={navFor(first.length)} onRun={onRunNext} running={isBusy("next")} filled={first.length === 0} /> : null}
+          {quiet ? <QuietRow {...quiet} nav={navFor(first.length)} /> : null}
+          {next ? <NextRow next={next} nav={navFor(nextAt)} onRun={onRunNext} running={isBusy("next")} filled={first.length === 0} /> : null}
         </ul>
       ) : null}
     </section>

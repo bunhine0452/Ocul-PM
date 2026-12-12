@@ -7,7 +7,8 @@
  * 그 명령이 찍은 끝 줄이다.
  *
  *   머리      큰 수 · 「볼 것」 · 숫자 말 한 줄(끝에 다른 기기와 주고받은 것 하나) · 오른쪽에 지난 7일
- *   왼쪽 칸    (첫 기록 전이면 세 걸음) → 먼저 볼 것(마지막 행이 「다음」) → 검증 없이 끝난 일지 → 지금 일하는 중
+ *   왼쪽 칸    (첫 기록 전이면 세 걸음) → 먼저 볼 것(맨 위 하나가 종이 위에 크게, 끝에 오래 조용한 세션 · 「다음」)
+ *              → 검증 없이 끝난 일지
  *   오른쪽 칸  오늘 한 일 · 계획(머리에 내 차례)
  *   맨 끝      단축키 한 줄
  *
@@ -58,7 +59,7 @@ import { BranchReceiptButton } from "@/features/diff/ReceiptButton";
 import { TodayExceptions, TodayUnread, type RowAction, type RowNav } from "./TodayExceptions";
 import { FirstSteps } from "./FirstSteps";
 import { InitReceipt } from "./InitReceipt";
-import { LiveCard, TodaySync, liveTerm } from "./TodaySide";
+import { TodaySync, liveTerm, quietSessions } from "./TodaySide";
 import { TodayHero } from "./TodayHero";
 import { TodayWork } from "./TodayWork";
 import { TodayWeek } from "./TodayWeek";
@@ -87,8 +88,9 @@ interface TodayScreenV2Props {
   onOpenEntry?: (entry: Pick<JournalEntrySummary, "relative_path">) => void;
 }
 
-/** 키보드 목록의 한 행 — 예외 행, 그리고 먼저 볼 것 끝의 「다음」. */
-type NavRow = TodayException | { kind: "next"; key: "next" };
+/** 키보드 목록의 한 행 — 예외 행, 그리고 먼저 볼 것 끝의 오래 조용한 세션 · 「다음」. */
+type NavRow = TodayException | { kind: "live"; key: "live" } | { kind: "next"; key: "next" };
+const LIVE_ROW: NavRow = { kind: "live", key: "live" };
 const NEXT_ROW: NavRow = { kind: "next", key: "next" };
 
 /** 입력칸 안의 j/k/v 는 글자다 — 가로채지 않는다. */
@@ -451,7 +453,15 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     requestOnlyMissing(workday);
     onNavigate("journal");
   };
-  const navRows: NavRow[] = split ? [...split.first, ...(next ? [NEXT_ROW] : []), ...unreadShown] : [];
+  const entries = data.entries ?? [];
+  // 오래 조용한 작업 세션(12-13) — 「지금 일하는 중」 묶음을 걷고 볼 것 목록 끝의 한 줄로 옮겼다.
+  const quiet = sessions ? quietSessions(liveSessionsOf(sessions, entries), now) : [];
+  const term = liveTerm(data.terms);
+  const showTerminal = (id: number) => {
+    requestTermFocus(id);
+    onNavigate("terminal");
+  };
+  const navRows: NavRow[] = split ? [...split.first, ...(quiet.length > 0 ? [LIVE_ROW] : []), ...(next ? [NEXT_ROW] : []), ...unreadShown] : [];
   const navSig = navRows.map((r) => r.key).join("\n");
   const focusIndex = navRows.length === 0 ? -1 : Math.min(Math.max(active, 0), navRows.length - 1);
 
@@ -526,7 +536,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
 
   /** 행에서 누른 ⌘↩ — 막히지 않은 둘째 동작(실패면 「Claude 에게 고치게 하기」). 질문 · 일지 · 「다음」 에는 없다. */
   const secondOfRow = (row: NavRow) => {
-    if (row.kind === "next" || row.kind === "question" || row.kind === "evidence") return;
+    if (row.kind === "next" || row.kind === "live" || row.kind === "question" || row.kind === "evidence") return;
     actionsFor(row)
       .filter((a) => !a.reason)[1]
       ?.run();
@@ -535,6 +545,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
   /** 행에서 누른 ↩ — 질문은 답 칸으로, 일지는 그 일지로, 그 밖은 첫 동작. */
   const enterRow = (row: NavRow, host: HTMLElement) => {
     if (row.kind === "next") return runNext();
+    if (row.kind === "live") return term ? showTerminal(term.id) : undefined;
     if (row.kind === "question") return host.querySelector<HTMLInputElement>(".tdy-answer-input")?.focus();
     if (row.kind === "evidence") return openEntry(row.entry);
     actionsFor(row)
@@ -597,8 +608,6 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     }
   };
 
-  const entries = data.entries ?? [];
-  const live = sessions ? liveSessionsOf(sessions, entries) : [];
   const multiAgent = new Set(entries.map((e) => e.agent_id)).size > 1;
   const handOff = () => void busy.run("handoff", () => runInTerminal(t("today.local.handoffPrompt")));
 
@@ -612,7 +621,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
         {firstRun ? (
           <FirstSteps
             connection={pluginConnection(data.plugin, getPlatform())}
-            working={live.length > 0}
+            working={sessions ? liveSessionsOf(sessions, entries).length > 0 : false}
             onConnect={() => {
               onNavigate("settings");
               openSettings("agents");
@@ -639,11 +648,12 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
           isBusy={busy.has}
           onRunNext={runNext}
           onOpenPlans={() => onNavigate("planner")}
+          quiet={quiet.length > 0 ? { sessions: quiet, now, term, onShowTerminal: showTerminal } : null}
         />
         <TodayUnread
           split={split}
           shown={unreadShown}
-          offset={(split?.first.length ?? 0) + (next ? 1 : 0)}
+          offset={(split?.first.length ?? 0) + (quiet.length > 0 ? 1 : 0) + (next ? 1 : 0)}
           navFor={navFor}
           showAgent={multiAgent}
           teammates={data.teammates}
@@ -652,15 +662,6 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
           onVerifyAll={(list) => void verifyAll(list)}
           onMore={openUnverified}
           isBusy={busy.has}
-        />
-        <LiveCard
-          sessions={live}
-          now={now}
-          term={liveTerm(data.terms)}
-          onShowTerminal={(id) => {
-            requestTermFocus(id);
-            onNavigate("terminal");
-          }}
         />
       </>
     );

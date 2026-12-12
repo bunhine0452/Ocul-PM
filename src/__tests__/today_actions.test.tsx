@@ -114,7 +114,8 @@ describe("each exception offers its next step", () => {
     fx.terms = [termSession(9, true), termSession(4, false)];
     fx.sessions = [quietSession];
     const { onNavigate } = renderToday();
-    const live = await screen.findByRole("region", { name: t("today.live.title") });
+    // 12-13: 「지금 일하는 중」 묶음이 아니라 볼 것 목록 끝의 한 줄이다.
+    const live = await rowOf("live");
     expect(within(live).getByText(t("today.live.quietHours", { n: 2 }))).toBeInTheDocument();
     fireEvent.click(within(live).getByRole("button", { name: t("today.check.openTerminal") }));
     expect(takeTermFocus()).toBe(9);
@@ -125,13 +126,13 @@ describe("each exception offers its next step", () => {
     fx.sessions = [quietSession];
     fx.terms = [termSession(4, false)];
     renderToday();
-    const live = await screen.findByRole("region", { name: t("today.live.title") });
+    const live = await rowOf("live");
     expect(within(live).queryByRole("button", { name: t("today.check.openTerminal") })).toBeNull();
     cleanup();
     __resetTodayStoreForTests();
     fx.terms = [termSession(9, true), termSession(10, true)];
     renderToday();
-    const again = await screen.findByRole("region", { name: t("today.live.title") });
+    const again = await rowOf("live");
     expect(within(again).queryByRole("button", { name: t("today.check.openTerminal") })).toBeNull();
   });
 });

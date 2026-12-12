@@ -9,7 +9,7 @@ import { MachineText, machineParts, machinePlain, splitParts } from "@/component
 import { RadioSeg } from "@/components/RadioSeg";
 import { StaleNote } from "@/components/StaleNote";
 import { VerdictLine } from "@/components/VerdictLine";
-import { LiveCard, TodaySync } from "@/features/today/TodaySide";
+import { TodaySync } from "@/features/today/TodaySide";
 import { NoteSlot } from "@/features/diff/DiffNotes";
 import { setLangSetting, t } from "@/i18n";
 import { en } from "@/i18n/en";
@@ -129,19 +129,9 @@ describe("RC-21 — one text link", () => {
     expect(stray).toEqual([]);
   });
 
-  it("Today's 'show in terminal' and the reread note's retry render as that link", () => {
-    const { container } = render(
-      <>
-        <LiveCard
-          sessions={[{ id: "s", agentId: "claude-code", startedAt: 0, lastRecordAt: 0, conversations: 1 } as never]}
-          now={3 * 60 * 60_000}
-          term={{ id: 7 } as never}
-          onShowTerminal={vi.fn()}
-        />
-        <StaleNote since={Date.now()} onRetry={vi.fn()} />
-      </>,
-    );
-    expect(screen.getByRole("button", { name: t("today.check.openTerminal") }).className).toBe("text-link");
+  // 12-13: 「지금 일하는 중」 의 「터미널에서 보기」 는 볼 것 목록의 줄 동작(조용한 단추)이 됐다 — 남은 링크는 다시 읽기.
+  it("the reread note's retry renders as that link", () => {
+    const { container } = render(<StaleNote since={Date.now()} onRetry={vi.fn()} />);
     expect(screen.getByRole("button", { name: t("common.retry") }).className).toBe("text-link");
     expect(container.querySelector(".tdy-link, .jd-link")).toBeNull();
   });
