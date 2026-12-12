@@ -9,7 +9,7 @@ import { en } from "@/i18n/en";
 import { ko } from "@/i18n/ko";
 
 const TODAY = [["j", "k"], ["v"], ["r"]];
-const DIFF = [["j", "k"], ["[", "]"], ["n", "p"], ["⌥n"], ["v"], ["e"]];
+const DIFF = [["j", "k"], ["[", "]"], ["n", "p"], ["⌥n"], ["v"], ["c"], ["e"]];
 
 describe.each([
   ["ko", ko],

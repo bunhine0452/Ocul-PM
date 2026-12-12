@@ -1,6 +1,6 @@
 /**
  * 변경 화면의 파일 머리줄 (11-15) — 경로 · 종류 · +N/−M · 「다시 바뀜」 · 봤음 · Claude 에게 보내기 · 보기 방식 ·
- * 공백 무시 · 편집기. `DiffScreenV2` 에서 들어냈다(화면 파일이 배치만 갖게).
+ * 공백 무시 · 맥락 펼치기(12-12) · 편집기. `DiffScreenV2` 에서 들어냈다(화면 파일이 배치만 갖게).
  *
  *  - 두 묶음이다: 이것이 무엇인가(경로 · 종류 · 숫자)와 동작. 한 줄에 다 서지 못하면 동작 묶음이 다음 줄로
  *    꺾인다 — 한 줄로 밀어 넣던 때 노트북 반 화면(720 · 864)에서 머리줄이 넘치고 파일 이름 폭이 0 이었다.
@@ -8,7 +8,7 @@
  *  - 0 인 쪽 숫자는 회색(「−0」 이 빨갛게 섰다), 잘린 diff 면 「이상」.
  *  - 「11:42 에 다시 바뀜」 은 시각만 mono(영수증 규칙 2), 움직이지 않는다(규칙 6).
  *  - 150ms 넘게 걸리는 조회만 「diff 계산 중」 — 본문은 이전 것을 그대로 둔다.
- *  - 두 토글(봤음 · 공백 무시)은 같은 모양이다 — 같은 뜻(aria-pressed + ✓)이 두 모양이었다(규칙 4).
+ *  - 토글(봤음 · 공백 무시 · 맥락 펼치기)은 같은 모양이다 — 같은 뜻(aria-pressed + ✓)이 두 모양이었다(규칙 4).
  */
 import { CheckMark, ExternalLinkIcon } from "@/components/Icons";
 import { LoadingState } from "@/components/LoadingState";
@@ -52,10 +52,13 @@ export function DiffFileHead({
   mode,
   ignoreWhitespace,
   wsBlocked,
+  wide,
+  wideBlocked,
   onToggleViewed,
   onAsk,
   onMode,
   onIgnoreWhitespace,
+  onToggleWide,
   onOpenEditor,
 }: {
   selected: string | null;
@@ -68,10 +71,14 @@ export function DiffFileHead({
   ignoreWhitespace: boolean;
   /** 공백 무시가 이 본문에 걸리지 않는 이유(스냅샷 · 새 파일) — 있으면 토글을 막고 이유를 말한다. */
   wsBlocked: string | null;
+  /** 「맥락 펼치기」 — 바뀐 곳 둘레의 안 바뀐 줄까지. 줄 diff 가 아닌 본문(새 파일 · 이진 파일)이면 막고 이유를 말한다. */
+  wide: boolean;
+  wideBlocked: string | null;
   onToggleViewed: () => void;
   onAsk: () => void;
   onMode: (mode: DiffMode) => void;
   onIgnoreWhitespace: (next: boolean) => void;
+  onToggleWide: () => void;
   onOpenEditor: () => void;
 }) {
   const { t } = useT();
@@ -141,6 +148,18 @@ export function DiffFileHead({
           {ignoreWhitespace ? <CheckMark size={13} aria-hidden="true" /> : null}
           {t("diff.ignoreWhitespace")}
         </button>
+        {selected ? (
+          <button
+            type="button"
+            className="btn sm"
+            aria-pressed={wide}
+            {...blocked(wideBlocked, t("diff.wideTitle"))}
+            onClick={onToggleWide}
+          >
+            {wide ? <CheckMark size={13} aria-hidden="true" /> : null}
+            {t("diff.wide")}
+          </button>
+        ) : null}
         <button
           type="button"
           className="iconbtn sm"

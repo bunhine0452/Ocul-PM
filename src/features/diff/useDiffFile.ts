@@ -12,9 +12,12 @@
  *  - 파일을 넘길 때 이전 본문을 그대로 두고, 150ms 넘게 걸릴 때만 `slow` 를 세운다 — 넘길 때마다
  *    「diff 계산 중」 이 깜빡였다.
  *  - 기준본 없는 새 파일은 백엔드가 앞 64KB 만 읽어 패치로 준다 — 프런트가 파일을 통째로 읽던 길은 걷었다.
+ *
+ * 12-12 (#fold-context): 「맥락 펼치기」 는 파일마다 켠다 — 켠 파일은 맥락을 파일 전체만큼 다시 묻고, 화면이 멀리
+ * 떨어진 긴 안 바뀐 줄 묶음을 접는다. 화면을 떠나면 잊는다(이 훅의 상태). 바이트 예산(64KB)은 그대로다.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { tError } from "@/i18n/errors";
 import { diffApi } from "@/api/diff";
@@ -22,6 +25,7 @@ import { toAppError } from "@/api/invoke";
 import type { DiffResult } from "@/lib/bindings";
 import { recentChangesStore, type RecentChange } from "@/lib/recentChangesStore";
 import type { DiffBaseline } from "./changeList";
+import { WIDE_CONTEXT } from "./contextFold";
 import { useDiffNotes } from "./diffNoteStore";
 import { countPatchStats } from "./diffParse";
 
@@ -47,6 +51,12 @@ export interface DiffFile {
   diff: DiffResult | null;
   /** 보이는 본문을 공백 무시로 읽었나 — 토글 직후 다시 읽기 전까지는 지금 토글 값과 다르다. */
   diffWs: boolean;
+  /** 고른 파일의 「맥락 펼치기」 가 켜져 있나. */
+  wide: boolean;
+  /** 보이는 본문을 맥락을 펼쳐 읽었나 — 켠 직후 다시 읽기 전까지는 `wide` 와 다르다. */
+  diffWide: boolean;
+  /** 고른 파일의 「맥락 펼치기」 를 켜고 끈다. */
+  toggleWide: () => void;
   /** 조회 중. 본문은 그대로 두므로 화면은 `slow` 만 본다. */
   loading: boolean;
   /** 150ms 넘게 걸리는 조회. */
@@ -70,6 +80,17 @@ export function useDiffFile(
   const [selected, setSelected] = useState<string | null>(null);
   const [diff, setDiff] = useState<DiffResult | null>(null);
   const [diffWs, setDiffWs] = useState(false);
+  const [diffWide, setDiffWide] = useState(false);
+  const [wideFiles, setWideFiles] = useState<ReadonlySet<string>>(() => new Set());
+  const wide = selected != null && wideFiles.has(selected);
+  const toggleWide = useCallback(() => {
+    if (!selected) return;
+    setWideFiles((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(selected)) next.add(selected);
+      return next;
+    });
+  }, [selected]);
   const [loading, setLoading] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,11 +145,19 @@ export function useDiffFile(
     setLoading(true);
     const timer = setTimeout(() => !cancelled && setSlow(true), SLOW_MS);
     diffApi
-      .compute(projectId, selected, DIFF_MAX_BYTES, baseline === "last_commit" ? "last_commit" : null, ignoreWhitespace)
+      .compute(
+        projectId,
+        selected,
+        DIFF_MAX_BYTES,
+        baseline === "last_commit" ? "last_commit" : null,
+        ignoreWhitespace,
+        wide ? WIDE_CONTEXT : null,
+      )
       .then((data) => {
         if (cancelled) return;
         setDiff(data);
         setDiffWs(ignoreWhitespace);
+        setDiffWide(wide);
         setError(null);
       })
       .catch((e) => {
@@ -146,7 +175,7 @@ export function useDiffFile(
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [projectId, selected, baseline, ignoreWhitespace, diffNonce, refresh]);
+  }, [projectId, selected, baseline, ignoreWhitespace, wide, diffNonce, refresh]);
 
   // Mark the change read once its body renders (mirrors LocalDiffView).
   useEffect(() => {
@@ -169,6 +198,9 @@ export function useDiffFile(
     current: changes.find((c) => c.path === selected) ?? null,
     diff,
     diffWs,
+    wide,
+    diffWide,
+    toggleWide,
     loading,
     slow,
     error,

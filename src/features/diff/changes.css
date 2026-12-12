@@ -168,6 +168,20 @@
    과 같은 면 + 테, 11-15 RC-19). ✓ 는 단추 안 글자가 말하고 초록은 쓰지 않는다(영수증 규칙 1). */
 /* 파일을 넘기는 동안 150ms 넘게 걸리면 이전 본문을 흐리게 — 다른 파일의 diff 를 읽지 않게. */
 .diff-code.is-stale { opacity: 0.5; }
+/* 맥락을 펼친 본문의 접힌 안 바뀐 줄 (12-12 #fold-context) — 덩이 머리(.hunk-head)와 같은 옅은 띠. 말은 본문 서체,
+   숫자는 tabular(영수증 규칙 2 · 5). 누르면 그 묶음만 펴진다. 누르는 자리는 24px 이상. */
+.dl-fold {
+  appearance: none; -webkit-appearance: none;
+  display: block; width: 100%; min-height: 24px; margin: 0; padding: 3px 14px;
+  border: 0; border-top: 1px solid var(--sep); border-bottom: 1px solid var(--sep);
+  background: var(--bg-inset); color: var(--text-2); text-align: left; cursor: pointer;
+  font-family: var(--font); font-size: var(--fs-3); line-height: inherit; font-variant-numeric: tabular-nums;
+}
+/* 덩이 머리 바로 밑 · 본문 맨 끝(밑에 잘림 줄 · 기준 설명 줄이 선다)에서는 선이 두 겹이 되지 않게. */
+.hunk-head + .dl-fold { border-top: 0; }
+.diff-content > .dl-hunk:last-child > .dl-fold:last-child { border-bottom: 0; }
+.dl-fold:hover { color: var(--text); }
+.dl-fold:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: -2px; }
 
 /* 바닥줄 — 이 파일을 적은 일지의 검증 (DiffEntryFooter). 일지가 말한 것과 바뀐 것을 한 화면에서 붙여 본다. */
 .diff-entry-foot {

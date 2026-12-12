@@ -1,10 +1,11 @@
-import { Fragment, memo, useMemo, type CSSProperties, type MouseEvent } from "react";
+import { Fragment, memo, useMemo, useState, type CSSProperties, type MouseEvent } from "react";
 
 import type { DiffMode } from "@/contexts/WorkspaceContext";
 import { useT } from "@/i18n";
 import { formatBytes } from "@/lib/format";
 import { useHljs } from "@/lib/hljs";
 import { isModKey } from "@/lib/kbd";
+import { foldPieces, foldRuns, type FoldPiece } from "./contextFold";
 import { NoteAddButton, NoteSlot } from "./DiffNotes";
 import { anchorKey, useDiffNotes, type DiffNote, type NoteAnchor } from "./diffNoteStore";
 import { isNoNewlineMarker, pairDiffLines, type PatchCut } from "./diffParse";
@@ -46,6 +47,37 @@ function rowNote(ctx: NoteCtx | null, side: NoteAnchor["side"], line: number | n
   return { projectId: ctx.projectId, anchor, note: ctx.byKey.get(key), editing: ctx.editingKey === key };
 }
 
+/** 맥락을 펼친 본문의 접기 — 사람이 편 묶음(덩이 순번 · 첫 줄의 새 쪽 번호)과 펴기. */
+interface FoldCtx {
+  open: ReadonlySet<string>;
+  onOpen: (key: string) => void;
+}
+
+const NONE: ReadonlySet<string> = new Set();
+
+/** 이 줄에 메모가 있거나 지금 쓰는 중인가 — 그런 줄이 든 묶음은 접지 않는다. 안 바뀐 줄의 메모는 새 쪽에 달린다. */
+function isPinned(ctx: NoteCtx | null, l: ModelLine): boolean {
+  if (!ctx || l.newNo == null) return false;
+  const key = anchorKey({ file: ctx.file, side: "new", line: l.newNo });
+  return ctx.byKey.has(key) || ctx.editingKey === key;
+}
+
+/** 덩이 한 장을 그릴 조각으로 — 접기가 꺼져 있으면 통째로 한 조각. 편 묶음은 접지 않는다. */
+function piecesOf(hunk: ModelHunk, hi: number, notes: NoteCtx | null, fold: FoldCtx | null): FoldPiece<ModelLine>[] {
+  if (!fold) return [{ from: 0, lines: hunk.lines }];
+  const lines = hunk.lines;
+  const runs = foldRuns(
+    lines.map((l) => l.kind),
+    (i) => isPinned(notes, lines[i]),
+  ).filter((r) => !fold.open.has(foldKey(hi, lines[r.start])));
+  return foldPieces(lines, runs);
+}
+
+/** 편 묶음의 열쇠 — 다시 읽어도(에이전트가 다시 고쳐도) 같은 자리면 편 채로 남는다. */
+function foldKey(hi: number, first: ModelLine): string {
+  return `${hi}:${first.newNo ?? first.oldNo ?? 0}`;
+}
+
 /** 새 쪽 번호의 ⌘클릭 — 편집기에서 그 줄을 연다. 메모 단추는 자기 클릭을 먼저 먹는다. */
 type OpenLine = ((line: number) => void) | undefined;
 
@@ -60,13 +92,15 @@ function gutterClick(open: OpenLine, line: number | null) {
 
 /** Render a raw unified-diff `patch` as hunks (.dl rows). `mode` toggles the
  *  single-gutter unified view vs the side-by-side split. `lang` (highlight.js
- *  id) enables syntax coloring. `notes` turns on line notes (변경 화면). */
+ *  id) enables syntax coloring. `notes` turns on line notes (변경 화면). `fold`
+ *  folds long unchanged stretches of a widened patch (「맥락 펼치기」). */
 export const PatchView = memo(function PatchView({
   patch,
   mode,
   lang = null,
   notes = null,
   cut = null,
+  fold = null,
   onOpenLine,
   onOpenEditor,
 }: {
@@ -76,6 +110,11 @@ export const PatchView = memo(function PatchView({
   notes?: PatchNotes | null;
   /** 잘린 패치 — 백엔드가 숫자로 준 것(변경 화면). 없으면 옛 표지 문장을 읽는다(일지 사이드카). */
   cut?: PatchCut | null;
+  /**
+   * 맥락을 펼쳐 읽은 본문 — 멀리 떨어진 긴 안 바뀐 줄 묶음을 「안 바뀐 줄 N개」 로 접는다(`contextFold`). 값은 편
+   * 묶음을 기억할 자리(파일 경로)다: 다른 파일 · 평소 보기로 가면 편 것을 잊는다. `null` 이면 접지 않는다.
+   */
+  fold?: string | null;
   /** 새 쪽 줄 번호 ⌘클릭 — 변경 화면만 준다. */
   onOpenLine?: (line: number) => void;
   /** 잘렸다는 영수증 줄의 「편집기에서 열기」. */
@@ -92,10 +131,18 @@ export const PatchView = memo(function PatchView({
     return { ...notes, byKey: new Map(mine.map((n) => [anchorKey(n), n])), editingKey: editing };
   }, [notes, state]);
   const shownCut = cut ?? model.cut;
+  // 편 묶음은 그 자리(`fold`)의 것만 — 다른 파일로 가거나 평소 보기로 돌아가면 잊는다.
+  const [opened, setOpened] = useState<{ at: string | null; keys: ReadonlySet<string> }>({ at: null, keys: NONE });
+  if (fold == null && opened.at != null) setOpened({ at: null, keys: NONE });
+  const foldCtx = useMemo<FoldCtx | null>(() => {
+    if (fold == null) return null;
+    const keys = opened.at === fold ? opened.keys : NONE;
+    return { open: keys, onOpen: (key) => setOpened({ at: fold, keys: new Set(keys).add(key) }) };
+  }, [fold, opened]);
   return (
     <div className={"diff-content" + (ctx ? " has-notes" : "") + (isWhole(model.hunks) ? " is-whole" : "")}>
       {model.hunks.map((h, hi) => (
-        <Hunk key={hi} hunk={h} mode={mode} notes={ctx} onOpenLine={onOpenLine} />
+        <Hunk key={hi} hunk={h} hi={hi} mode={mode} notes={ctx} fold={foldCtx} onOpenLine={onOpenLine} />
       ))}
       {shownCut ? <CutLine cut={shownCut} onOpenEditor={onOpenEditor} /> : null}
     </div>
@@ -115,31 +162,68 @@ function isWhole(hunks: readonly ModelHunk[]): boolean {
   return kind !== null;
 }
 
-function Hunk({ hunk, mode, notes, onOpenLine }: { hunk: ModelHunk; mode: DiffMode; notes: NoteCtx | null; onOpenLine: OpenLine }) {
+function Hunk({
+  hunk,
+  hi,
+  mode,
+  notes,
+  fold,
+  onOpenLine,
+}: {
+  hunk: ModelHunk;
+  hi: number;
+  mode: DiffMode;
+  notes: NoteCtx | null;
+  fold: FoldCtx | null;
+  onOpenLine: OpenLine;
+}) {
   const { t } = useT();
   const metaLabel = (l: ModelLine) => (isNoNewlineMarker(l.code) ? t("diff.noNewline") : l.code);
   const openTitle = onOpenLine ? t("diff.openLineTitle") : undefined;
+  // 안 바뀐 줄 묶음은 짝짓기(나란히 보기)에 끼지 않는다 — 조각마다 따로 짝지어도 같은 줄이 선다.
+  const rows = (lines: ModelLine[], from: number) =>
+    mode === "split"
+      ? pairDiffLines(lines).map((row, i) => (
+          <SplitRow key={`${from}:${i}`} row={row} notes={notes} onOpenLine={onOpenLine} openTitle={openTitle} metaLabel={metaLabel} />
+        ))
+      : lines.map((l, i) =>
+          l.kind === "meta" ? (
+            <MetaRow key={from + i} label={metaLabel(l)} split={false} />
+          ) : (
+            <UnifiedRow
+              key={from + i}
+              line={l}
+              note={rowNote(notes, l.kind === "deletion" ? "old" : "new", l.kind === "deletion" ? l.oldNo : l.newNo, l.code)}
+              onOpenLine={l.kind === "deletion" ? undefined : onOpenLine}
+              openTitle={l.kind === "deletion" ? undefined : openTitle}
+            />
+          ),
+        );
   return (
     <div className="dl-hunk">
       {hunk.header ? <div className="hunk-head">{hunk.header}</div> : null}
-      {mode === "split"
-        ? pairDiffLines(hunk.lines).map((row, i) => (
-            <SplitRow key={i} row={row} notes={notes} onOpenLine={onOpenLine} openTitle={openTitle} metaLabel={metaLabel} />
-          ))
-        : hunk.lines.map((l, i) =>
-            l.kind === "meta" ? (
-              <MetaRow key={i} label={metaLabel(l)} split={false} />
-            ) : (
-              <UnifiedRow
-                key={i}
-                line={l}
-                note={rowNote(notes, l.kind === "deletion" ? "old" : "new", l.kind === "deletion" ? l.oldNo : l.newNo, l.code)}
-                onOpenLine={l.kind === "deletion" ? undefined : onOpenLine}
-                openTitle={l.kind === "deletion" ? undefined : openTitle}
-              />
-            ),
-          )}
+      {piecesOf(hunk, hi, notes, fold).map((p) =>
+        "fold" in p ? (
+          <FoldRow
+            key={`fold:${p.fold.start}`}
+            n={p.fold.end - p.fold.start}
+            onOpen={() => fold?.onOpen(foldKey(hi, hunk.lines[p.fold.start]))}
+          />
+        ) : (
+          <Fragment key={p.from}>{rows(p.lines, p.from)}</Fragment>
+        ),
+      )}
     </div>
+  );
+}
+
+/** 접힌 안 바뀐 줄 묶음 — 「안 바뀐 줄 23개」 한 줄. 누르면 그 묶음만 편다(영수증 규칙 5: 접힌 것은 숫자로). */
+function FoldRow({ n, onOpen }: { n: number; onOpen: () => void }) {
+  const { t } = useT();
+  return (
+    <button type="button" className="dl-fold" onClick={onOpen}>
+      {t("diff.foldUnchanged", { n })}
+    </button>
   );
 }
 

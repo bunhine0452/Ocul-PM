@@ -31,6 +31,8 @@ interface DiffBodyProps {
   notes?: PatchNotes | null;
   /** 이 본문을 공백 무시로 읽었다 — git 패치가 통째로 비었으면 「공백만 바뀌었어요」. */
   ignoreWhitespace?: boolean;
+  /** 이 본문을 맥락을 펼쳐 읽었다 — 멀리 떨어진 긴 안 바뀐 줄 묶음을 접는다(`PatchView` 의 `fold`). */
+  wide?: boolean;
   /** 새 쪽 줄 번호 ⌘클릭 — 편집기에서 그 줄. */
   onOpenLine?: (line: number) => void;
   /** 잘린 diff 의 「편집기에서 열기」. */
@@ -45,6 +47,7 @@ export const DiffBody = memo(function DiffBody({
   projectId,
   notes = null,
   ignoreWhitespace = false,
+  wide = false,
   onOpenLine,
   onOpenEditor,
 }: DiffBodyProps) {
@@ -103,6 +106,7 @@ export const DiffBody = memo(function DiffBody({
         lang={langFromPath(result.path)}
         notes={notes}
         cut={result.truncated ?? null}
+        fold={wide ? result.path : null}
         onOpenLine={onOpenLine}
         onOpenEditor={onOpenEditor}
       />
