@@ -28,6 +28,8 @@
 
 **bug fix**(재현되던 결함의 해소를 직접 확인) · **feature done**(첫 happy-path 동작) · **refactor batch**(기능 동일+구조 변경 완료, 테스트 그린) · **error cycle**(진단·수정 사이클 1회 — 실패해도) · **chore**(config/문서 등 비기능 변경 완료).
 
+커밋할 때(사용자가 커밋을 맡겼을 때만): 커밋 문구 끝 트레일러 묶음에 `Ocul-Journal: <일지 경로>` 한 줄 — `journal_write` 가 돌려준 `.oculpm/journal/…` 그대로. PR 영수증이 이 줄로 커밋과 일지를 잇는다.
+
 ## 3. 도구가 없을 때만
 
 **`.oculpm/agents/journal-spec.md` 를 읽고** 그 규격대로 직접 쓰세요 — 일지 경로·frontmatter·헤더·`## 검증`, 플랜 글리프·plan-log 행·새 plan 골격이 거기 있습니다.

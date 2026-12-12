@@ -22,6 +22,8 @@ export interface Branch {
   read: (path: string) => string | null;
   /** 기준과 갈라진 뒤의 `git diff -U0` 글 — 검증 약화 칸의 재료. 못 읽었으면 없다. */
   patch?: string;
+  /** 이 가지의 커밋 문구에 적힌 `Ocul-Journal:` 트레일러 값들 (템플릿 v22) — 없으면 비었다. */
+  trailers?: string[];
 }
 
 export interface Receipt {
@@ -90,10 +92,46 @@ const TEXT: Record<Lang, ReceiptText> = {
   },
 };
 
+/** 트레일러는 PR 을 올린 사람이 쓴 글이다 — 읽을 일지 수에 상한을 둔다. */
+const MAX_TRAILERS = 200;
+
+/**
+ * `Ocul-Journal:` 트레일러 값 하나 → 일지 경로 (템플릿 v22, 12-12 `#journal-trailer`). `.oculpm/journal/…md` 또는
+ * 계획 로그 모양의 `journal/…md` 만 받는다. 값은 커밋 문구에서 왔으니 `..` · `.` · 빈 마디 · 역슬래시 · 절대 경로는
+ * 버린다 — 일지 폴더 밖 파일을 읽어 댓글에 싣지 않게.
+ */
+export function journalTrailerPath(value: string): string | null {
+  let v = value.trim().replace(/^`+|`+$/g, "");
+  if (v.startsWith("journal/")) v = `.oculpm/${v}`;
+  if (!v.startsWith(JOURNAL) || !v.endsWith(".md") || v.includes("\\")) return null;
+  if (v.split("/").some((seg) => seg === "" || seg === "." || seg === "..")) return null;
+  return v;
+}
+
+/** `git log -z --format=%(trailers:key=Ocul-Journal,valueonly)` 의 출력 → 트레일러 값들 (커밋은 NUL, 값은 줄바꿈으로 갈린다). */
+export function parseTrailerLog(raw: string): string[] {
+  return raw
+    .split(/[\0\n]/)
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+}
+
+/**
+ * 영수증에 실을 일지 — 이 가지가 더하거나 고친 일지에, 커밋 트레일러가 가리킨 일지를 보탠다. 앱은 커밋하지 않으니
+ * 커밋을 맡은 에이전트가 남긴 이 줄이 커밋과 일지를 잇는 둘째 길이다: 일지를 다른 가지 · 앞선 PR 에서 커밋했어도
+ * 이 PR 의 코드 변경이 그 일지에 잇닿고, 그 일지의 파일은 「어느 일지에도 없는 변경」 에서 빠진다.
+ */
+export function receiptJournalPaths(changed: readonly string[], trailers: readonly string[]): string[] {
+  const out = new Set(changed.filter((f) => f.startsWith(JOURNAL) && f.endsWith(".md")));
+  for (const t of trailers.slice(0, MAX_TRAILERS)) {
+    const p = journalTrailerPath(t);
+    if (p) out.add(p);
+  }
+  return [...out].sort();
+}
+
 export function build(b: Branch, lang: Lang): Receipt {
-  const journals: Journal[] = b.changed
-    .filter((f) => f.startsWith(JOURNAL) && f.endsWith(".md"))
-    .sort()
+  const journals: Journal[] = receiptJournalPaths(b.changed, b.trailers ?? [])
     .flatMap((f) => {
       const raw = b.read(f); // 이 PR 이 지운 일지는 없다
       if (raw === null) return [];

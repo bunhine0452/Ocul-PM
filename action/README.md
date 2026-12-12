@@ -9,6 +9,7 @@ Shows a pull request's **Ocul receipt** as one comment (kept up to date) and in 
   fewer test lines, a deleted test file, a CI failure swallowed (`|| true` · `continue-on-error: true` · `set +e` ·
   `--passWithNoTests`), a lowered coverage threshold. Read from the diff's added and removed lines with the same rule
   table the app uses (`src-tauri/src/git/weakened_rules.json`); shown right under the head line, only when present.
+- what the agents wrote they **could not check** (`Unverified:` / `미확인:` lines in a verification section), gathered as one *for a person to check* group
 
 It reads the repository's `.oculpm/` records. No LLM, no Ocul app, no account — the same
 deterministic receipt the app's 「영수증 복사」 and the VS Code extension's *Copy PR receipt* build.
@@ -31,6 +32,18 @@ jobs:
       - uses: bunhine0452/Ocul-PM/action@main
 ```
 
+## Linking commits to journals
+
+Ocul never commits. When an agent commits for you, the journal rules (template v22) ask it to end the commit
+message's trailer block with one line per entry:
+
+```text
+Ocul-Journal: .oculpm/journal/20261212/Bugs/0900_bug_fix-paste.md
+```
+
+The receipt adds every entry named this way to the entries this branch added or changed, so a change whose
+entry was committed on another branch still counts as recorded. Only paths inside `.oculpm/journal/` are read.
+
 ## Inputs
 
 | Input | Default | |
@@ -46,7 +59,7 @@ Outputs: `journals` · `proven` · `unrecorded` · `failing` · `weakened` (coun
 
 ## What it touches
 
-- Runs `git merge-base` · `git diff --name-only` · `git diff -U0` · `git rev-list --count` in the checkout.
+- Runs `git merge-base` · `git diff --name-only` · `git diff -U0` · `git rev-list --count` · `git log --format=%(trailers:key=Ocul-Journal,valueonly)` in the checkout.
 - Reads `.oculpm/journal/**` and `.oculpm/planner/*.md`.
 - Calls this repository's GitHub API to list and write **one** issue comment. Nothing else leaves the runner.
 - On pull requests from forks the token is read-only: the comment is skipped with a warning and the receipt stays in the job summary.

@@ -28,6 +28,8 @@ Link what you find from the new entry's `related`. Without the tools, grep `.ocu
 
 **bug fix** (a reproducible defect verified gone) · **feature done** (first happy-path works) · **refactor batch** (same behaviour + structural change complete, tests green) · **error cycle** (one diagnose-fix cycle — even a failed one) · **chore** (non-functional change done).
 
+When you commit (only if the user asked you to): add one `Ocul-Journal: <entry path>` line to the trailer block at the end of the message — the `.oculpm/journal/…` path `journal_write` returned. The PR receipt links the commit to that entry through it.
+
 ## 3. Only without the tools
 
 **Read `.oculpm/agents/journal-spec.md`** and write the files yourself to that spec — journal path, frontmatter, headers and `## Verification`; plan glyphs, plan-log rows and the new-plan skeleton.
