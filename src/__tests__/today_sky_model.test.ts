@@ -56,16 +56,18 @@ describe("today week strip", () => {
   );
 
   it("counts only entries that need evidence, and clouds a day with one missing", () => {
-    expect(week[0]).toMatchObject({ entries: 3, judged: 2, confirmed: 1, weather: "cloud", today: false });
+    expect(week[0]).toMatchObject({ entries: 3, judged: 2, confirmed: 1, weather: "cloud", mark: "part", today: false });
   });
 
   it("treats a human-read entry as confirmed", () => {
-    expect(week[1]).toMatchObject({ judged: 2, confirmed: 2, weather: "clear" });
+    expect(week[1]).toMatchObject({ judged: 2, confirmed: 2, weather: "clear", mark: "ok" });
   });
 
   it("gives today the sky's weather even with no entries, and other empty days none", () => {
-    expect(week[2]).toMatchObject({ entries: 0, weather: "rain", today: true });
-    expect(weekDays(["20261203"], [], "20261206", "clear")[0].weather).toBeNull();
+    expect(week[2]).toMatchObject({ entries: 0, weather: "rain", mark: "fail", today: true });
+    expect(weekDays(["20261203"], [], "20261206", "clear")[0]).toMatchObject({ weather: null, mark: "none" });
+    // 오늘이라도 실패가 없으면 표시는 일지에서 온다 — 일지 없는 오늘은 –.
+    expect(weekDays(["20261206"], [], "20261206", "cloud")[0].mark).toBe("none");
   });
 });
 

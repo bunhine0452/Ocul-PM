@@ -77,6 +77,17 @@ describe("numbers that are not exceptions live where they belong (12-13)", () =>
     expect(onNavigate).toHaveBeenCalledWith("planner");
   });
 
+  it("draws the last seven days without a box — a head line, then day · mark · confirmed/needed; today carries the date", async () => {
+    fx.entries = [entry(1), entry(2), entry(3)];
+    const { container } = renderToday();
+    await waitFor(() => expect(container.querySelectorAll(".tdy-week-day")).toHaveLength(7));
+    expect(container.querySelector(".tdy-week-h")?.textContent).toBe(t("today.week.head"));
+    const today = container.querySelector('.tdy-week-day[aria-current="date"]') as HTMLElement;
+    expect(today.getAttribute("aria-label")).toContain(`${t("today.week.today")} ${DATE_LABEL}`);
+    expect(today.querySelector(".tdy-week-n")?.textContent).toMatch(/^\d+\/\d+$/);
+    expect(container.querySelector(".tdy-week svg.lucide-cloud, .tdy-week svg.lucide-sun")).toBeNull();
+  });
+
   it("has no date line — the head is the count, its name and the tally", async () => {
     fx.entries = [entry(1), entry(2), entry(3)];
     const { container } = renderToday();
