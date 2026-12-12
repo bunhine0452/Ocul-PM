@@ -113,6 +113,16 @@ describe("words", () => {
 });
 
 describe("the narrow window", () => {
+  // 12-13 시안 2판(760 창): 두 칸은 flex-wrap 이 한 칸으로 쌓고, 빈 오른쪽 칸을 빼는 선은 그 접히는 폭 그대로다.
+  it("stacks the two columns where flex-wrap folds them — the empty-side rule names that same width", () => {
+    const basis = (sel: string) => Number(new RegExp(`\\${sel} \\{ flex: \\d+ 1 (\\d+)px`).exec(css)?.[1]);
+    const fold = Number(/@container tdy-cols \(width < (\d+)px\)/.exec(css)?.[1]);
+    expect(css).toMatch(/\.tdy-cols \{[^}]*flex-wrap: wrap;[^}]*gap: var\(--space-6\) calc\(var\(--space-8\) \* 2\)/);
+    expect(basis(".tdy-main") + basis(".tdy-side") + 48).toBe(fold);
+    // 머리의 수 · 숫자 말은 바탕 폭이 좁아 760 창에서도 지난 7일이 옆에 선다(240 + 24 + 7 × 52 < 712).
+    expect(css).toMatch(/\.tdy-now \{[^}]*flex: 1 1 240px/);
+  });
+
   it("folds rows into two lines at 640 — the action drops under the title line — with 16px sides", () => {
     const narrow = css.slice(css.indexOf("@container screen (max-width: 640px)"));
     expect(narrow).toMatch(/:is\(\.btn, \.tdy-acts\) \{ grid-column: 2 \/ -1; grid-row: 2; justify-self: start; \}/);

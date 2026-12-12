@@ -28,13 +28,15 @@
 
 .tdy-body { flex: 1; display: flex; width: 100%; max-width: 1180px; margin: 0 auto; }
 .tdy-col { flex: 1; display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
-.tdy-cols { container: tdy-cols / inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-6) var(--space-8); }
-.tdy-main { flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-5); }
-.tdy-side { flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-5); }
+/* 두 칸(12-13 시안 2판) — 왼쪽이 넓다(3:1 로 남는 폭을 나눠 1280 창에서 왼쪽 ≈ 670 · 오른쪽 ≈ 460), 칸 사이 48.
+   760 창처럼 두 바탕 폭이 안 들어가면 flex-wrap 이 한 칸으로 쌓는다 — 볼 것 다음에 오늘 한 일 · 계획. */
+.tdy-cols { container: tdy-cols / inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-6) calc(var(--space-8) * 2); }
+.tdy-main { flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-5); }
+.tdy-side { flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-7); }
 /* 비어 있는 오른쪽 칸 — 넓을 때는 자리를 지키고(값이 오며 화면이 옆으로 옮기지 않게), 접혀 한 칸이 되면 뺀다.
    빈 줄도 줄 사이 간격(row-gap)은 남겨서, 음수 여백으로는 되돌려지지 않았다(줄 높이는 0 아래로 안 내려간다).
-   916 은 새 접힘 선이 아니라 flex-wrap 이 접는 바로 그 폭이다: 두 칸의 바탕 폭 520 + 380 + 칸 사이 16. */
-@container tdy-cols (width < 916px) {
+   928 은 새 접힘 선이 아니라 flex-wrap 이 접는 바로 그 폭이다: 두 칸의 바탕 폭 480 + 400 + 칸 사이 48. */
+@container tdy-cols (width < 928px) {
   .tdy-side:empty { display: none; }
 }
 
@@ -45,7 +47,8 @@
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
   gap: var(--space-6) var(--space-8); padding: var(--space-5) 0 0;
 }
-.tdy-now { display: flex; align-items: flex-end; gap: var(--space-6); flex: 1 1 320px; min-width: 0; }
+/* 수와 숫자 말의 바탕 폭은 좁다(240) — 760 창에서도 지난 7일이 옆에 서고, 숫자 말이 두세 줄로 접힌다. */
+.tdy-now { display: flex; align-items: flex-end; gap: var(--space-6); flex: 1 1 240px; min-width: 0; }
 .tdy-hero-n {
   min-width: 0.6em; margin-left: -5px;
   font-family: var(--font); font-size: 84px; font-weight: var(--fw-thin); line-height: 66px;
@@ -62,13 +65,14 @@
 .tdy-sync { margin-left: var(--space-3); white-space: nowrap; }
 .tdy-sync b { font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
 .tdy-handoff { margin-left: var(--space-2); vertical-align: baseline; }
-.tdy-hero-side { display: grid; justify-items: end; gap: var(--space-2); }
+.tdy-hero-side { display: grid; justify-items: end; gap: var(--space-2); min-width: 0; }
 
 /* 지난 7일 (12-06 → 12-13) — 상자 없이 하늘 위에 바로 선다: 머리 글 한 줄, 그 아래 칸 일곱(요일 · 표시 · 수).
    표시는 회색 ✓ · 호박 점(빠진 것) · 빨간 ✗(오늘 실패) · –(일지 없음) — 색은 예외에만. 오늘 칸만 옅은 종이 한 겹. */
 .tdy-week { display: grid; justify-items: end; gap: var(--space-2); }
 .tdy-week-h { margin-right: var(--space-2); font-size: var(--fs-4); color: var(--text-2); }
-.tdy-week-days { display: grid; grid-template-columns: repeat(7, 52px); margin: 0; padding: 0; list-style: none; }
+/* 칸은 52px, 자리가 모자라면 44px 까지 줄어든다 — 접힘 선(640 · 460)을 하나 더 고르지 않고. */
+.tdy-week-days { display: grid; grid-template-columns: repeat(7, minmax(44px, 52px)); margin: 0; padding: 0; list-style: none; }
 .tdy-week-day {
   display: grid; justify-items: center; gap: var(--space-2); width: 100%;
   padding: var(--space-2) 0 var(--space-3); border: 0; border-radius: var(--radius-s);
