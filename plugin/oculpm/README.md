@@ -8,7 +8,7 @@ Ocul 의 Claude Code 연동 두 가지를 **한 번에** 구성합니다 (수동
 | oculpm-mcp (CI2) | 앱 설정의 "MCP 등록" (`.mcp.json`) | `journal_search` / `journal_read` / `journal_write` / `plan_status` / `plan_update` / `plan_create` / `project_init` / `ask_user`(사람의 결정을 앱 오늘 화면에 묻고 기다림) 구조화 도구 — `--root "${CLAUDE_PROJECT_DIR}"` 라 어느 프로젝트에서든 그 프로젝트의 `.oculpm/` 에 기록 |
 | 재개 컨텍스트 주입 | (앱에 없는 플러그인 전용) | 세션 시작 시 활성 플랜(에이전트 몫이 남은 최근 갱신 3개)의 완료 조건·확인 명령·**마지막 확인 결과**·미완 항목 요약(≤1,600자 — 사람 몫 `[사용자…]`·`[user…]` 과 그 하위는 빼고 수만, 사람 몫만 남은 계획은 한 줄, 직전 대화가 일지 없이 끝났으면 한 줄. 서브에이전트에는 활성 계획 이름 한 줄만. 저장소의 하위 폴더에서 띄워도 위로 올라가 `.oculpm` 을 찾는다)과 **마지막 작업 일지 3건**(경로·제목만 — 원문은 `journal_read`)을 컨텍스트로 주입 — 에이전트가 "현재 계획"과 "직전에 한 일"을 알고 시작. **플랜·일지가 없는 프로젝트**에는 「플랜·일지 없음 → `plan_create`(done_when·check)로 완료 조건·확인 명령부터」 한 줄을, 확인 명령 없는 플랜(또는 플랜 없는 프로젝트)에는 매니페스트(package.json·Cargo.toml·pyproject·go.mod·Makefile)에서 감지한 **확인 명령 후보**를 싣는다 — 어떤 프로젝트여도 첫 세션부터 완료 조건·확인 명령을 받는다. 「마지막 확인 결과」는 plan-log 메모가 `판정 ✓`/`판정 ✗`(en `verdict ✓`/`verdict ✗`)로 시작하는 가장 최근 행 하나다 — 에이전트가 「어디까지 왔나」가 아니라 「심판이 뭐라 했나」를 받는다(그 줄을 실으면 항목을 하나 덜 실어 예산은 그대로). 무엇을 실었는지는 `.oculpm/hooks/resume-delivered.jsonl` 에 한 줄(SessionStart 만) — 이 원장은 **"시작 컨텍스트에 포함됐다"까지만** 뜻하며, 읽었는지·도움이 됐는지는 말하지 않는다 |
 | 미기록 세션 신호 | (앱에 없는 플러그인 전용) | 세션이 일지 없이 끝나면 stderr 경고 + `.oculpm/hooks/journal-missing.jsonl` 신호 — 근거: 헤드리스 단발 세션 준수 0/12 실측(benchmarks/agentic) |
-| statusline 배지 | (앱에 없는 플러그인 전용) | 디스패치된 플랜 항목을 터미널 상태줄에 `⏵ OCULPM: <항목>` 으로 — 아래 "statusline 설정" 참조 |
+| statusline 배지 | (앱에 없는 플러그인 전용) | 앱의 「터미널에서 실행」 으로 넘긴 플랜 항목을 Claude Code 상태줄에 `⏵ OCULPM: <항목> · <모델>` 로 — 아래 "statusline 설정" 참조 |
 
 **안전 가드**: 훅과 MCP 도구 모두 `.oculpm/` 폴더가 있는(= Ocul 이 추적하는)
 프로젝트에서만 동작합니다. 비추적 저장소에는 어떤 파일/디렉터리도 만들지 않고,
@@ -19,7 +19,9 @@ Ocul 의 Claude Code 연동 두 가지를 **한 번에** 구성합니다 (수동
 
 ## statusline 설정 (선택)
 
-앱 플래너에서 ▶실행을 누르면 `.oculpm/index/dispatch/current.json` 에 현재 항목이 기록됩니다. Claude Code 의 `/statusline` 에서 이 플러그인의 `hooks/oculpm-statusline.sh` 를 지정하면 상태줄에 그 항목이 표시됩니다 — 항목이 완료 글리프가 되거나 24시간이 지나면 자동으로 기본 상태줄(모델·폴더)로 돌아갑니다. 설치 경로 예: `~/.claude/plugins/marketplaces/oculpm/plugin/oculpm/hooks/oculpm-statusline.sh` (설치 방식에 따라 다를 수 있음 — `/plugin` UI 에서 플러그인 경로 확인).
+앱의 오늘 · 계획 · 터미널 화면에서 다음 할 일의 **「터미널에서 실행」** 을 누르면, 앱은 그 항목의 프롬프트를 지어 앱 안 터미널의 새 세션에서 `claude "<프롬프트>"` 를 띄우고, 같은 때 `.oculpm/index/dispatch/current.json` 에 그 항목(제목 · 계획 파일 · 항목 id · 시각 · 유효 시간 24시간)을 적습니다. (예전 문서가 「▶실행」 이라 부르던 단추가 지금의 이 단추입니다. 계획 화면의 「끝까지 (/goal)」 는 완료 조건 · 확인 명령이 있는 계획에서는 `/goal` 한 줄만 넘기므로 이 파일을 적지 않습니다.)
+
+Claude Code 의 `/statusline` 에서 이 플러그인의 `hooks/oculpm-statusline.sh` 를 지정하면 상태줄에 그 항목이 `⏵ OCULPM: <항목> · <모델>` 로 표시됩니다(제목은 28자에서 줄임). 항목이 계획 파일에서 더는 미완(`[ ]` · `[~]` · `[!]`)이 아니거나 24시간이 지나면 자동으로 기본 상태줄(모델 · 폴더)로 돌아갑니다. 스크립트는 그 파일과 계획 파일을 읽기만 합니다. 설치 경로 예: `~/.claude/plugins/marketplaces/oculpm/plugin/oculpm/hooks/oculpm-statusline.sh` (설치 방식에 따라 다를 수 있음 — `/plugin` UI 에서 플러그인 경로 확인).
 
 ## 요구 사항
 
