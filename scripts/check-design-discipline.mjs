@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable no-irregular-whitespace -- 아래 머리말의 「CSS 예외 주석」 보기 줄은 `*` 와 `/` 사이에 폭 없는 공백(U+200B)을 일부러 넣었다. 빼면 그 자리에서 이 블록 주석이 닫힌다. */
 /**
  * Lint rule: "AI 가 만든 화면" 의 관용구가 되살아나지 않게 한다 (2026-09-02).
  *
@@ -152,6 +153,7 @@
  *
  * Exit 0 on clean, non-zero with a report on violations.
  */
+/* eslint-enable no-irregular-whitespace */
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { accentRingHits } from "./design-accent-ring.mjs";
