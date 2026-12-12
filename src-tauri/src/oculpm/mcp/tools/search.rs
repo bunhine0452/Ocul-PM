@@ -92,7 +92,7 @@ struct Args {
 /// 숫자가 늘 `-` 보다 커, `since` 는 아무것도 거르지 않고 `until` 은 그해 일지를 전부 걸러 「일치하는
 /// 일지가 없습니다」 가 된다 — 없는 게 아니라 날짜 꼴이 달랐을 뿐인데. 흔한 구분자(`-` `/` `.`)와 뒤에
 /// 붙은 시각은 받아 주고, 그래도 여덟 자리 숫자가 아니면 조용히 틀리지 않고 거절한다.
-fn workday_bound(args: &Value, key: &str) -> Result<Option<String>, String> {
+fn workday_bound(args: &Value, key: &str, en: bool) -> Result<Option<String>, String> {
     let Some(raw) = arg_str(args, key) else {
         return Ok(None);
     };
@@ -104,19 +104,22 @@ fn workday_bound(args: &Value, key: &str) -> Result<Option<String>, String> {
     if digits.len() == 8 && digits.bytes().all(|b| b.is_ascii_digit()) {
         return Ok(Some(digits));
     }
-    Err(format!(
-        "'{key}' 는 YYYYMMDD 여야 합니다 (받은 값: {raw}) — 예: 20261201"
-    ))
+    Err(if en {
+        format!("'{key}' must be YYYYMMDD (got: {raw}) — e.g. 20261201")
+    } else {
+        format!("'{key}' 는 YYYYMMDD 여야 합니다 (받은 값: {raw}) — 예: 20261201")
+    })
 }
 
-fn parse_args(args: &Value) -> Result<Args, String> {
+/// `en` 은 프로젝트의 규칙 언어 — 거절 문구의 언어다 (`title.rs` 와 같은 판정).
+fn parse_args(args: &Value, en: bool) -> Result<Args, String> {
     Ok(Args {
         tokens: tokenize(arg_str(args, "query")),
         file: arg_str(args, "file")
             .map(|s| s.replace('\\', "/").to_lowercase())
             .filter(|s| !s.is_empty()),
-        since: workday_bound(args, "since")?,
-        until: workday_bound(args, "until")?,
+        since: workday_bound(args, "since", en)?,
+        until: workday_bound(args, "until", en)?,
         types: str_array(args, "types")
             .iter()
             .map(|s| parse_entry_type(s))
@@ -151,14 +154,16 @@ pub(crate) fn journal_search_with(
     args: &Value,
     cache: Option<&CacheHandle>,
 ) -> Result<Value, String> {
-    let parsed = parse_args(args)?;
+    // 영어 프로젝트에는 영어로 — 안내 · 거절 문구가 프로젝트 규칙 언어를 따른다 (`journal_write` 와 같다).
+    let cfg = load_config(root);
+    let en = cfg.agents.template_language == "en";
+    let parsed = parse_args(args, en)?;
     let (rows, source) = match cache {
         Some(handle) => (collect_from_cache(handle, &parsed)?, "cache"),
         None => (collect_from_disk(root, &parsed), "disk"),
     };
     let scanned = rows.len();
 
-    let cfg = load_config(root);
     let patterns = compile_redact_patterns(&cfg.git.auto_redact_patterns);
 
     // 건드린 파일이 하나도 남지 않은 일지는 뒤로 ({#search-alive}).
@@ -185,6 +190,11 @@ pub(crate) fn journal_search_with(
 
     // 주간 요약 층(`rollups` 배열, `{#rollup-first}`)은 4.0 에서 걷었다 — 롤업은
     // 앱 안 LLM 이 쓰던 파생물이었다.
+    let legend = if en {
+        "files: how many of the files that entry touched still exist in the project / all of them (deleted or renamed files are not counted, `-` means nothing to count). 0/N means the code that entry dealt with is gone. why: an excerpt for a body match, otherwise where it matched (title/tag:…/slug/path:…/file:…). Read the whole body with journal_read."
+    } else {
+        "files: 그 일지가 건드린 파일 중 지금 프로젝트에 남은 수/전체 (지우거나 옮긴 파일은 셈에서 뺌, `-` 는 셀 파일 없음). 0/N 은 그 일지가 다룬 코드가 지금 없다는 뜻이다. why: 본문 매치는 발췌, 그 외는 매치한 자리(title/tag:…/slug/path:…/file:…). 본문 전체는 journal_read 로."
+    };
     let mut out = json!({
         "hits_tsv": tsv,
         "returned": shown,
@@ -192,26 +202,35 @@ pub(crate) fn journal_search_with(
         "more": total > shown,
         "scanned": scanned,
         "source": source,
-        "legend": "files: 그 일지가 건드린 파일 중 지금 프로젝트에 남은 수/전체 (지우거나 옮긴 파일은 셈에서 뺌, `-` 는 셀 파일 없음). 0/N 은 그 일지가 다룬 코드가 지금 없다는 뜻이다. why: 본문 매치는 발췌, 그 외는 매치한 자리(title/tag:…/slug/path:…/file:…). 본문 전체는 journal_read 로.",
+        "legend": legend,
     });
     let mut notes: Vec<String> = Vec::new();
     if total == 0 {
-        notes.push(
+        let none = if en {
+            "No matching journal entries. Try a shorter query (it matches substrings) or narrow the file filter to the file name alone."
+        } else {
             "일치하는 일지가 없습니다. query 를 짧게 하거나(부분 일치), file 필터를 파일명만으로 좁혀 보세요."
-                .to_string(),
-        );
+        };
+        notes.push(none.to_string());
     } else if total > shown {
-        notes.push(
+        let over = if en {
+            "More matches than the limit — only the most relevant are listed. Narrow the search or raise limit."
+        } else {
             "limit 을 넘겼습니다 — 관련도 상위만 실렸습니다. 더 좁히거나 limit 을 올리세요."
-                .to_string(),
-        );
+        };
+        notes.push(over.to_string());
     }
     if gone > 0 {
         // 조용히 순서를 바꾸지 않는다 — 걷어낸 기능의 사정을 찾는 중이면 그쪽이 답이다.
         out["gone_last"] = json!(gone);
-        notes.push(format!(
-            "건드린 파일이 하나도 남지 않은 일지 {gone}건은 뒤로 보냈습니다 (files 칸 0/N)."
-        ));
+        notes.push(if en {
+            format!(
+                "{gone} entr{} whose touched files are all gone went to the end (files column 0/N).",
+                if gone == 1 { "y" } else { "ies" }
+            )
+        } else {
+            format!("건드린 파일이 하나도 남지 않은 일지 {gone}건은 뒤로 보냈습니다 (files 칸 0/N).")
+        });
     }
     if !notes.is_empty() {
         out["note"] = json!(notes.join(" "));
