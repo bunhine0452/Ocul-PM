@@ -65,10 +65,11 @@ export function relativeTime(
   return t("time.daysAgo", { n: Math.floor(diff / DAY) });
 }
 
-/** 사람 눈에 맞는 파일 크기 — B / KB / MB, 소수 한 자리. 없으면 `fallback`. */
+/** 사람 눈에 맞는 파일 크기 — B / KB / MB / GB, 소수 한 자리. 없으면 `fallback`. */
 export function formatBytes(n: number | null | undefined, fallback = "—"): string {
   if (n == null || !Number.isFinite(n)) return fallback;
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }

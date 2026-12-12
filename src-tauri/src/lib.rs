@@ -314,7 +314,7 @@ use crate::commands::{
 // 비-mac 의 「새 창」(Ctrl+Shift+N) — 메뉴의 새 창과 같은 생성 함수 (#os-new-window).
 use crate::commands::new_window::new_window;
 use crate::commands::race::{
-    diff_receipt, race_clear, race_lanes, race_patch, race_start, race_take,
+    diff_receipt, race_clear, race_lanes, race_patch, race_sizes, race_start, race_take,
 };
 use crate::commands::term_image::{terminal_image_preview, terminal_image_reveal};
 use crate::commands::terminal::term_ack;
@@ -383,6 +383,7 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             race_lanes,
             race_patch,
             race_take,
+            race_sizes,
             race_clear,
             // M2-3 — Chat history
             // M5 — Window & File Operations

@@ -402,6 +402,7 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
     }),
     save_receipt_html: () => null,
     race_lanes: () => [],
+    race_sizes: () => [],
     read_project_file: () => "",
 
     // ---- 터미널
