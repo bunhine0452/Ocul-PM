@@ -18,6 +18,27 @@ const plannerCss = css("features/planner/planner.css");
 
 afterEach(() => cleanup());
 
+// 12-13 — in a narrow window the list sits above the document. Its height is a number of rows (one day heading +
+// five one-line rows, three in a short window), not a share of the window: at 40% a 760px window cut the third row
+// through the middle of its letters.
+describe("journal — the stacked list is sized in rows", () => {
+  const narrow = journalCss.slice(journalCss.indexOf("@media (max-width: 900px)"));
+
+  it("the column has no percentage cap and the list's cap is a whole number of rows", () => {
+    expect(narrow).toMatch(/\.jl-col\s*\{[^}]*max-width:\s*none;/);
+    expect(narrow).not.toMatch(/\.jl-col\s*\{[^}]*max-height/);
+    expect(narrow).toMatch(/--jl-row-h:\s*calc\(var\(--space-2\) \* 2 \+ 22px\);/);
+    expect(narrow).toMatch(/max-height:\s*calc\(var\(--jl-dayh-h\) \+ var\(--space-1\) \+ var\(--jl-row-h\) \* 5\)/);
+    expect(narrow).toMatch(/@media \(max-width: 900px\) and \(max-height: 640px\)\s*\{\s*\.jl-list\s*\{[^}]*var\(--jl-row-h\) \* 3\)/);
+  });
+
+  it("the row height in the rule is the row's own padding and its 22px time cell", () => {
+    expect(journalCss).toMatch(/\.jl-item\s*\{[^}]*padding:\s*var\(--space-2\) var\(--space-1\);/);
+    expect(journalCss).toMatch(/\.jl-when\s*\{[^}]*line-height:\s*22px;/);
+    expect(journalCss).toMatch(/\.jl-dayh\s*\{[^}]*padding:\s*var\(--space-5\) 0 var\(--space-2\);[^}]*line-height:\s*var\(--lh-tight\)/);
+  });
+});
+
 describe("journal · planner — one frame", () => {
   it("both list columns take the shared --panel-w (yielding 45% of a narrow window)", () => {
     expect(journalCss).toMatch(/\.jl-col\s*\{[^}]*width:\s*var\(--panel-w\);[^}]*max-width:\s*45%/);
