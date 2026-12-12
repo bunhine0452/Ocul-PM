@@ -264,9 +264,17 @@
 .jd-prose th, .jd-prose td { border: 1px solid var(--sep); padding: var(--space-2) var(--space-4); text-align: left; vertical-align: top; }
 .jd-prose th { background: var(--bg-inset); font-weight: var(--fw-strong); }
 
-/* 좁은 창(≤640, 10-30) — 목록이 위(높이 42%), 본문이 아래. 옆으로 서면 본문이 300px 아래로 줄었다. */
-@media (max-width: 640px) {
+/* 좁은 창(≤900, 12-13) — 목록이 위(높이 40%), 본문이 아래. 760 창에서 옆으로 서면 목록 칸이 232 로 줄어 제목 13건이
+   전부 잘리고 거르는 줄이 두 줄로 꺾였다 — 위로 쌓으면 목록 줄이 창 폭을 다 써 제목이 온전히 서고, 본문(검증 판)도
+   창 폭을 쓴다. 640 아래는 문서 여백을 줄이고 검증 판의 결과를 명령 아래로 내린다. */
+@media (max-width: 900px) {
   .jl-split { flex-direction: column; }
-  .jl-col { width: auto; max-width: none; max-height: 42%; border-right: 0; border-bottom: 1px solid var(--sep); }
+  .jl-col { width: auto; max-width: none; max-height: 40%; border-right: 0; border-bottom: 1px solid var(--sep); }
   .jl-keys { display: none; }
+}
+@media (max-width: 640px) {
+  .jd { padding: var(--space-6) var(--space-6); }
+  .jd-vrow { grid-template-columns: minmax(0, 1fr) 22px; row-gap: 2px; }
+  .jd-vo { grid-column: 1; grid-row: 2; }
+  .jd-vk { grid-row: 1 / span 2; grid-column: 2; }
 }
