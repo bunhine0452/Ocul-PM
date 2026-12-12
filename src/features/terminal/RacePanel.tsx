@@ -138,7 +138,7 @@ export function RaceStrip({ projectId }: { projectId: number }) {
   const { confirm, confirmDialog } = useConfirm();
   const [viewing, setViewing] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [measuring, setMeasuring] = useState(false);
+  const [scanningSizes, setScanningSizes] = useState(false);
   const hasLanes = race.lanes.length > 0;
 
   // 시도가 있으면 세션 상태가 바뀔 때마다(끝냄 · 기다림) 변경 크기를 다시 잰다 — 잠깐 모아서. 없으면 화면에
@@ -188,13 +188,13 @@ export function RaceStrip({ projectId }: { projectId: number }) {
   // 지우기 전에 미리보기 — 시도마다 worktree 크기 · 마지막으로 바뀐 때 · 지우면 빌 크기(#lane-cleanup). 재는 동안 단추는
   // 쉬고, 못 재면 이름만 세운 채 묻는다(지우기를 막지 않는다).
   const clear = async () => {
-    if (measuring) return;
-    setMeasuring(true);
+    if (scanningSizes) return;
+    setScanningSizes(true);
     const lanes = race.lanes;
     const sizes = await Promise.resolve()
       .then(() => raceApi.sizes(projectId))
       .catch(() => null);
-    setMeasuring(false);
+    setScanningSizes(false);
     const preview = cleanupPreview(t, lanes, sizes, Date.now());
     const ok = await confirm({
       title: t("race.clearTitle", { n: lanes.length }),
@@ -229,8 +229,8 @@ export function RaceStrip({ projectId }: { projectId: number }) {
           </button>
           <span className="tm-race-sp" />
           {race.expanded ? (
-            <button type="button" className="btn ghost sm" disabled={measuring} onClick={() => void clear()}>
-              {measuring ? t("race.cleanup.measuring") : t("race.clear")}
+            <button type="button" className="btn ghost sm" disabled={scanningSizes} onClick={() => void clear()}>
+              {scanningSizes ? t("race.cleanup.measuring") : t("race.clear")}
             </button>
           ) : null}
         </div>
