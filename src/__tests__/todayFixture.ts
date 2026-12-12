@@ -37,6 +37,8 @@ function defaults() {
     bulkSkipped: [] as string[],
     dispatchCalls: [] as Array<[string, string]>,
     localOnly: null as unknown,
+    /** 이 폴더가 git 저장소인가 (`git_status`). */
+    isRepo: true,
     arrived: null as unknown,
     /** 검증을 약하게 만든 변경 (`today_weakened`). */
     weakened: [] as WeakenedFile[],
@@ -160,6 +162,8 @@ export function bindingsMock() {
             return () => respond(name, () => []);
           case "todayLocalOnly":
             return () => respond(name, () => fx.localOnly);
+          case "gitStatus":
+            return () => respond(name, () => ({ is_git_repo: fx.isRepo, git_missing: false, head_branch: fx.isRepo ? "main" : null, remotes: [], repo: null }));
           case "todayArrived":
             return () => respond(name, () => fx.arrived);
           case "todayWeakened":
