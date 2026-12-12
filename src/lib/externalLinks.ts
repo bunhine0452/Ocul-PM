@@ -1,4 +1,6 @@
+import { t } from "@/i18n";
 import { commands } from "@/lib/bindings";
+import { toast } from "@/lib/toast";
 
 // 바깥 링크는 **기본 브라우저로 나간다** (2026-08-16).
 //
@@ -40,7 +42,23 @@ function handle(e: MouseEvent): void {
   if (href.startsWith("#")) return;
   e.preventDefault();
   const url = href.startsWith("//") ? `https:${href}` : href;
-  if (EXTERNAL.test(url)) void commands.openUrl(url);
+  if (EXTERNAL.test(url)) openOutside(url);
+}
+
+/**
+ * OS 브라우저로 넘긴다 — 못 넘겼으면 말한다(2026-12-13). 명령은 실패를 오류 봉투로 돌려주는데 예전엔 그것을
+ * 버려, 기본 브라우저가 없거나 실행이 막힌 기기에서는 링크를 눌러도 아무 일이 없었다. 같은 실패는 한 장으로 접는다.
+ */
+function openOutside(url: string): void {
+  // 부르는 것은 누른 그 자리에서 — 한 박자 미루면 사용자 손짓(클릭)과 떨어진다.
+  void Promise.resolve(commands.openUrl(url))
+    .then((res) => {
+      if (res?.status !== "error") return;
+      toast.warning(t("markdown.linkOpenFailed", { error: String(res.error) }), { dedupKey: "link-open-failed" });
+    })
+    .catch(() => {
+      /* 웹뷰 밖(테스트 · 브라우저 미리보기) — 넘길 브라우저가 없다 */
+    });
 }
 
 /**

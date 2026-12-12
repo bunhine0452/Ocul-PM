@@ -5,10 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // 웹뷰에는 뒤로 가기가 없어서, 그 자리에서 열리면 앱이 그 페이지가 되고 돌아올
 // 길이 없다. 바깥 스킴은 전부 OS 기본 앱으로 나가야 한다.
 
-const openUrl = vi.fn((_url: string) => Promise.resolve({ status: "ok", data: null }));
+const openUrl = vi.fn(
+  (_url: string): Promise<{ status: "ok"; data: null } | { status: "error"; error: string }> =>
+    Promise.resolve({ status: "ok", data: null }),
+);
 vi.mock("@/lib/bindings", () => ({ commands: { openUrl: (url: string) => openUrl(url) } }));
 
 const { installExternalLinkGuard } = await import("@/lib/externalLinks");
+const { getToasts, dismissToast } = await import("@/lib/toast");
 
 let uninstall: (() => void) | null = null;
 
@@ -96,6 +100,20 @@ describe("바깥 링크 가드", () => {
 
     a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("브라우저로 못 넘겼으면 말한다 — 오류 봉투를 버리지 않는다", async () => {
+    openUrl.mockResolvedValueOnce({ status: "error", error: "no browser" });
+    clickAnchor("https://example.com/");
+    await vi.waitFor(() => expect(getToasts().some((x) => x.message.includes("no browser"))).toBe(true));
+    for (const x of getToasts()) dismissToast(x.id);
+  });
+
+  it("넘겼으면 조용하다", async () => {
+    clickAnchor("https://example.com/");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(getToasts()).toEqual([]);
   });
 
   it("해제하면 더는 가로채지 않는다", () => {
