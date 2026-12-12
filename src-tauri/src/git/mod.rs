@@ -36,12 +36,16 @@ pub mod receipt; // PR 영수증 — 가지의 변경을 일지와 대조 (11-02
 mod repo;
 pub mod safe; // git 을 띄우는 유일한 창구 — 저장소 설정이 고른 명령을 끈다
 mod status;
+pub mod weakened; // 검증을 약하게 만든 변경 — 오늘 범위의 diff 를 규칙표(`weakened_rules.json`)로 (12-12)
 
 #[cfg(test)]
 mod tests;
 // 영수증 재료 사례표 — VS Code 확장과 같은 표 (`receipt_cases.json`).
 #[cfg(test)]
 mod receipt_cases_tests;
+// 검증 약화 사례표 — PR 영수증(확장의 모델)과 같은 표 (`weakened_cases.json`).
+#[cfg(test)]
+mod weakened_cases_tests;
 // git 을 몇 번 띄우는가 — 변경 화면 · 기준선 동기 · 일지 diff 캡처 (Windows 성능 라운드).
 #[cfg(test)]
 mod spawn_count_tests;

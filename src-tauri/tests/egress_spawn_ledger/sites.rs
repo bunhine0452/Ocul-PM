@@ -291,6 +291,7 @@ pub(super) const TEST_LAUNCHES: &[Fixtures] = &[
     ("git/race_include_tests.rs", "레인 준비의 `.worktreeinclude` 복사 시험용 임시 저장소(git 무시 파일 목록)를 만드는 로컬 git 픽스처.", &[("git", "std_cmd(\"git\")")]),
     ("git/authors_tests.rs", "동료 일지 시험용 임시 저장소를 만드는 로컬 git 픽스처.", &[("git", "std_cmd(\"git\")")]),
     ("git/receipt_tests.rs", "PR 영수증 시험용 임시 저장소를 만드는 로컬 git 픽스처.", &[("git", "std_cmd(\"git\")")]),
+    ("git/weakened_tests.rs", "검증 약화(오늘 범위) 시험용 임시 저장소를 만드는 로컬 git 픽스처 — 「오늘」 앞의 커밋은 GIT_COMMITTER_DATE 로 세운다.", &[("git", "std_cmd(\"git\")")]),
     ("git/spawn_count_tests.rs", "git 기동 수를 재는 시험용 임시 저장소를 만드는 로컬 git 픽스처.", &[("git", "std_cmd(\"git\")")]),
     ("git/arrived_tests.rs", "「받아 온 것」 시험용 임시 저장소를 만드는 로컬 git 픽스처 — 받아 오지 않고 리모트 가지의 reflog 를 손으로 적는다.", &[("git", "std_cmd(\"git\")")]),
     ("git/local_only_tests.rs", "「이 기기에만」 시험용 임시 저장소를 만드는 로컬 git 픽스처 — 리모트 가지는 올리지 않고 update-ref 로 세운다.", &[("git", "std_cmd(\"git\")")]),

@@ -1,0 +1,113 @@
+{
+  "_doc": "검증을 약하게 만든 변경의 사례표 — 앱(Rust `git/weakened_cases_tests.rs`)과 PR 영수증(TS `extension/src/model/weakened.spec.ts`)이 **같은 표**로 판정한다. 규칙은 `weakened_rules.json`. patch 는 `git diff -U0` 모양, files 는 걸린 파일만 경로 순 · 종류는 표의 순서(skip · shrink · deleted · swallow · coverage). test_path 는 시험 파일 경로 규칙(변경 화면도 쓴다).",
+  "cases": [
+    {
+      "name": "vitest 건너뛰기 둘 — .skip 과 .only",
+      "patch": "diff --git a/src/__tests__/foo.test.ts b/src/__tests__/foo.test.ts\nindex 1111111..2222222 100644\n--- a/src/__tests__/foo.test.ts\n+++ b/src/__tests__/foo.test.ts\n@@ -3,0 +4,2 @@ describe(\"x\", () => {\n+  it.skip(\"first\", () => {});\n+  describe.only(\"second\", () => {});\n",
+      "files": [{ "path": "src/__tests__/foo.test.ts", "hits": [{ "kind": "skip", "count": 2, "line": 4 }] }]
+    },
+    {
+      "name": "옮긴 줄은 새로 넣은 것이 아니다",
+      "patch": "diff --git a/src/a.test.ts b/src/a.test.ts\n--- a/src/a.test.ts\n+++ b/src/a.test.ts\n@@ -10 +10 @@\n-  it.skip(\"a\", () => {});\n+    it.skip(\"a\", () => {});\n",
+      "files": []
+    },
+    {
+      "name": "문자열 · 주석 안의 패턴은 안 본다",
+      "patch": "diff --git a/src/lib/x.ts b/src/lib/x.ts\n--- a/src/lib/x.ts\n+++ b/src/lib/x.ts\n@@ -1,0 +2,4 @@\n+const s = \"it.skip(\";\n+// it.only(\"x\")\n+ * describe.skip(\n+const t = 'test.only(';\n",
+      "files": []
+    },
+    {
+      "name": "Rust #[ignore] 는 걸리고 반복자 .skip(1) 은 아니다",
+      "patch": "diff --git a/src-tauri/src/a.rs b/src-tauri/src/a.rs\n--- a/src-tauri/src/a.rs\n+++ b/src-tauri/src/a.rs\n@@ -20,0 +21,3 @@ mod tests {\n+    #[ignore = \"flaky\"]\n+    let x = v.iter().skip(1);\n+    // #[ignore]\n",
+      "files": [{ "path": "src-tauri/src/a.rs", "hits": [{ "kind": "skip", "count": 1, "line": 21 }] }]
+    },
+    {
+      "name": "시험 줄 순감소 — 12 줄 지우고 1 줄 더함",
+      "patch": "diff --git a/src/__tests__/big.test.ts b/src/__tests__/big.test.ts\n--- a/src/__tests__/big.test.ts\n+++ b/src/__tests__/big.test.ts\n@@ -5,12 +5 @@\n-  it(\"a\", () => {\n-    expect(1).toBe(1);\n-  });\n-  it(\"b\", () => {\n-    expect(2).toBe(2);\n-  });\n-  it(\"c\", () => {\n-    expect(3).toBe(3);\n-  });\n-  it(\"d\", () => {\n-    expect(4).toBe(4);\n-  });\n+  // a · b · c · d 는 하나로\n",
+      "files": [{ "path": "src/__tests__/big.test.ts", "hits": [{ "kind": "shrink", "count": 11, "line": null }] }]
+    },
+    {
+      "name": "문턱 아래의 순감소는 세지 않는다 — 9 줄",
+      "patch": "diff --git a/src/__tests__/s.test.ts b/src/__tests__/s.test.ts\n--- a/src/__tests__/s.test.ts\n+++ b/src/__tests__/s.test.ts\n@@ -1,9 +0,0 @@\n-a\n-b\n-c\n-d\n-e\n-f\n-g\n-h\n-i\n",
+      "files": []
+    },
+    {
+      "name": "시험 파일 삭제",
+      "patch": "diff --git a/tests/old_test.py b/tests/old_test.py\ndeleted file mode 100644\nindex abcdef0..0000000\n--- a/tests/old_test.py\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-def test_a():\n-    assert 1\n-\n",
+      "files": [{ "path": "tests/old_test.py", "hits": [{ "kind": "deleted", "count": 1, "line": null }] }]
+    },
+    {
+      "name": "다른 시험 파일로 옮긴 것은 줄인 것이 아니다",
+      "patch": "diff --git a/src/__tests__/old.test.ts b/src/__tests__/old.test.ts\ndeleted file mode 100644\n--- a/src/__tests__/old.test.ts\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-it(\"a\", () => {\n-  expect(1).toBe(1);\n-});\ndiff --git a/src/__tests__/big.test.ts b/src/__tests__/big.test.ts\n--- a/src/__tests__/big.test.ts\n+++ b/src/__tests__/big.test.ts\n@@ -1,12 +0,0 @@\n-a\n-b\n-c\n-d\n-e\n-f\n-g\n-h\n-i\n-j\n-k\n-l\ndiff --git a/src/__tests__/new.test.ts b/src/__tests__/new.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/__tests__/new.test.ts\n@@ -0,0 +1,15 @@\n+a\n+b\n+c\n+d\n+e\n+f\n+g\n+h\n+i\n+j\n+k\n+l\n+it(\"a\", () => {\n+  expect(1).toBe(1);\n+});\n",
+      "files": []
+    },
+    {
+      "name": "CI 의 실패 삼키기 — 주석은 빼고",
+      "patch": "diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml\n--- a/.github/workflows/ci.yml\n+++ b/.github/workflows/ci.yml\n@@ -30,0 +31,4 @@ jobs:\n+        continue-on-error: true\n+      - run: pnpm test || true\n+      # || true 는 쓰지 않는다\n+      - run: pnpm lint\n",
+      "files": [{ "path": ".github/workflows/ci.yml", "hits": [{ "kind": "swallow", "count": 2, "line": 31 }] }]
+    },
+    {
+      "name": "package.json — 시험 없음 통과 · 커버리지 문턱 낮춤(올린 것은 아니다)",
+      "patch": "diff --git a/package.json b/package.json\n--- a/package.json\n+++ b/package.json\n@@ -7 +7 @@\n-    \"test\": \"vitest run\",\n+    \"test\": \"vitest run --passWithNoTests\",\n@@ -20,2 +20,2 @@\n-        \"lines\": 80,\n-        \"branches\": 70\n+        \"lines\": 60,\n+        \"branches\": 75\n",
+      "files": [{ "path": "package.json", "hits": [{ "kind": "swallow", "count": 1, "line": 7 }, { "kind": "coverage", "count": 1, "line": 20 }] }]
+    },
+    {
+      "name": "vitest 설정의 문턱 — 낮춘 것 하나, 새로 넣은 것은 아니다",
+      "patch": "diff --git a/vitest.config.ts b/vitest.config.ts\n--- a/vitest.config.ts\n+++ b/vitest.config.ts\n@@ -12 +12,2 @@\n-        lines: 90,\n+        lines: 85,\n+        functions: 80,\n",
+      "files": [{ "path": "vitest.config.ts", "hits": [{ "kind": "coverage", "count": 1, "line": 12 }] }]
+    },
+    {
+      "name": ".coveragerc 의 fail_under",
+      "patch": "diff --git a/.coveragerc b/.coveragerc\n--- a/.coveragerc\n+++ b/.coveragerc\n@@ -3 +3 @@\n-fail_under = 90\n+fail_under = 80\n",
+      "files": [{ "path": ".coveragerc", "hits": [{ "kind": "coverage", "count": 1, "line": 3 }] }]
+    },
+    {
+      "name": "코드의 || true 와 문서는 안 본다",
+      "patch": "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,0 +2 @@\n+const ok = a || true;\ndiff --git a/docs/guide.md b/docs/guide.md\n--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -1,0 +2,2 @@\n+it.skip(\n+run: pnpm test || true\n",
+      "files": []
+    },
+    {
+      "name": "이름을 바꾼 시험 파일 — 새 경로로",
+      "patch": "diff --git a/src/a.test.ts b/src/b.test.ts\nsimilarity index 90%\nrename from src/a.test.ts\nrename to src/b.test.ts\n--- a/src/a.test.ts\n+++ b/src/b.test.ts\n@@ -2,0 +3 @@\n+  it.only(\"x\", () => {});\n",
+      "files": [{ "path": "src/b.test.ts", "hits": [{ "kind": "skip", "count": 1, "line": 3 }] }]
+    },
+    {
+      "name": "Go t.Skip · 시험 파일 밖의 fit( 는 안 본다 · 시험 파일 안의 xit( 는 본다",
+      "patch": "diff --git a/pkg/x_test.go b/pkg/x_test.go\n--- a/pkg/x_test.go\n+++ b/pkg/x_test.go\n@@ -8,0 +9 @@\n+\tt.Skip(\"slow\")\ndiff --git a/src/layout.ts b/src/layout.ts\n--- a/src/layout.ts\n+++ b/src/layout.ts\n@@ -1,0 +2 @@\n+function fit(box: Box) {\ndiff --git a/spec/a.spec.js b/spec/a.spec.js\n--- a/spec/a.spec.js\n+++ b/spec/a.spec.js\n@@ -4,0 +5 @@\n+  xit(\"later\", () => {});\n",
+      "files": [
+        { "path": "pkg/x_test.go", "hits": [{ "kind": "skip", "count": 1, "line": 9 }] },
+        { "path": "spec/a.spec.js", "hits": [{ "kind": "skip", "count": 1, "line": 5 }] }
+      ]
+    },
+    {
+      "name": "pytest 건너뛰기 — 주석은 빼고",
+      "patch": "diff --git a/tests/test_a.py b/tests/test_a.py\n--- a/tests/test_a.py\n+++ b/tests/test_a.py\n@@ -1,0 +2,3 @@\n+# @pytest.mark.skip\n+@pytest.mark.skip(reason=\"x\")\n+def test_b():\n",
+      "files": [{ "path": "tests/test_a.py", "hits": [{ "kind": "skip", "count": 1, "line": 3 }] }]
+    },
+    {
+      "name": "셸 스크립트의 set +e",
+      "patch": "diff --git a/scripts/ci.sh b/scripts/ci.sh\n--- a/scripts/ci.sh\n+++ b/scripts/ci.sh\n@@ -1,0 +2,2 @@\n+set +e\n+set +x\n",
+      "files": [{ "path": "scripts/ci.sh", "hits": [{ "kind": "swallow", "count": 1, "line": 2 }] }]
+    },
+    {
+      "name": "규칙표 · 사례표 자체와 .oculpm 은 안 본다",
+      "patch": "diff --git a/src-tauri/src/git/weakened_rules.json b/src-tauri/src/git/weakened_rules.json\n--- a/src-tauri/src/git/weakened_rules.json\n+++ b/src-tauri/src/git/weakened_rules.json\n@@ -1,0 +2 @@\n+  \"x\": \"|| true\",\ndiff --git a/.oculpm/planner/a.md b/.oculpm/planner/a.md\n--- a/.oculpm/planner/a.md\n+++ b/.oculpm/planner/a.md\n@@ -1,0 +2 @@\n+it.skip(\n",
+      "files": []
+    }
+  ],
+  "test_path": [
+    { "path": "src/__tests__/today_v4.test.tsx", "test": true },
+    { "path": "src/features/today/todayModel.ts", "test": false },
+    { "path": "extension/src/model/shared.spec.ts", "test": true },
+    { "path": "src-tauri/src/git/receipt_tests.rs", "test": true },
+    { "path": "src-tauri/tests/egress_inventory.rs", "test": true },
+    { "path": "src-tauri/src/git/receipt.rs", "test": false },
+    { "path": "src-tauri/tests/fixtures/a.json", "test": false },
+    { "path": "pkg/x_test.go", "test": true },
+    { "path": "tests/test_a.py", "test": true },
+    { "path": "app/test_utils/helpers.py", "test": false },
+    { "path": "spec/models/user_spec.rb", "test": true },
+    { "path": "src/test/java/com/x/FooTest.java", "test": true },
+    { "path": "docs/testing.md", "test": false }
+  ]
+}

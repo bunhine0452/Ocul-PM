@@ -1,0 +1,78 @@
+{
+  "_doc": "검증을 약하게 만든 변경의 규칙표 (12-12, GitHub 블로그 「에이전트 PR 검토법」 — 시험이 늘어도 검증은 약해질 수 있고, 사람이 먼저 볼 것은 시험 · CI 를 약하게 만든 변경이다). 앱(Rust `git/weakened.rs`)과 PR 영수증(`extension/src/model/weakened.ts` → `action/`)이 **이 표 하나**를 읽고, 사례표 `weakened_cases.json` 이 둘을 묶는다(Rust `git/weakened_cases_tests.rs`, TS `extension/src/model/weakened.spec.ts`). diff 의 더한 줄 · 지운 줄과 파일 단위 변화만 본다 — 결정적, LLM 없음. 덜 붙잡는 쪽으로 틀린다: 문자열 · 주석 안의 패턴은 안 보고(`in: code` 는 문자열 안을 비우고 주석을 떼어 본다, `in: text` 는 주석만 뗀다 — package.json 의 스크립트는 문자열 안에 있다), 같은 규칙에 걸리는 줄을 지운 만큼은 「새로 넣음」 에서 뺀다(옮긴 줄). 시험 줄 순감소는 파일마다 `shrink_min` 줄 이상이고 바뀐 시험 파일 전체로도 그만큼 줄었을 때만, 시험 파일 삭제는 전체로 줄었을 때만 센다(다른 시험 파일로 옮긴 것은 줄인 것이 아니다). 커버리지 문턱은 같은 이름의 지운 줄 값보다 더한 줄 값이 작을 때. 경로는 프로젝트 루트 기준 `/` 구분, 정규식은 Rust regex 와 JS RegExp 가 같게 읽는 모양만 쓴다(뒤돌아보기 없음).",
+  "paths": {
+    "ignore": [
+      "\\.mdx?$",
+      "(^|/)weakened_(rules|cases)\\.json$",
+      "^\\.oculpm/",
+      "(^|/)node_modules/"
+    ],
+    "test": [
+      "\\.(test|spec)\\.[cm]?[jt]sx?$",
+      "(^|/)__tests__/.+\\.[cm]?[jt]sx?$",
+      "_tests?\\.rs$",
+      "(^|/)(tests?|spec)/.+\\.(rs|py|rb|java|kt|swift|[cm]?[jt]sx?)$",
+      "_test\\.(go|py)$",
+      "(^|/)test_[^/]+\\.py$",
+      "_spec\\.rb$",
+      "Tests?\\.(java|kt|swift|cs)$"
+    ],
+    "code": [
+      "\\.([cm]?[jt]sx?|rs|py|go|java|kt|kts|rb|swift|cs|php|scala|dart)$"
+    ],
+    "ci": [
+      "^\\.github/workflows/[^/]+\\.ya?ml$",
+      "^\\.github/actions/.+\\.ya?ml$",
+      "(^|/)\\.gitlab-ci\\.ya?ml$",
+      "^\\.circleci/",
+      "^\\.buildkite/",
+      "(^|/)azure-pipelines\\.ya?ml$",
+      "(^|/)Jenkinsfile$",
+      "(^|/)\\.husky/",
+      "(^|/)lefthook\\.ya?ml$",
+      "\\.(sh|bash|zsh|ps1)$",
+      "(^|/)(Makefile|justfile|package\\.json|tox\\.ini|noxfile\\.py)$"
+    ],
+    "coverage": [
+      "(^|/)(vitest|vite|jest|karma)\\.config\\.[cm]?[jt]s$",
+      "(^|/)vitest\\.workspace\\.[cm]?[jt]s$",
+      "(^|/)(package\\.json|\\.coveragerc|setup\\.cfg|pyproject\\.toml|tox\\.ini|pytest\\.ini|tarpaulin\\.toml|Makefile)$",
+      "(^|/)\\.nycrc(\\.json|\\.ya?ml)?$",
+      "^\\.github/workflows/[^/]+\\.ya?ml$"
+    ]
+  },
+  "comments": {
+    "slash": [
+      "\\.([cm]?[jt]sx?|rs|go|java|kt|kts|swift|cs|php|scala|dart|groovy|c|cc|cpp|h|hpp|jsonc|json5)$",
+      "(^|/)Jenkinsfile$"
+    ],
+    "hash": [
+      "\\.(py|rb|sh|bash|zsh|ya?ml|toml|cfg|ini|ps1|r|pl)$",
+      "(^|/)(Makefile|justfile|Dockerfile|\\.coveragerc)$",
+      "(^|/)\\.husky/"
+    ],
+    "no_single_quote": ["\\.rs$"]
+  },
+  "shrink_min": 10,
+  "rules": [
+    { "kind": "skip", "in": "code", "where": "code", "re": "\\b(?:it|test|describe|suite|context|bench)(?:\\.\\w+)*\\.(?:skip|skipIf|only|todo)\\s*\\(" },
+    { "kind": "skip", "in": "code", "where": "test", "re": "(?:^|[^\\w.$])(?:xit|xtest|xdescribe|xcontext|fit|fdescribe)\\s*\\(" },
+    { "kind": "skip", "in": "code", "where": "code", "re": "#\\[ignore\\b" },
+    { "kind": "skip", "in": "code", "where": "code", "re": "@pytest\\.mark\\.(?:skip|skipif|xfail)\\b" },
+    { "kind": "skip", "in": "code", "where": "code", "re": "@unittest\\.(?:skip\\w*|expectedFailure)\\b" },
+    { "kind": "skip", "in": "code", "where": "code", "re": "\\b(?:pytest\\.skip|self\\.skipTest)\\s*\\(" },
+    { "kind": "skip", "in": "code", "where": "test", "re": "\\bt\\.Skip(?:f|Now)?\\s*\\(" },
+    { "kind": "skip", "in": "code", "where": "test", "re": "@(?:Disabled|Ignore)\\b" },
+    { "kind": "swallow", "in": "text", "where": "ci", "re": "\\|\\|\\s*(?:true\\b|:(?:\\s|$)|exit\\s+0\\b)" },
+    { "kind": "swallow", "in": "text", "where": "ci", "re": "\\bcontinue-on-error:\\s*true\\b" },
+    { "kind": "swallow", "in": "text", "where": "ci", "re": "\\ballow_failure:\\s*true\\b" },
+    { "kind": "swallow", "in": "text", "where": "ci", "re": "\\bset\\s+(?:\\+[a-zA-Z]*e[a-zA-Z]*\\b|\\+o\\s+errexit\\b)" },
+    { "kind": "swallow", "in": "text", "where": "ci", "re": "--pass(?:WithNoTests|-with-no-tests)\\b" },
+    { "kind": "swallow", "in": "text", "where": "ci", "re": "--exit-zero\\b" }
+  ],
+  "coverage": {
+    "in": "text",
+    "where": "coverage",
+    "re": "\\b(cov-fail-under|fail[_-]under|branches|functions|lines|statements)[\"']?\\s*[:=]\\s*[\"']?(\\d+(?:\\.\\d+)?)"
+  }
+}
