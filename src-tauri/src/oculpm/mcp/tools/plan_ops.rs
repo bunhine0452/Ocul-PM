@@ -236,7 +236,7 @@ pub(crate) fn plan_status(root: &Path, args: &Value) -> Result<Value, String> {
     // 엉뚱한 자리를 가리켜 항목을 건너뛰거나 되풀이한다.
     let total = rows.len();
     let start = match &cursor {
-        Some(c) => match rows.iter().position(|r| &r.1 == c) {
+        Some(c) => match cursor_position(&rows, c) {
             Some(i) => i,
             None => {
                 return Err(format!(
@@ -276,7 +276,7 @@ pub(crate) fn plan_status(root: &Path, args: &Value) -> Result<Value, String> {
         out["note"] = json!("summary 뷰 — 완료·폐기 항목은 제외됨. 전부 보려면 view=\"full\"");
     }
     if end < total {
-        out["next_cursor"] = json!(rows[end].1);
+        out["next_cursor"] = json!(cursor_for(&rows, end));
     }
     if !warnings.is_empty() {
         out["warnings"] = json!(warnings);
@@ -312,6 +312,31 @@ pub(crate) fn plan_status(root: &Path, args: &Value) -> Result<Value, String> {
         out["locked_open"] = locked;
     }
     Ok(out)
+}
+
+/// 필터를 지난 행 하나 — (plan_id, item_id, status_token, phase, title, parent).
+type StatusRow = (String, String, &'static str, String, String, String);
+
+/// cursor 가 가리키는 행. 항목 id 는 **플랜 안에서만** 유일하다 — 두 플랜이 같은 `{#id}` 를 쓰면 맨 id 는
+/// 앞 플랜의 행을 짚어, 다음 쪽이 앞으로 되돌아가 같은 쪽을 끝없이 되풀이했다. 그래서 겹치는 id 의
+/// cursor 는 `플랜#항목` 으로 나가고([`cursor_for`]), 여기서는 그 꼴을 먼저, 맨 id 를 그다음에 본다.
+fn cursor_position(rows: &[StatusRow], cursor: &str) -> Option<usize> {
+    if let Some((plan, item)) = cursor.split_once('#') {
+        if let Some(i) = rows.iter().position(|r| r.0 == plan && r.1 == item) {
+            return Some(i);
+        }
+    }
+    rows.iter().position(|r| r.1 == cursor)
+}
+
+/// `at` 번째 행을 가리키는 cursor — 그 항목 id 가 다른 플랜의 행에도 있으면 `플랜#항목`, 아니면 맨 id.
+fn cursor_for(rows: &[StatusRow], at: usize) -> String {
+    let (plan, item) = (&rows[at].0, &rows[at].1);
+    if rows.iter().any(|r| r.1 == *item && r.0 != *plan) {
+        format!("{plan}#{item}")
+    } else {
+        item.clone()
+    }
 }
 
 // ─── plan_update ─────────────────────────────────────────────────────────────
