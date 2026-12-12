@@ -97,8 +97,10 @@ describe("one filled button on the screen", () => {
 });
 
 describe("three weights", () => {
-  it("card heads are small and grey, row titles take the label weight, meta stays body weight", () => {
-    expect(css).toMatch(/\.tdy-ch h2 \{[^}]*font-size: var\(--fs-3\);[^}]*font-weight: var\(--fw-strong\);[^}]*color: var\(--text-2\)/);
+  // 12-13 시안 2판: 묶음 머리는 한 모양(15 굵게 · 본문 잉크, 높이 36) — 작고 회색인 이름표는 묶음의 시작이 안 읽혔다.
+  it("section heads are one shape, row titles take the label weight, meta stays body weight", () => {
+    expect(css).toMatch(/\.tdy-ch h2 \{[^}]*font-size: var\(--fs-6\);[^}]*font-weight: var\(--fw-bold\);[^}]*color: var\(--text\)/);
+    expect(css).toMatch(/\.tdy-ch \{[^}]*min-height: 36px/);
     expect(css).toMatch(/\.tdy-row-title \{[^}]*font-weight: var\(--fw-label\)/);
     expect(css).toMatch(/\.tdy-meta \{[^}]*font-weight: var\(--fw-body\)/);
     expect(css).toMatch(/\.tdy-grp b \{[^}]*font-weight: var\(--fw-label\)/);
