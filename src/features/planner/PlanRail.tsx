@@ -10,7 +10,7 @@
  * 무리에 모여 있다.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Disclosure } from "@/components/Disclosure";
 import { VerdictLine } from "@/components/VerdictLine";
 import { whenLabel } from "@/lib/whenLabel";
@@ -75,10 +75,13 @@ export function PlanRail({
   plans,
   selectedId,
   onSelect,
+  footer,
 }: {
   plans: PlanSummary[];
   selectedId: string | null;
   onSelect: (planId: string) => void;
+  /** 레일 끝 — 화면의 키 안내(`PlannerScreenV2`, 키를 듣는 쪽이 글도 쥔다). */
+  footer?: ReactNode;
 }) {
   const { t } = useT();
   const { active, closed } = railOrder(plans);
@@ -128,6 +131,7 @@ export function PlanRail({
           ))}
         </Disclosure>
       ) : null}
+      {footer}
     </nav>
   );
 }

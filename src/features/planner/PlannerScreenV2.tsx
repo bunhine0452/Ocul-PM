@@ -18,6 +18,7 @@ import { toAppError } from "@/api/invoke";
 import { planApi } from "@/api/plan";
 import { CopyCommand } from "@/components/CopyCommand";
 import { EmptyState } from "@/components/EmptyState";
+import { KeyHints } from "@/components/KeyHints";
 import { ErrorCard } from "@/components/ErrorCard";
 import { StaleNote } from "@/components/StaleNote";
 import { Toolbar } from "@/components/Toolbar";
@@ -286,7 +287,14 @@ export function PlannerScreenV2({ projectId, onNavigate, onOpenJournal }: Planne
         ) : (
           <>
             {plan.plans && plan.plans.length > 0 ? (
-              <PlanRail plans={plan.plans} selectedId={selectedId} onSelect={plan.select} />
+              <PlanRail
+                plans={plan.plans}
+                selectedId={selectedId}
+                onSelect={plan.select}
+                // 키 안내 — 변경 · 일지와 같은 자리(목록 칸 끝) · 같은 모양(12-12 #key-hints-all). 글은 위 `onKeyDown` 이 듣는
+                // 키 그대로다 — 키를 바꾸면 사전의 「plan.keysHint」 도.
+                footer={<KeyHints className="plv-keys" text={t("plan.keysHint")} />}
+              />
             ) : null}
             <div className="plv-main">{main}</div>
           </>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorCard } from "@/components/ErrorCard";
+import { KeyHints } from "@/components/KeyHints";
 import { Toolbar } from "@/components/Toolbar";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { Plus } from "@/components/Icons";
@@ -692,6 +693,9 @@ export function JournalScreenV2({
                 ) : null
               }
             />
+            {/* 키 안내 — 변경 화면과 같은 자리(목록 칸 끝) · 같은 모양(12-12 #key-hints-all). 글은 위 `onKeyDown` 이 듣는 키
+                그대로다 — 키를 바꾸면 사전의 「journal.keysHint」 도. */}
+            <KeyHints className="jl-keys" text={t("journal.keysHint")} />
           </div>
           {selected ? (
             <JournalDetail

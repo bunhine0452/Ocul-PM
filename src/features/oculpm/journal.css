@@ -101,6 +101,9 @@
 /* 사라진 코드의 일지 — 날마다 한 줄로 접힌다(`Disclosure`, 계획의 접는 자리와 같은 손잡이). */
 .jl-gone > .disc-h { padding: var(--space-2) var(--space-6); border-radius: 0; }
 .jl-more { margin: var(--space-5) var(--space-6); align-self: flex-start; }
+/* 키 안내 (12-12) — 목록 칸 끝에 선다(변경 화면 `.chg-keys` 와 같은 여백). 목록은 길어 스크롤 끝에 두면 안 보여서 칸의
+   바닥에 붙인다 — 목록이 그 위로 흐른다. 바탕은 칸 그대로. */
+.jl-keys { flex: none; padding: var(--space-5) var(--space-6); }
 .jl-empty { padding: var(--space-6); font-size: var(--fs-3); color: var(--text-2); }
 
 /* ── 오른쪽: 상세 ─────────────────────────────────────────────────────────── */
@@ -225,4 +228,5 @@
 @media (max-width: 640px) {
   .jl-split { flex-direction: column; }
   .jl-col { width: auto; max-width: none; max-height: 42%; border-right: 0; border-bottom: 1px solid var(--sep); }
+  .jl-keys { display: none; }
 }
