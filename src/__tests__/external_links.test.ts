@@ -68,11 +68,24 @@ describe("바깥 링크 가드", () => {
     expect(openUrl).toHaveBeenCalledWith("https://example.com/deep");
   });
 
-  it("앱 안에서 처리하는 링크는 건드리지 않는다", () => {
-    // 문서 뷰어의 상대경로 위키 링크 — 화면이 자기 손으로 연다.
-    clickAnchor("./guide.md");
-    clickAnchor("#section");
+  it("같은 문서 안의 자리(#)는 건드리지 않는다", () => {
+    const event = clickAnchor("#section");
     expect(openUrl).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("상대 경로 · 빈 링크 · 모르는 스킴은 웹뷰를 움직이지 못하고 밖으로도 나가지 않는다", () => {
+    // 일지 본문의 `[파일](src/lib/x.ts)` — 그대로 두면 웹뷰가 tauri://localhost/src/lib/x.ts 로 떠난다.
+    for (const href of ["./guide.md", "src/lib/x.ts", "/etc/hosts", "", "file:///etc/hosts", "irc://host/room"]) {
+      expect(clickAnchor(href).defaultPrevented, href).toBe(true);
+    }
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("프로토콜 상대 링크(//host)는 https 로 읽어 브라우저로 보낸다", () => {
+    const event = clickAnchor("//example.com/a?b=1");
+    expect(event.defaultPrevented).toBe(true);
+    expect(openUrl).toHaveBeenCalledWith("https://example.com/a?b=1");
   });
 
   it("화면이 이미 처리했으면(preventDefault) 두 번 열지 않는다", () => {
