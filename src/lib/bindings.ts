@@ -274,6 +274,11 @@ export const commands = {
 	racePatch: (projectId: number, path: string) => typedError<string, AppError>(__TAURI_INVOKE("race_patch", { projectId, path })),
 	/**  고른 레인의 변경을 원래 작업 폴더에 커밋 전 변경으로 옮긴다. */
 	raceTake: (projectId: number, path: string) => typedError<null, AppError>(__TAURI_INVOKE("race_take", { projectId, path })),
+	/**
+	 *  「모두 정리」 전 미리보기 — 레인마다 worktree 의 크기와 마지막으로 바뀐 때. 크기는 파일 시스템을 걸어 잰다(새 프로세스
+	 *  없이, 레인마다 항목 상한 — `git::race::size`). 지우지 않는다.
+	 */
+	raceSizes: (projectId: number) => typedError<LaneSize[], AppError>(__TAURI_INVOKE("race_sizes", { projectId })),
 	/**  레인을 모두 지운다(worktree · 가지). 지운 수. */
 	raceClear: (projectId: number) => typedError<number, AppError>(__TAURI_INVOKE("race_clear", { projectId })),
 	/**
@@ -1932,6 +1937,20 @@ export type JournalSearchPage = {
  *  diff 화면's "직전 커밋" baseline, shown when the working tree is clean so the
  *  screen isn't empty after a coding agent commits its work.
  */
+/**  레인 하나의 크기. */
+export type LaneSize = {
+	/**  레인 폴더 — `RaceLane.path` 와 같은 글자. */
+	path: string,
+	/**  바이트 — 다 못 셌으면 센 만큼(`complete` 가 거짓). */
+	bytes: number,
+	/**  센 파일 수(폴더는 빼고). */
+	files: number,
+	/**  그 안에서 마지막으로 바뀐 파일 · 폴더의 때(RFC 3339). 못 읽었으면 없다. */
+	modified: string | null,
+	/**  상한 전에 다 셌다. */
+	complete: boolean,
+};
+
 export type LastCommitChanges = {
 	sha: string,
 	short_sha: string,

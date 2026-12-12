@@ -358,6 +358,10 @@ pub fn base_dir(app_data: &Path, project_id: u32) -> PathBuf {
     app_data.join("races").join(format!("p{project_id}"))
 }
 
+/// 「모두 정리」 전 미리보기 — 레인마다 크기 · 마지막으로 바뀐 때(파일 시스템을 걸어서, 상한 있게).
+#[path = "race_size.rs"]
+pub mod size;
+
 #[cfg(test)]
 #[path = "race_tests.rs"]
 mod tests;

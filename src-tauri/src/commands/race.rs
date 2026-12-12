@@ -87,6 +87,18 @@ pub async fn race_take(
     .await
 }
 
+/// 「모두 정리」 전 미리보기 — 레인마다 worktree 의 크기와 마지막으로 바뀐 때. 크기는 파일 시스템을 걸어 잰다(새 프로세스
+/// 없이, 레인마다 항목 상한 — `git::race::size`). 지우지 않는다.
+#[tauri::command]
+#[specta::specta]
+pub async fn race_sizes(
+    db: State<'_, Db>,
+    project_id: u32,
+) -> Result<Vec<race::size::LaneSize>, AppError> {
+    let root = db.project_root(project_id).await?;
+    blocking(move || race::size::sizes(&root)).await
+}
+
 /// 레인을 모두 지운다(worktree · 가지). 지운 수.
 #[tauri::command]
 #[specta::specta]
