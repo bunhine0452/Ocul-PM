@@ -16,7 +16,7 @@
 
 use super::*;
 
-use crate::oculpm::planner::log_archive::archive_overflow;
+use crate::oculpm::planner::log_archive::plan_overflow;
 use crate::oculpm::planner::plan_decision::{add_decision, NewDecision};
 use crate::oculpm::planner::plan_edit::{add_child_item, add_item, id_is_anchored};
 
@@ -545,15 +545,17 @@ pub(crate) fn plan_update(root: &Path, raw_args: &Value) -> Result<Value, String
     for r in &rows {
         md = append_log_row(&md, r);
     }
-    // 로그 표가 넘쳤으면 여기서 `<plan_id>.log.md` 로 갈라진다 — 응답의 hash 는 갈라진 뒤 내용이다.
-    let with_log = archive_overflow(&planner_root, plan_id, &md)?;
-    let check = parse_plan(&with_log, plan_id);
+    // 로그 표가 넘쳤으면 `<plan_id>.log.md` 로 갈라진다 — 응답의 hash 는 갈라진 뒤 내용이다. 갈라 두기만 하고,
+    // 옆 파일은 파서 검사를 지난 뒤에 쓴다: 물러나면서 「아무것도 안 썼다」 고 답하려면 정말 안 써야 한다.
+    let overflow = plan_overflow(&planner_root, plan_id, &md);
+    let check = parse_plan(&overflow.body, plan_id);
     if !check.warnings.is_empty() && parsed.warnings.is_empty() {
         return Err(format!(
             "internal: this edit would leave the plan with parser warnings - {:?} (nothing was written)",
             check.warnings
         ));
     }
+    let with_log = overflow.commit()?;
     write_atomic(&path, with_log.as_bytes()).map_err(|e| e.to_string())?;
 
     // 다음 CAS 의 재료 — 방금 쓴 내용의 해시.
