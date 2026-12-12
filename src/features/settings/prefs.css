@@ -26,8 +26,10 @@
 /* 맨 위 「고칠 것」 한 줄 — 칩 하나 + 항목마다 그 칸으로 가는 단추. 없으면 줄이 없다. */
 .prefs-fixes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; font-size: var(--fs-4); color: var(--text); }
 .prefs-fixes .chip .mono { font-variant-numeric: tabular-nums; }
+/* 눌리는 영역은 24px (12-13 화면 측정: 104×18) — 글자 줄(18px) 위아래로 3px 씩 넓히고 같은 만큼 당겨, 줄의 높이와
+   자리는 그대로다. */
 .prefs-fix {
-  padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  padding: 3px 0; margin: -3px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
   text-decoration: underline; text-decoration-color: var(--sep-strong); text-underline-offset: 3px;
 }
 .prefs-fix::before { content: "·"; margin-right: var(--space-3); color: var(--text-2); display: inline-block; text-decoration: none; }
