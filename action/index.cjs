@@ -611,7 +611,7 @@ var JOURNAL = ".oculpm/journal/";
 function inert(s) {
   return s.replace(/</g, "&lt;").replace(/@/g, "@\u200B");
 }
-var when = (iso) => iso.slice(0, 16).replace("T", " ");
+var when = (iso) => inert(iso.slice(0, 16).replace("T", " "));
 var TEXT = {
   en: {
     title: "Ocul receipt",
@@ -672,7 +672,7 @@ function build(b, lang) {
     const raw = b.read(f);
     if (raw === null) return [];
     const j = parseJournal(f.slice(JOURNAL.length), raw);
-    return [{ ...j, title: inert(j.title), proof: j.proof === null ? null : inert(j.proof), unverified: j.unverified.map(inert) }];
+    return [{ ...j, title: inert(j.title) || inert(j.path), proof: j.proof === null ? null : inert(j.proof), unverified: j.unverified.map(inert) }];
   });
   const plans = livePlans(
     b.planFiles.filter((f) => f.endsWith(".md")).sort().flatMap((f) => {
