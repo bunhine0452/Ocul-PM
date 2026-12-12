@@ -42,7 +42,8 @@ export function DeepLinkSheet({
       await onAccept(link);
     } finally {
       setBusy(false);
-      setLink(null);
+      // 처리하는 사이 온 다음 링크는 남긴다 — 무조건 비우면 묻지도 않고 사라졌다(2026-12-13).
+      setLink((cur) => (cur === link ? null : cur));
     }
   };
 
