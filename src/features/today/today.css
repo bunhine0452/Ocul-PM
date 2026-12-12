@@ -270,7 +270,8 @@
 .tdy-ent:hover { background: var(--bg-hover); }
 .tdy-ent:focus-visible,
 .tdy-grp:focus-visible { outline-offset: var(--focus-offset-inset); }
-.tdy-ent-tm, .tdy-ent-ln { font-size: var(--fs-4); color: var(--text-2); font-variant-numeric: tabular-nums; }
+/* `.tdy .mono` 가 글자 크기를 이어받게 하니 같은 무게(두 클래스)로 뒤에서 13 으로 — 줄의 제목(15)보다 한 단 작다. */
+.tdy :is(.tdy-ent-tm, .tdy-ent-ln) { font-size: var(--fs-4); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .tdy-ent-ln { text-align: right; white-space: nowrap; }
 .tdy-ent-ti { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdy-ent-ev { display: inline-flex; align-items: center; justify-content: center; }
