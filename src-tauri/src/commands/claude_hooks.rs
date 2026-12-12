@@ -64,6 +64,25 @@ pub async fn actions_unreported(
     .await
 }
 
+/// 일지 하나의 빨강 → 초록 — 같은 확인 명령이 그 대화 안에서 실패한 뒤 통과했으면 그 명령과 두 시각
+/// (`verdict::red_green`, 명령 원장만 읽는다). 처음부터 통과했거나 원장이 없으면 `null`. 판정 줄과는 무관하다.
+#[tauri::command]
+#[specta::specta]
+pub async fn journal_red_green(
+    db: State<'_, Db>,
+    project_id: u32,
+    relative_path: String,
+) -> Result<Option<crate::oculpm::verdict::red_green::RedGreen>, String> {
+    let root = project_root(&db, project_id).await?;
+    super::blocking(move || {
+        Ok(crate::oculpm::verdict::red_green::red_green(
+            &root,
+            &relative_path,
+        ))
+    })
+    .await
+}
+
 /// 에이전트와 이어졌는가 — 이 기기의 Claude Code 흔적과 이 프로젝트의 마지막 훅 신호 시각 (11-23).
 /// 시작 창은 프로젝트 없이(`None`), 설정의 「일지가 안 와요」 진단은 프로젝트와 함께 묻는다. 파일만 본다.
 #[tauri::command]

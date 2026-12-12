@@ -21,6 +21,7 @@ import type {
   ClaudePluginStatus,
   ClaudeTheme,
   ClaudeThemeOutcome,
+  RedGreen,
   UnreportedActionSignal,
   UnseenClaimSignal,
 } from "@/lib/bindings";
@@ -62,6 +63,18 @@ export const hooksApi = {
       return Array.isArray(list) ? list : [];
     } catch {
       return [];
+    }
+  },
+
+  /**
+   * 일지 하나의 빨강 → 초록 — 같은 확인 명령이 그 대화 안에서 실패한 뒤 통과했으면 그 명령과 두 시각(명령 원장,
+   * `verdict::red_green`). 판정 줄과는 무관한 사실이다. 없거나 못 읽으면 `null` — 칩이 안 설 뿐이다.
+   */
+  redGreen: async (projectId: number, relativePath: string): Promise<RedGreen | null> => {
+    try {
+      return (await unwrap<RedGreen | null>("journal_red_green", commands.journalRedGreen(projectId, relativePath))) ?? null;
+    } catch {
+      return null;
     }
   },
 

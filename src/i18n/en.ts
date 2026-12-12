@@ -716,6 +716,8 @@ export const en: Record<keyof typeof ko, string> = {
   "today.check.actionsTitle": "{n} {n|action|actions} not in any entry",
   "today.check.actionsMore": "{first} and {n} more",
   "today.check.openJournal": "Open entry",
+  "journal.redGreen.chip": "Failed, then passed",
+  "journal.redGreen.title": "The same command failed, then passed in this conversation · {command} · failed {failed} · passed {passed}",
   "today.check.evidenceNone": "No Verification section",
   "today.check.evidenceStale": "Changed after you read it",
   "today.check.unrecordedTitle": "{n} {n|file isn't|files aren't} in any journal entry",

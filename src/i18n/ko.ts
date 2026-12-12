@@ -715,6 +715,9 @@ export const ko = {
   "today.check.actionsTitle": "일지에 안 적은 행동 {n}건",
   "today.check.actionsMore": "{first} 외 {n}",
   "today.check.openJournal": "일지 열기",
+  // 빨강 → 초록 — 명령 원장이 본 사실일 뿐 판정이 아니다. 처음부터 통과면 칩이 없다 (12-12).
+  "journal.redGreen.chip": "실패 뒤 통과",
+  "journal.redGreen.title": "같은 명령이 이 대화에서 실패한 뒤 통과했어요 · {command} · 실패 {failed} · 통과 {passed}",
   "today.check.evidenceNone": "검증을 적지 않았어요",
   "today.check.evidenceStale": "읽은 뒤 내용이 바뀌었어요",
   "today.check.unrecordedTitle": "{n}개 파일이 어느 일지에도 없어요",

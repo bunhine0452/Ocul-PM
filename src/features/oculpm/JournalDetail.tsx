@@ -21,6 +21,7 @@ import { localWorkdayKey } from "@/lib/workday";
 import { workdayDate } from "@/lib/workdayLabel";
 import { EvidenceMark, plainTitle } from "./JournalRow";
 import { JournalRelated } from "./JournalRelated";
+import { RedGreenChip } from "./RedGreenChip";
 import { evidenceStateOf } from "./evidenceState";
 import { TriggerBadge } from "./triggerMeta";
 import { verificationLines, withoutTitle, withoutVerification } from "./verification";
@@ -241,6 +242,7 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
               {entry.status === "abandoned" ? t("entry.status.abandoned") : t("entry.status.open")}
             </span>
           ) : null}
+          <RedGreenChip projectId={projectId} relativePath={entry.relative_path} />
           {parseWarn ? (
             // 파싱 경고 — 누르면 읽지 못한 줄과 파일로 여는 길 (계획의 「읽지 못한 줄」 과 같은 꼴).
             <button
