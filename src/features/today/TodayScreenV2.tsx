@@ -56,6 +56,7 @@ import { runPromptInTerminal } from "@/features/terminal/runPrompt";
 import { requestTermFocus } from "@/features/terminal/focusRequest";
 import { requestOnlyMissing } from "@/features/oculpm/onlyMissing";
 import { BranchReceiptButton } from "@/features/diff/ReceiptButton";
+import { useIsGitRepo } from "@/features/diff/useIsGitRepo";
 import { TodayExceptions, TodayUnread, type RowAction, type RowNav } from "./TodayExceptions";
 import { FirstSteps } from "./FirstSteps";
 import { InitReceipt } from "./InitReceipt";
@@ -273,6 +274,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
   );
 
   const firstRun = data.totalEntries === 0;
+  const isRepo = useIsGitRepo(projectId);
   const next = firstRun ? null : firstNext(data.digest ?? null);
   // 다음 항목을 앱 안 터미널에서 — 새 세션에 `claude "<프롬프트>"` (클립보드 경로는 걷었다).
   const runNext = useCallback(
@@ -674,8 +676,9 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     <>
       <Toolbar title={t("nav.today")} sub={dateLabel} find>
         {/* 이 가지의 영수증 — 변경 화면과 같은 단추 · 같은 키(⇧⌘C), 하루를 마치고 PR · 슬랙에 바로 (11-23). 첫 기록 전
-            (「첫 기록까지 세 걸음」)에는 대조할 일지가 없다 — 변경 화면이 빈 영수증을 걷은 것과 같은 까닭으로 세우지 않는다. */}
-        {firstRun ? null : <BranchReceiptButton projectId={projectId} />}
+            (「첫 기록까지 세 걸음」)에는 대조할 일지가 없다 — 변경 화면이 빈 영수증을 걷은 것과 같은 까닭으로 세우지 않는다.
+            git 저장소가 아닌 폴더에도 세우지 않는다: 가지가 없어 누르면 실패뿐이었다(모를 때는 둔다). */}
+        {firstRun || isRepo === false ? null : <BranchReceiptButton projectId={projectId} />}
       </Toolbar>
       <div className="scroll">
         <div
