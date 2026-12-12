@@ -61,6 +61,7 @@ vi.mock("@/api/window", () => ({
   windowApi: { openProjectIds: async () => [], attention: async () => new Map(), onAttentionChanged: async () => () => {} },
 }));
 
+import { terminalApi } from "@/api/terminal";
 import { t } from "@/i18n";
 import { TerminalScreen, __resetTermLayoutForTests } from "@/features/terminal/TerminalScreen";
 import { clampTermFont, termFontKey } from "@/features/terminal/termFontSize";
@@ -148,6 +149,23 @@ describe("terminal sessions", () => {
     act(() => h.set([info(1, "zsh"), info(3, "idle")]));
     fireEvent.keyDown(await screen.findByRole("tab", { name: /idle/ }), { key: "Delete" });
     await waitFor(() => expect(h.closed).toEqual([2, 3]));
+  });
+});
+
+describe("closing a session when the list cannot be read", () => {
+  it("asks instead of closing — whether it is busy is unknown, not false", async () => {
+    h.set([info(1, "zsh"), info(2, "claude")]);
+    render(<TerminalScreen projectId={1} workday={null} />);
+    const tab = await screen.findByRole("tab", { name: /claude/ });
+    const list = vi.spyOn(terminalApi, "list").mockRejectedValue(new Error("ipc"));
+    fireEvent.keyDown(tab, { key: "Delete" });
+    await screen.findByText(t("terminal.closeOneAsk.title", { name: "2 claude" }));
+    expect(h.closed).not.toContain(2);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: t("terminal.closeAsk.confirm") }));
+    });
+    await waitFor(() => expect(h.closed).toContain(2));
+    list.mockRestore();
   });
 });
 

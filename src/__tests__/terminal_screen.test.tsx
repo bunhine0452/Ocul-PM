@@ -69,6 +69,7 @@ vi.mock("@/api/oculpm", () => ({
 }));
 vi.mock("@/api/projects", () => ({ projectsApi: { onJournalAdded: async () => () => {} } }));
 
+import { terminalApi } from "@/api/terminal";
 import { __resetLangForTests, setLangSetting, t } from "@/i18n";
 import { TerminalScreen, __resetTermLayoutForTests } from "@/features/terminal/TerminalScreen";
 import { runPromptInTerminal } from "@/features/terminal/runPrompt";
@@ -171,9 +172,12 @@ describe("터미널 탭", () => {
 
   it("닫기는 그 세션을 닫고, 새 세션 단추는 셸을 하나 더 연다", async () => {
     store.set([info(1, "zsh"), info(2, "claude")]);
+    // 닫기는 먼저 목록을 다시 읽어 도는지 본다 — 못 읽으면 묻는다. 여기는 읽히고, 도는 것이 없는 세션이다.
+    const list = vi.spyOn(terminalApi, "list").mockResolvedValue([info(1, "zsh"), info(2, "claude")]);
     render(<TerminalScreen projectId={1} workday="20261029" />);
     fireEvent.keyDown(screen.getByRole("tab", { selected: true }), { key: "Delete" });
     await waitFor(() => expect(store.closed).toEqual([2]));
+    list.mockRestore();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: new RegExp(t("terminal.new")) }));
     });
