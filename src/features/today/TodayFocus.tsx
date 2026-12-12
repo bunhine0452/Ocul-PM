@@ -18,6 +18,7 @@ import { verdictSub } from "@/features/planner/verdictState";
 import { useT } from "@/i18n";
 import { CLAUDE_PLUGIN_UPDATE } from "@/lib/agentCommands";
 import { blocked } from "@/lib/blocked";
+import { kbd } from "@/lib/kbd";
 import { whenLabel } from "@/lib/whenLabel";
 import type { TodayException } from "./todayModel";
 import { QuestionAnswer } from "./TodayQuestion";
@@ -78,7 +79,10 @@ function VerdictPanel({ ex }: { ex: VerdictEx }) {
   );
 }
 
-/** 동작 칸 — 첫 동작(막히지 않은 것)만 채운 단추, 그 다음 것에 ⌘↩. 키 표시는 실제로 그 키가 누르는 단추에만. */
+/**
+ * 동작 칸 — 첫 동작(막히지 않은 것)만 채운 단추, 그 다음 것에 ⌘↩. 키 표시는 실제로 그 키가 누르는 단추에만, 이 OS 의
+ * 표기로(Windows · Linux 는 Enter · Ctrl+Enter — `kbd`).
+ */
 function FocusActions({ actions }: { actions: RowAction[] }) {
   const open = actions.map((a, i) => (a.reason ? -1 : i)).filter((i) => i >= 0);
   const [first = -1, second = -1] = open;
@@ -96,7 +100,7 @@ function FocusActions({ actions }: { actions: RowAction[] }) {
           {a.busy && a.busyLabel ? a.busyLabel : a.label}
           {i === first || i === second ? (
             <span className="kbd" aria-hidden="true">
-              {i === first ? "↩" : "⌘↩"}
+              {kbd(i === first ? "↩" : "⌘↩")}
             </span>
           ) : null}
         </button>
