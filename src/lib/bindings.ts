@@ -622,6 +622,8 @@ export const commands = {
 	verified_stale: boolean,
 	/**  검증 칸의 증거 등급 — [`JournalEntrySummary::evidence`] 와 같다. */
 	evidence: number,
+	/**  [`JournalEntrySummary::evidence_gap`] 와 같다. */
+	evidence_gap?: number | null,
 } | null, AppError>(__TAURI_INVOKE("oculpm_get_journal_entry", { projectId, relativePath })),
 	/**
 	 *  Read the per-file diffs recorded for a journal entry at the moment it was
@@ -876,7 +878,14 @@ export const commands = {
 	 *  일지 하나의 빨강 → 초록 — 같은 확인 명령이 그 대화 안에서 실패한 뒤 통과했으면 그 명령과 두 시각
 	 *  (`verdict::red_green`, 명령 원장만 읽는다). 처음부터 통과했거나 원장이 없으면 `null`. 판정 줄과는 무관하다.
 	 */
-	journalRedGreen: (projectId: number, relativePath: string) => typedError<RedGreen | null, string>(__TAURI_INVOKE("journal_red_green", { projectId, relativePath })),
+	journalRedGreen: (projectId: number, relativePath: string) => typedError<{
+	/**  그 명령 — 원장의 글(가려지고 300자에서 잘렸을 수 있다), 공백은 하나로 접었다. */
+	command: string,
+	/**  그 통과 앞의 마지막 실패 시각 (원장이 시각을 모르면 `null`). */
+	failed_at: string | null,
+	/**  그 실패 뒤 첫 통과 시각. */
+	passed_at: string | null,
+} | null, string>(__TAURI_INVOKE("journal_red_green", { projectId, relativePath })),
 	mcpStatus: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_status", { projectId })),
 	mcpRegister: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_register", { projectId })),
 	mcpUnregister: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_unregister", { projectId })),
@@ -1939,17 +1948,12 @@ export type JournalSearchPage = {
 	total: number,
 };
 
-/**
- *  The most recent commit's metadata + the files it touched. Powers the 변경
- *  diff 화면's "직전 커밋" baseline, shown when the working tree is clean so the
- *  screen isn't empty after a coding agent commits its work.
- */
 /**  레인 하나의 크기. */
 export type LaneSize = {
 	/**  레인 폴더 — `RaceLane.path` 와 같은 글자. */
 	path: string,
 	/**  바이트 — 다 못 셌으면 센 만큼(`complete` 가 거짓). */
-	bytes: number,
+	bytes: number | null,
 	/**  센 파일 수(폴더는 빼고). */
 	files: number,
 	/**  그 안에서 마지막으로 바뀐 파일 · 폴더의 때(RFC 3339). 못 읽었으면 없다. */
@@ -1958,6 +1962,11 @@ export type LaneSize = {
 	complete: boolean,
 };
 
+/**
+ *  The most recent commit's metadata + the files it touched. Powers the 변경
+ *  diff 화면's "직전 커밋" baseline, shown when the working tree is clean so the
+ *  screen isn't empty after a coding agent commits its work.
+ */
 export type LastCommitChanges = {
 	sha: string,
 	short_sha: string,
