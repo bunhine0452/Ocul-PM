@@ -119,6 +119,18 @@ export interface PrefsFix {
    * 말하는 문장이 빠지고, 한국어 화면에 영어 OS 문구 한 줄만 섰다(11-15 재검수).
    */
   code?: string;
+  /**
+   * 이 항목이 원인이라 함께 설 까닭이 없는 다른 항목의 열쇠 (tech-backlog `#love-fix-dup`). 플러그인이 꺼졌으면
+   * 「플러그인 신호 없음」 은 그 결과다 — 맨 위 줄에 원인과 결과가 둘로 서면 고칠 것이 둘로 읽힌다.
+   */
+  covers?: readonly string[];
+}
+
+/** 맨 위 줄에 설 항목 — 다른 항목이 원인으로 덮은 것은 뺀다. 열쇠는 보고한 칸의 것 그대로(React key 로 쓴다). */
+export function visibleFixes(fixes: ReadonlyMap<string, PrefsFix>): Array<[string, PrefsFix]> {
+  const covered = new Set<string>();
+  for (const [key, fix] of fixes) for (const k of fix.covers ?? []) if (k !== key) covered.add(k);
+  return [...fixes].filter(([key]) => !covered.has(key));
 }
 
 type Report = (key: string, fix: PrefsFix | null) => void;
@@ -128,7 +140,9 @@ export const PrefsFixProvider = FixContext.Provider;
 /** 칸이 고칠 것을 맨 위 한 줄에 올린다 — 없어지면 내린다. */
 export function useReportFix(key: string, fix: PrefsFix | null): void {
   const report = useContext(FixContext);
-  const sig = fix ? `${fix.section}\0${fix.label}\0${fix.detail}\0${fix.mono ? 1 : 0}\0${fix.code ?? ""}` : "";
+  const sig = fix
+    ? `${fix.section}\0${fix.label}\0${fix.detail}\0${fix.mono ? 1 : 0}\0${fix.code ?? ""}\0${(fix.covers ?? []).join(",")}`
+    : "";
   useEffect(() => {
     report(key, fix);
     return () => report(key, null);

@@ -60,7 +60,8 @@ export function ClaudePluginRow({ tick }: { tick: number }) {
     !conn
       ? null
       : conn.kind !== "connected"
-        ? { section: "agents", label, detail: t(CHIP[conn.kind]) }
+        ? // 연결이 안 됐으면 「플러그인 신호 없음」(`JournalHealth`)은 이것의 결과다 — 맨 위 줄에는 원인 하나만.
+          { section: "agents", label, detail: t(CHIP[conn.kind]), covers: ["journalHooks"] }
         : behind
           ? { section: "agents", label, detail: behind, mono: true }
           : ahead
