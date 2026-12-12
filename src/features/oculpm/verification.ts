@@ -58,7 +58,9 @@ export function verificationLines(body: string, cap = 8, raw = false): string[] 
   return (sectionOf(body) ?? "")
     .split("\n")
     .filter((l) => !isUnverifiedLine(l))
-    .map((l) => l.replace(/^\s*[-*]\s+/, "").trim())
+    // 목록 표식은 `-` · `*` 만이 아니다 — `+` · 번호(`1.` · `2)`) · 할 일 칸(`- [x]`)으로 적은 줄은 표식이 머리에 남아
+    // 명령으로 읽히지 못하고 판 밖 사람 글로 밀렸다.
+    .map((l) => l.replace(/^\s*(?:[-*+]|\d{1,3}[.)])\s+(?:\[[ xX]\]\s+)?/, "").trim())
     .filter((l) => l.length > 0 && !l.startsWith("```"))
     .map((l) => (raw ? l : plain(l)))
     .slice(0, cap);
