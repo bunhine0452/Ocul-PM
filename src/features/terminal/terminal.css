@@ -11,6 +11,14 @@
 .tm-empty { margin: 0; padding: var(--space-5); font-size: var(--fs-3); color: var(--text-2); }
 .tm-empty-state.es--rich { padding-left: var(--space-5); padding-right: var(--space-5); }
 
+/* ── 다시 켠 뒤 끊긴 세션 (12-12) — 맨 위 한 줄, 색 없는 제안(예외가 아니다). 높이는 탭 줄과 같다. ───── */
+.tm-cutoff {
+  flex: none; display: flex; align-items: center; gap: var(--space-3);
+  min-height: calc(var(--ctl-3) + 7px); padding: 0 var(--space-2) 0 var(--space-5);
+  border-bottom: 1px solid var(--sep); background: var(--bg-window); font-size: var(--fs-3); color: var(--text-2);
+}
+.tm-cutoff-word { min-width: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* ── 탭 줄 — 높이 고정(26 + 위아래 3), 스크롤바 없음. 넘치면 끝의 「+3」 ─────────────────────── */
 .tm-tabs {
   flex: none; position: relative; z-index: var(--z-strip);

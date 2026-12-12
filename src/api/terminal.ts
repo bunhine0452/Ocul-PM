@@ -61,6 +61,11 @@ export const terminalApi = {
   busyAll: (): Promise<TermBusy> => commands.termBusyAll(),
   /** 업데이트 재시작 뒤 이 창이 이을 claude 세션 — 한 번만 받는다(`resumeAfterUpdate.ts`). */
   takeResume: (): Promise<TermResume[]> => commands.termTakeResume(),
+  /**
+   * 지난 실행이 끝나기 전(⌘Q · 앱이 죽음) 이 프로젝트에서 Claude 가 일하던 자리 — `take` 면 가져가고 기억에서
+   * 지운다(`CutOffLine.tsx`). 열지는 않는다.
+   */
+  cutOff: (projectId: number, take: boolean): Promise<TermResume[]> => commands.termCutOff(projectId, take),
   /** 이 창의 세션을 모두 끝낸다 — 닫기 확인에서 「닫기」를 고른 뒤. */
   endWindow: (): Promise<void> => commands.termEndWindow(),
   /** 어느 창에서든 세션이 열리거나 · 끝나거나 · 안의 프로그램 상태가 바뀌었다. */

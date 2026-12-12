@@ -245,6 +245,12 @@ export const commands = {
 	/**  업데이트 재시작 뒤 이 창이 이을 claude 세션 — 창 복원이 맡겨 둔 것을 한 번 가져간다. */
 	termTakeResume: () => __TAURI_INVOKE<TermResume[]>("term_take_resume"),
 	/**
+	 *  지난 실행이 끝나기 전(⌘Q · 마지막 창 닫기 · 앱이 죽음) 이 프로젝트에서 Claude 가 일하던 자리 — 다시 켠 뒤 터미널
+	 *  화면이 한 줄로 보인다(`terminal_memory.rs`). `take` 면 가져가고 기억에서 지운다(「모두 이어가기」 · 지우기).
+	 *  하루 넘은 것과 업데이트 재시작이 이을 자리는 없다. 열지는 않는다 — 사람이 누른 뒤 웹뷰가 `claude --continue` 로 연다.
+	 */
+	termCutOff: (projectId: number, take: boolean) => __TAURI_INVOKE<TermResume[]>("term_cut_off", { projectId, take }),
+	/**
 	 *  다른 창의 세션으로 — 그 세션의 창을 앞으로 가져오고 그 창에 `TermFocusAsked` 를 보낸다. 세션이 없으면
 	 *  (그 사이 끝났다) `false` — 부른 쪽이 창만 연다. 예전엔 창만 앞으로 와서 그 창의 지난 탭이 보였다.
 	 */
