@@ -626,10 +626,14 @@ fn journal_write(root: &Path, raw_args: &Value) -> Result<Value, String> {
 
     // 깊이 — 바깥 심판. 검증 칸에 테스트·린트·빌드·실측의 흔적이 없으면 알린다
     // (`evidence.rs`: 실측 83% 는 있었다). 막지 않는다 — 못 돌린 사실도 기록이다.
+    // 명령은 있는데 확인 못 한 것을 솔직히 적은 칸(`Gap::SelfReportedUnverified`)은 꾸짖지 않는다 —
+    // 「증거가 없다」 고 하면 다음엔 그 줄을 지우는 쪽으로 배운다 (12-12 #no-command-wording).
     if matches!(
         entry_type,
         EntryType::Bug | EntryType::Feature | EntryType::Refactor
     ) && crate::oculpm::evidence::evidence_level(&full_body) < crate::oculpm::evidence::COMMAND
+        && crate::oculpm::evidence::evidence_gap(&full_body)
+            != Some(crate::oculpm::evidence::Gap::SelfReportedUnverified)
     {
         warnings.push(
             "검증 칸에 바깥 심판(테스트·린트·빌드·실측)의 증거가 없다 — 네 판단은 증거가 아니다. 돌린 명령과 결과를 적을 것, 못 돌렸으면 그렇게 적을 것".to_string(),

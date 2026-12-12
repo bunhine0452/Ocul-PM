@@ -21,6 +21,7 @@ import { StaleNote } from "@/components/StaleNote";
 import { SubText, VerdictLine } from "@/components/VerdictLine";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { agentLabel } from "@/features/today/agentColor";
+import { saysUnchecked } from "@/features/oculpm/evidenceState";
 import { useT, type I18nKey } from "@/i18n";
 import type { DigestItem, DigestPlan, JournalEntrySummary, WeakenedFile, WeakenedKind } from "@/lib/bindings";
 import { stripUserTag } from "@/features/planner/planMeta";
@@ -538,7 +539,9 @@ function UnreadRow({
   const e = ex.entry;
   const stale = e.verified_by_user && e.verified_stale;
   const unseen = !stale && ex.unseen ? t("today.check.evidenceUnseen", { commands: ex.unseen.join(" · ") }) : null;
-  const why = stale ? t("today.check.evidenceStale") : (unseen ?? (e.evidence > 0 ? t("today.check.evidenceSection") : t("today.check.evidenceNone")));
+  // 등급 1 의 이유(12-12) — 명령은 돌렸는데 스스로 안 봤다고 적은 일지에 「돌린 명령이 없어요」 는 거짓이다.
+  const section = saysUnchecked(e) ? t("today.check.evidenceSaysUnchecked") : t("today.check.evidenceSection");
+  const why = stale ? t("today.check.evidenceStale") : (unseen ?? (e.evidence > 0 ? section : t("today.check.evidenceNone")));
   const meta = [
     teammate ? t("today.check.teammate", { name: teammate }) : null,
     stale || unseen ? why : null,

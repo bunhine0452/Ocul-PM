@@ -1,6 +1,6 @@
 // 일지 한 건 — `.oculpm/journal/{날짜}/{폴더}/{시각}_{종류}_{slug}.md`.
 
-import { evidenceLevel, proofLine, verificationSection, type Evidence } from "./evidence";
+import { evidenceGap, evidenceLevel, proofLine, verificationSection, type Evidence, type Gap } from "./evidence";
 import { filesTouched, scalar, splitFrontmatter } from "./frontmatter";
 
 export interface Journal {
@@ -11,6 +11,8 @@ export interface Journal {
   createdAt: string;
   files: string[];
   evidence: Evidence;
+  /** 등급 1 의 이유 — 「명령 없음」 과 「안 봤다고 적음」 을 가른다 (`evidence::Gap`). */
+  gap: Gap;
   proof: string | null;
 }
 
@@ -45,6 +47,7 @@ export function parseJournal(path: string, raw: string): Journal {
     createdAt: scalar(fm, "created_at") ?? "",
     files: filesTouched(fm),
     evidence: evidenceLevel(body),
+    gap: evidenceGap(body),
     proof: section === null ? null : proofLine(section),
   };
 }

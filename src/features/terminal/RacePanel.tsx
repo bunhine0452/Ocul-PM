@@ -16,6 +16,7 @@ import { RadioSeg } from "@/components/RadioSeg";
 import { AppDialog, DialogKey } from "@/components/ui/AppDialog";
 import { PatchView } from "@/features/diff/PatchView";
 import { langFromPath } from "@/features/diff/diffParse";
+import { saysUnchecked } from "@/features/oculpm/evidenceState";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useT } from "@/i18n";
 import { tError } from "@/i18n/errors";
@@ -324,7 +325,9 @@ function LaneEvidence({ lane }: { lane: RaceLane }) {
         {level >= PROVED
           ? t("journal.verify.hasCommand")
           : level === 1
-            ? t("journal.verify.noCommand")
+            ? saysUnchecked({ evidence: level, evidence_gap: lane.evidence_gap })
+              ? t("journal.verify.saysUnchecked")
+              : t("journal.verify.noCommand")
             : t("journal.evidence.missing")}
       </span>
       <span className="tm-race-proof mono">{lane.proof ?? lane.journal_title ?? ""}</span>

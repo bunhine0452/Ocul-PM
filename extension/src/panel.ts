@@ -4,7 +4,7 @@
 //   줄 끝 단추    — ↗ Ocul 에서 열기 · ▶ 터미널에서 이어서 (다음 할 일)
 
 import * as vscode from "vscode";
-import { COMMAND } from "./model/evidence";
+import { COMMAND, GAP_SELF_UNVERIFIED } from "./model/evidence";
 import { ago } from "./model/time";
 import { attentionCount, panelSections, type Row, type Section, type SectionKey } from "./model/panel";
 import type { Project } from "./project";
@@ -121,8 +121,14 @@ function rowItem(p: Project, row: Row): vscode.TreeItem {
       const item = new vscode.TreeItem(row.j.title || row.j.path);
       item.id = `unproven:${row.j.path}`;
       item.iconPath = icon("circle-outline", "list.warningForeground");
-      item.description = t("no command run");
-      item.tooltip = tip([row.j.title, t("This entry ran no command in verification."), whenLabel(row.j.createdAt)]);
+      // 등급 1 의 이유 — 앱 칩과 같은 갈래(`evidence::Gap`). 명령은 돌렸는데 「돌린 명령 없음」 이라 하지 않는다.
+      const said = row.j.gap === GAP_SELF_UNVERIFIED;
+      item.description = said ? t("says not checked") : t("no command run");
+      item.tooltip = tip([
+        row.j.title,
+        said ? t("This entry ran a command but says it did not check something.") : t("This entry ran no command in verification."),
+        whenLabel(row.j.createdAt),
+      ]);
       item.command = cmd(t("Open entry"), "markdown.showPreview", p.store.journalUri(row.j.path));
       item.contextValue = "journal";
       return item;

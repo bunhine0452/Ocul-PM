@@ -22,7 +22,7 @@ import { workdayDate } from "@/lib/workdayLabel";
 import { EvidenceMark, plainTitle } from "./JournalRow";
 import { JournalRelated } from "./JournalRelated";
 import { RedGreenChip } from "./RedGreenChip";
-import { evidenceStateOf } from "./evidenceState";
+import { evidenceStateOf, saysUnchecked } from "./evidenceState";
 import { TriggerBadge } from "./triggerMeta";
 import { verificationLines, withoutTitle, withoutVerification } from "./verification";
 import { isConfirmed, isStaleVerified } from "./verified";
@@ -172,6 +172,9 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
 
   const body = detail?.body_markdown ?? "";
   const level = detail?.evidence ?? entry.evidence;
+  // 등급 1 의 이유 — 명령 없음 · 명령은 있는데 안 봤다고 적음 (12-12 #no-command-wording).
+  const gap = detail ? detail.evidence_gap : entry.evidence_gap;
+  const said = saysUnchecked({ evidence: level, evidence_gap: gap });
   const judged = entry.type === "bug" || entry.type === "feature" || entry.type === "refactor";
   // 머리는 디스크의 제목이 먼저다 — 에이전트가 제목을 고치면 목록 요약은 한 박자 늦는다.
   const title = plainTitle(detail?.title || entry.title) || entry.slug;
@@ -248,7 +251,7 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
           <TriggerBadge type={entry.type} />
           {/* 「명령 없음」(level 1)은 아래 검증 상자의 머리 칩이 같은 말을 한다 — 한 화면에 같은 칩을 두 번 세우지
               않는다(영수증 규칙 4). 「검증 없음」(level 0)은 상자가 다른 말(적지 않음)을 하니 머리에 둔다. */}
-          {showVerify && evState === "missing" && level === 1 ? null : <EvidenceMark state={evState} level={level} />}
+          {showVerify && evState === "missing" && level === 1 ? null : <EvidenceMark state={evState} level={level} gap={gap} />}
           {entry.status !== "done" ? (
             <span className="chip sm hairline">
               {entry.status === "abandoned" ? t("entry.status.abandoned") : t("entry.status.open")}
@@ -342,7 +345,7 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
                 (영수증 규칙 4, love-round G2). 명령이 있으면 머리의 ✓ 가 이미 말했으니 여기서 다시 말하지 않는다. */}
             {level >= 2 ? null : (
               <span className={evState === "missing" ? "chip sm warn" : "chip sm hairline"}>
-                {level === 1 ? t("journal.verify.noCommand") : t("journal.verify.noSection")}
+                {said ? t("journal.verify.saysUnchecked") : level === 1 ? t("journal.verify.noCommand") : t("journal.verify.noSection")}
               </span>
             )}
             <span className="jd-verify-sp" />
@@ -363,7 +366,9 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
               </span>
             </button>
           </div>
-          {evState === "missing" ? <p className="jd-verify-note">{t("journal.verify.claimOnly")}</p> : null}
+          {evState === "missing" ? (
+            <p className="jd-verify-note">{said ? t("journal.verify.saysUncheckedNote") : t("journal.verify.claimOnly")}</p>
+          ) : null}
           {/* 본문 서체에 명령 · 결과 토큰만 기계 글씨 — 에이전트가 쓴 한국어 문장까지 고정폭으로 그리지 않는다(V-08). */}
           {lines.length > 0 ? (
             <div className="jd-term">

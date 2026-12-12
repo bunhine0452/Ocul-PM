@@ -1773,6 +1773,8 @@ export type JournalEntry = {
 	verified_stale: boolean,
 	/**  검증 칸의 증거 등급 — [`JournalEntrySummary::evidence`] 와 같다. */
 	evidence: number,
+	/**  [`JournalEntrySummary::evidence_gap`] 와 같다. */
+	evidence_gap?: number | null,
 };
 
 /**  상한이 걸린 일지 목록 한 쪽. */
@@ -1809,6 +1811,11 @@ export type JournalEntrySummary = {
 	 *  (`verified_by_user`)과 다른 사실이다 — 에이전트가 스스로 돌린 게이트의 흔적.
 	 */
 	evidence: number,
+	/**
+	 *  등급 1 의 이유 (`oculpm::evidence::Gap`: 1 명령 없음 · 2 안 봤다고 적음). 등급 0 · 2 면 `None`.
+	 *  TS 는 선택 속성(`TermStatus.app` 과 같은 까닭) — 이 필드를 모르던 시험의 값 모양을 깨지 않는다.
+	 */
+	evidence_gap?: number | null,
 	created_at: string,
 	updated_at: string | null,
 	tags: string[],
@@ -2438,6 +2445,11 @@ export type RaceLane = {
 	/**  그 가운데 가장 최근 일지의 제목 · 증거 등급(`evidence::NONE|SECTION|COMMAND`) · 검증 칸의 끝 줄. */
 	journal_title: string | null,
 	evidence: number,
+	/**
+	 *  등급 1 의 이유 (`evidence::Gap` 의 수) — 칩이 「명령 없음」 과 「안 봤다고 적음」 을 가른다.
+	 *  TS 는 선택 속성(`TermStatus.app` 과 같은 까닭).
+	 */
+	evidence_gap?: number | null,
 	proof: string | null,
 	/**
 	 *  만들 때만 — `.worktreeinclude` 로 레인에 복사한 git 무시 파일의 이름(`race_include`). 내용은 싣지 않는다.

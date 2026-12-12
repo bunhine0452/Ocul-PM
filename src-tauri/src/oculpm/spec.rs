@@ -226,6 +226,9 @@ pub struct JournalEntry {
     pub verified_stale: bool,
     /// 검증 칸의 증거 등급 — [`JournalEntrySummary::evidence`] 와 같다.
     pub evidence: u8,
+    /// [`JournalEntrySummary::evidence_gap`] 와 같다.
+    #[specta(optional)]
+    pub evidence_gap: Option<u8>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -250,6 +253,10 @@ pub struct JournalEntrySummary {
     /// 검증 칸의 증거 등급 (`oculpm::evidence`: 0 없음 · 1 칸만 · 2 명령 증거). 사람 확인
     /// (`verified_by_user`)과 다른 사실이다 — 에이전트가 스스로 돌린 게이트의 흔적.
     pub evidence: u8,
+    /// 등급 1 의 이유 (`oculpm::evidence::Gap`: 1 명령 없음 · 2 안 봤다고 적음). 등급 0 · 2 면 `None`.
+    /// TS 는 선택 속성(`TermStatus.app` 과 같은 까닭) — 이 필드를 모르던 시험의 값 모양을 깨지 않는다.
+    #[specta(optional)]
+    pub evidence_gap: Option<u8>,
     pub created_at: String,
     pub updated_at: Option<String>,
     pub tags: Vec<String>,

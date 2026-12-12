@@ -106,6 +106,7 @@ describe("receipt", () => {
     journals: (n, m) => `J ${n}/${m}`,
     noJournals: "nojournal",
     noProof: "noproof",
+    saysUnchecked: "said",
     unrecorded: (n) => `U ${n}`,
     more: (n) => `+${n}`,
     footer: "F",

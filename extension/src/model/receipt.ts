@@ -4,7 +4,7 @@
 // 없는 변경. 결정적이다(LLM 0). 앱과 다른 점 하나: 「통과 뒤 바뀐 파일 N개」 꼬리는 싣지 않는다 — 앱은
 // 저장 시각을 지켜보는 감시기로 그 수를 세고, 확장은 그 기록을 갖지 않는다.
 
-import { COMMAND } from "./evidence";
+import { COMMAND, GAP_SELF_UNVERIFIED } from "./evidence";
 import type { Journal } from "./journal";
 import { journalKey, type Plan } from "./plan";
 import { weakenedSection, type WeakenedFile, type WeakenedText } from "./weakened";
@@ -35,6 +35,8 @@ export interface ReceiptText {
   journals: (n: number, m: number) => string;
   noJournals: string;
   noProof: string;
+  /** 명령은 있는데 스스로 안 봤다고 적은 일지 — 「돌린 명령 없음」 이라 하면 거짓이다 (`evidence::Gap`). */
+  saysUnchecked: string;
   unrecorded: (n: number) => string;
   more: (n: number) => string;
   footer: string;
@@ -74,7 +76,7 @@ export function receiptMarkdown(r: ReceiptInput, t: ReceiptText): string {
   out.push("", `**${t.journals(r.journals.length, ran)}**`);
   if (r.journals.length === 0) out.push(`- ${t.noJournals}`);
   for (const j of r.journals) {
-    const proof = j.evidence >= COMMAND && j.proof ? j.proof : t.noProof;
+    const proof = j.evidence >= COMMAND && j.proof ? j.proof : j.gap === GAP_SELF_UNVERIFIED ? t.saysUnchecked : t.noProof;
     out.push(`- ${j.evidence >= COMMAND ? "✓" : "·"} ${j.title || j.path} — ${proof}`);
   }
 

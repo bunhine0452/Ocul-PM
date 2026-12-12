@@ -43,7 +43,7 @@ function EntryRow({ entry, onOpen }: { entry: JournalEntrySummary; onOpen: (e: J
         <span className="tdy-ent-tm mono">{clockOf(entry.created_at)}</span>
         <span className="tdy-ent-ti">{entry.title}</span>
         <span className="tdy-ent-ev">
-          <EvidenceMark state={evidenceStateOf(entry)} level={entry.evidence} />
+          <EvidenceMark state={evidenceStateOf(entry)} level={entry.evidence} gap={entry.evidence_gap} />
         </span>
         <span className="tdy-ent-ln mono" title={files}>
           <span className="tdy-sr">{files}</span>

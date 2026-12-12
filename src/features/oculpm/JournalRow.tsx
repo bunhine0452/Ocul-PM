@@ -3,7 +3,7 @@ import { CheckMark } from "@/components/Icons";
 import { agentLabel } from "@/features/today/agentColor";
 import { useT } from "@/i18n";
 import type { JournalEntrySummary } from "@/lib/bindings";
-import { evidenceStateOf, type EvidenceState } from "./evidenceState";
+import { evidenceStateOf, saysUnchecked, type EvidenceState } from "./evidenceState";
 import { TRIGGER_META } from "./triggerMeta";
 
 // 작업 일지 목록의 한 줄 (4.0 → 11-15). 증거가 선 일지(명령 · 읽음)는 36px 한 줄 — 제목과 오른쪽 고정 칸의
@@ -38,9 +38,17 @@ function shortDate(createdAt: string): string {
  * 돌린 명령 · 결과 끝 줄이 없는 것(에이전트의 말뿐)은 다르다. `level` 1 이면 상세의 검증 상자와 같은 말 「명령 없음」 을
  * 같은 호박 칩으로 — 새 칩을 만들지 않는다(영수증 규칙 4). ✓ 는 누가 세웠는지(명령 결과 · 사람이 읽음)를 이름에 싣는다.
  */
-export function EvidenceMark({ state, level }: { state: EvidenceState; level?: number }) {
+export function EvidenceMark({ state, level, gap }: { state: EvidenceState; level?: number; gap?: number | null }) {
   const { t } = useT();
   if (state === "missing") {
+    // 등급 1 의 이유를 가른다(12-12) — 명령은 돌렸는데 스스로 안 봤다고 적은 일지에 「명령 없음」 은 거짓이다.
+    if (level === 1 && saysUnchecked({ evidence: level, evidence_gap: gap })) {
+      return (
+        <span className="chip sm warn" title={t("journal.evidence.saysUncheckedTitle")}>
+          {t("journal.verify.saysUnchecked")}
+        </span>
+      );
+    }
     if (level === 1) {
       return (
         <span className="chip sm warn" title={t("journal.evidence.wordsTitle")}>
@@ -134,7 +142,7 @@ export const JournalRow = memo(function JournalRow({
       </span>
       {two ? (
         <span className="jl-r2">
-          {missing ? <EvidenceMark state={evState} level={entry.evidence} /> : null}
+          {missing ? <EvidenceMark state={evState} level={entry.evidence} gap={entry.evidence_gap} /> : null}
           {open ? (
             <span className="chip sm hairline">
               {entry.status === "abandoned" ? t("entry.status.abandoned") : t("entry.status.open")}
@@ -147,7 +155,7 @@ export const JournalRow = memo(function JournalRow({
             <span className="jl-meta">{meta}</span>
           )}
           {/* 통과 표시는 예외 줄에만 — 미완료지만 검증은 섰다처럼, 두 사실이 함께일 때만 뜻이 있다. */}
-          {exception && !missing ? <EvidenceMark state={evState} level={entry.evidence} /> : null}
+          {exception && !missing ? <EvidenceMark state={evState} level={entry.evidence} gap={entry.evidence_gap} /> : null}
         </span>
       ) : null}
     </div>
