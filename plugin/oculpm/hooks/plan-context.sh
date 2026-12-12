@@ -379,7 +379,11 @@ body=$(
 $closed
 EOF
     plan_blocks closed "$@"
-  } 2>/dev/null | head -n 24 | awk -v n="$tail_len" '{ n += length($0) + 1; if (n > 1600) { print "…(생략 — 전체는 plan_status 도구)"; exit } print }'
+  } 2>/dev/null | awk -v n="$tail_len" '
+    # 24줄 상한도 여기서 — 예전의 `head -n 24` 는 표식 없이 끊어서, 계획 셋에 항목이 여덟씩이면 셋째
+    # 계획이 「완료 조건」 한 줄만 남고 확인 명령 · 항목이 없는 계획처럼 보였다 (침묵 절단).
+    NR > 24 { print "…(생략 — 전체는 plan_status 도구)"; exit }
+    { n += length($0) + 1; if (n > 1600) { print "…(생략 — 전체는 plan_status 도구)"; exit } print }'
 )
 [ -n "$tail_lines" ] && body="${body:+$body$nl}$tail_lines"
 

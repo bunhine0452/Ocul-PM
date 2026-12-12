@@ -352,6 +352,36 @@ fn the_tail_lines_count_against_the_budget() {
     assert!(counted <= 1600, "{counted}자: {text}");
 }
 
+/// 24줄 상한에 걸려도 절단 표식이 붙는다 — 표식 없이 끊기면 셋째 계획이 항목 없는 계획처럼 보인다.
+#[test]
+fn the_line_cap_leaves_a_marker_too() {
+    let p = project();
+    // 짧은 항목 여덟씩 계획 셋 = 33줄 — 글자 상한(1,600)에는 한참 못 미치고 줄 상한(24)만 넘는다.
+    let items: String = (1..=8)
+        .map(|i| format!("- [ ] 일 {i} {{#i{i}}}\n"))
+        .collect();
+    for (name, updated) in [
+        ("a", "2026-11-01"),
+        ("b", "2026-11-02"),
+        ("c", "2026-11-03"),
+    ] {
+        write(
+            p.path(),
+            &format!(".oculpm/planner/{name}.md"),
+            &plan_md(updated, true, &items),
+        );
+    }
+    let text = context(p.path());
+    let section = text.split("```").nth(1).unwrap_or_default();
+    let lines: Vec<&str> = section.lines().filter(|l| !l.is_empty()).collect();
+    assert_eq!(lines.len(), 25, "24줄 + 표식 한 줄: {text}");
+    assert_eq!(
+        lines.last().copied(),
+        Some("…(생략 — 전체는 plan_status 도구)"),
+        "{text}"
+    );
+}
+
 /// 서브에이전트는 한 줄 — 계획 이름과 도구 이름만, 400바이트 이하. 계획 블록 · 일지 · 후보는 없다.
 #[test]
 fn a_subagent_gets_one_short_line() {
