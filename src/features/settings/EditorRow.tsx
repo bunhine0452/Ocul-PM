@@ -43,6 +43,16 @@ export function EditorRow() {
   const [draft, setDraft] = useState(() => (choiceOf(saved) === "custom" ? saved : ""));
   const [found, setFound] = useState<string | null>(null);
 
+  // 저장된 값이 밖에서 바뀌면 고른 칸도 따라간다 (12-13). 예전엔 마운트 때의 값만 한 번 읽어서, 설정의 첫 읽기가
+  // 이 줄보다 늦게 닿거나 다른 창에서 편집기를 바꾸면 Cursor 로 여는데도 「자동」 이 골라져 있었다. 값이 같으면
+  // 건드리지 않는다 — 「직접 입력」 을 누르고 아직 쓰지 않은 칸(저장 전)이 다시 읽기 한 번에 닫히면 안 된다.
+  const [seen, setSeen] = useState(saved);
+  if (seen !== saved) {
+    setSeen(saved);
+    setChoice(choiceOf(saved));
+    if (choiceOf(saved) === "custom") setDraft(saved);
+  }
+
   useEffect(() => {
     let alive = true;
     fileOpenApi

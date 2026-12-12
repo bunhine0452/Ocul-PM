@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const fx = vi.hoisted(() => ({
-  saved: [] as Array<{ key: string; value: string }>,
+  saved: [] as Array<[string, string]>,
   settingsSet: vi.fn(async (_k: string, _v: string) => ({ status: "ok", data: null })),
   detect: "vscode",
 }));
@@ -74,6 +74,31 @@ describe("Open files in row", () => {
       "aria-checked",
       "true",
     );
+  });
+
+  // 12-13 — 고른 칸은 마운트 때의 값 한 번이 아니라 저장된 값을 따라간다. 설정의 첫 읽기는 이 줄이 선 뒤에 닿는다.
+  it("a saved choice that arrives after mount is the one shown", async () => {
+    fx.saved = [["external_editor_command", "cursor"]];
+    renderRow();
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Cursor" })).toHaveAttribute("aria-checked", "true"));
+    expect(screen.queryByRole("textbox", { name: t("prefs.display.editorCustom") })).toBeNull();
+  });
+
+  it("a saved custom command that arrives after mount fills the field", async () => {
+    fx.saved = [["external_editor_command", "subl %path:%line"]];
+    renderRow();
+    const input = await screen.findByRole("textbox", { name: t("prefs.display.editorCustom") });
+    expect(input).toHaveValue("subl %path:%line");
+    expect(screen.getByRole("radio", { name: t("prefs.display.editorCustom") })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("an unsaved custom field survives a re-read with the same value", async () => {
+    fx.saved = [["external_editor_command", "vscode"]];
+    renderRow();
+    await waitFor(() => expect(screen.getByRole("radio", { name: "VS Code" })).toHaveAttribute("aria-checked", "true"));
+    fireEvent.click(screen.getByRole("radio", { name: t("prefs.display.editorCustom") }));
+    expect(await screen.findByRole("textbox", { name: t("prefs.display.editorCustom") })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: t("prefs.display.editorCustom") })).toHaveAttribute("aria-checked", "true");
   });
 
   it("picking VS Code saves vscode", async () => {
