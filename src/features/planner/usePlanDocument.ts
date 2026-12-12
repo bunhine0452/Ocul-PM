@@ -161,14 +161,22 @@ export function usePlanDocument(projectId: number): PlanDocument {
         ? { ...d, items: d.items.map((it) => (it.item_id === item.item_id ? { ...it, status: to } : it)) }
         : d;
     setDetail(patch(status));
-    const res = await commands.planApplyEdit(projectId, planId, { kind: "set_status", item_id: item.item_id, status }, "user");
-    if (res.status === "ok") {
-      if (res.data && selectedIdRef.current === planId) setDetail(res.data);
-      void refreshPlans(true);
-    } else {
-      if (selectedIdRef.current === planId) setDetail(patch(prevStatus));
-      toast.destructive(t("plan.statusFailed", { error: tError(res.error) }));
+    // 명령은 오류 봉투만 돌려주는 게 아니라 **던지기도** 한다(IPC 가 끊김 · 창이 닫히는 중 — 읽기 쪽은 이미 잡는다).
+    // 안 잡으면 기록되지 않은 상태가 상자에 그대로 남았다. 두 길 모두 그 항목만 되돌리고 알린다.
+    let failure: string;
+    try {
+      const res = await commands.planApplyEdit(projectId, planId, { kind: "set_status", item_id: item.item_id, status }, "user");
+      if (res.status === "ok") {
+        if (res.data && selectedIdRef.current === planId) setDetail(res.data);
+        void refreshPlans(true);
+        return;
+      }
+      failure = tError(res.error);
+    } catch (e) {
+      failure = tError(toAppError(e));
     }
+    if (selectedIdRef.current === planId) setDetail(patch(prevStatus));
+    toast.destructive(t("plan.statusFailed", { error: failure }));
   };
 
   // 계획 닫기 — 닫으면 잠겨서 에이전트도 고치지 못한다. 잘못 눌렀을 때를 위해 알림에 되돌리기를 단다.

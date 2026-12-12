@@ -62,6 +62,8 @@ export const pfx = {
   /** 상태 바꾸기(`planApplyEdit`)의 응답을 시험이 풀 때까지 붙잡는다 — 느린 러너의 순서를 만든다. */
   holdEdits: false,
   heldEdits: [] as Array<() => void>,
+  /** 다음 상태 바꾸기가 오류 봉투 대신 **던진다**(한 번) — IPC 가 끊긴 때. 디스크(가짜)에는 남지 않는다. */
+  throwEdits: 0,
 };
 
 export function resetPlanFixtures() {
@@ -78,6 +80,7 @@ export function resetPlanFixtures() {
   pfx.held = [];
   pfx.holdEdits = false;
   pfx.heldEdits = [];
+  pfx.throwEdits = 0;
 }
 
 export function stage(details: PlanDetail[], plans?: PlanSummary[]) {
@@ -120,6 +123,10 @@ export function plannerBindings() {
             case "planApplyEdit":
               // 상태 바꾸기는 디스크(가짜)에도 남긴다 — 응답이 옛 문서로 화면을 되돌리지 않게.
               return (_p: number, planId: string, op: { kind: string; item_id?: string; status?: string }) => {
+                if (pfx.throwEdits > 0) {
+                  pfx.throwEdits -= 1;
+                  return Promise.reject(new Error("ipc down"));
+                }
                 pfx.edits.push({ planId, op });
                 const d = pfx.details[planId];
                 if (d && op.kind === "set_status") {
