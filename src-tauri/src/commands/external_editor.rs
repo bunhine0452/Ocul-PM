@@ -361,7 +361,13 @@ fn spawn_editor_cli(
 }
 
 fn spawn_detached(command: &str) -> std::io::Result<()> {
-    shell_command(command).spawn().map(|_| ())
+    let mut child = shell_command(command).spawn()?;
+    // 셸이 끝나면 거둔다 — 버려 둔 `Child` 는 Unix 에서 앱이 꺼질 때까지 좀비로 남아, 파일을 열 때마다 하나씩
+    // 쌓였다. 바로 위 명령줄 도구 갈래와 같은 방식이다(기다리는 편집기 명령이면 그 스레드가 그동안 잔다).
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 /// 명령 한 줄을 이 OS 의 셸로 — `sh -c` / `cmd /S /C`.
