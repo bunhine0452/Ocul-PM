@@ -1,19 +1,24 @@
 /* ============================================================
-   오늘 화면의 하늘 (12-06) — 윗줄 바로 아래, 창 오른쪽 구석에만 선다.
+   오늘 화면의 하늘 (12-06 → 12-13 시안 2판) — 윗줄 바로 아래, 창 오른쪽 구석에만 선다.
    왼쪽으로 갈수록, 아래로 갈수록 바닥색에 녹는다(가림 두 겹의 교집합). 윗줄 뒤로는 지나가지 않는다 — 처음엔
    윗줄까지 덮었는데, 밝은 테마의 흐린 하늘에서 윗줄 단추(영수증 복사 · 찾기)가 흰 잉크로도 먹 잉크로도 읽히지 않았다.
-   글자는 하늘 위에 서지 않는다: 머리의 수와 날짜 줄은 왼쪽에 서고, 내용이 스크롤되면 하늘은 물러난다.
+   12-13: 밝은 테마에서 짙은 남색 밤하늘이 화면에서 가장 센 덩어리였다 — 바닥색 위에 엷게(`--sky-strength`) 깔아
+   대비를 낮춘다. 높이는 머리(큰 수 · 지난 7일)까지라 아래의 원장 글자 뒤로는 내려가지 않고, 비 줄기는 위쪽 띠에서
+   떨어지다 지난 7일 칸 높이에서 사라진다(셰이더). 내용이 스크롤되면 하늘은 물러난다.
    ============================================================ */
 .today-sky {
+  --sky-strength: 0.36;
   position: absolute; top: var(--toolbar-h); right: 0; z-index: -1;
-  width: 44%; height: 150px;
+  width: clamp(460px, 50%, 720px); height: 200px;
   pointer-events: none;
-  opacity: var(--sky-show, 1);
+  opacity: calc(var(--sky-show, 1) * var(--sky-strength));
   transition: opacity var(--dur-2) var(--ease-out);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, black 74%), linear-gradient(black 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 52%), linear-gradient(black 30%, transparent 100%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent 0, black 74%), linear-gradient(black 55%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, black 52%), linear-gradient(black 30%, transparent 100%);
   mask-composite: intersect;
 }
+/* 어두운 테마의 바닥은 하늘과 같은 쪽 색이라 엷게 깔 까닭이 적다 — 그래도 글자보다 앞서지 않게 조금 낮춘다. */
+[data-theme="dark"] .today-sky { --sky-strength: 0.8; }
 .app[data-sky] { isolation: isolate; }
 .app[data-sky] > .content { background: transparent; }
