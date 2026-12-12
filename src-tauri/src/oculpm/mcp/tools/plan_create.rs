@@ -325,9 +325,16 @@ pub(crate) fn plan_create(root: &Path, args: &Value) -> Result<Value, String> {
         .to_zoned(resolver.tz.clone())
         .strftime("%Y-%m-%d");
     let yaml_title = title.replace('\\', "\\\\").replace('"', "\\\"");
+    // owner 는 평소 따옴표 없이 쓴다. 다만 허용 문자만으로도 `:` 로 끝나거나 `-` 뿐인 id 는 YAML 이 값으로 못
+    // 읽어(`owner: codex:`) 머리말 전체(id · title · status)가 다음 읽기에서 조용히 사라진다 — 그때만 싼다.
+    let yaml_owner = if agent_id.ends_with(':') || agent_id == "-" {
+        format!("\"{agent_id}\"")
+    } else {
+        agent_id.to_string()
+    };
     let mut md = format!(
         "---\noculpm_plan: v1\nid: {plan_id}\ntitle: \"{yaml_title}\"\nstatus: active\n\
-         created: {today}\nupdated: {today}\nowner: {agent_id}\n---\n"
+         created: {today}\nupdated: {today}\nowner: {yaml_owner}\n---\n"
     );
     if let Some(desc) = arg_str(args, "description") {
         let desc = redact_text(desc, &patterns).0;
