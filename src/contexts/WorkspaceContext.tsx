@@ -132,12 +132,12 @@ const lsGet = (k: string): string | null => guardLs("getItem", () => localStorag
 const lsSet = (k: string, v: string): void => guardLs("setItem", () => localStorage.setItem(k, v), undefined);
 const lsRemove = (k: string): void => guardLs("removeItem", () => localStorage.removeItem(k), undefined);
 
-// ---------- 사이드바 접힘 — 창/탭을 가로지르는 단일 취향 ----------
+// ---------- 사이드바 접힘 — 창을 가로지르는 단일 취향 (사이드바는 2026-10-29 에 걷어, 지금 읽는 화면은 없다) ----------
 //
-// 접힘 상태는 프로젝트별 레코드 안에 있었다. 탭 하나 = 프로바이더 하나이므로
-// 탭을 옮길 때마다 사이드바가 제 마음대로 열리고 닫혔다 — 프로젝트의 속성이
+// 접힘 상태는 프로젝트별 레코드 안에 있었다. 창 하나 = 프로젝트 하나 = 프로바이더 하나이므로
+// 프로젝트를 옮길 때마다 사이드바가 제 마음대로 열리고 닫혔다 — 프로젝트의 속성이
 // 아니라 **사람의 취향**인데 프로젝트에 매여 있었던 것. 전용 키 하나로 빼고,
-// 같은 창의 다른 탭에는 구독자 집합으로, 다른 창에는 `storage` 이벤트로
+// 같은 문서의 다른 프로바이더에는 구독자 집합으로, 다른 창에는 `storage` 이벤트로
 // 전파한다 (`storage` 는 값을 쓴 문서 자신에겐 발화하지 않는다).
 export const SIDEBAR_KEY = "aipm:ui:sidebar-collapsed:v1";
 
@@ -603,9 +603,9 @@ export function WorkspaceProvider({
     };
   }, [projectId]);
 
-  // 사이드바 접힘 — 전역 키에 쓰고, 다른 탭/창의 변경을 받아 반영한다.
-  // 디바운스 없이 즉시 쓴다: 토글은 사람 손이라 드물고, 옆 탭이 바로 따라와야
-  // "탭마다 따로 논다" 는 인상이 사라진다.
+  // 사이드바 접힘 — 전역 키에 쓰고, 다른 창의 변경을 받아 반영한다.
+  // 디바운스 없이 즉시 쓴다: 토글은 사람 손이라 드물고, 옆 창이 바로 따라와야
+  // "창마다 따로 논다" 는 인상이 사라진다.
   useEffect(() => {
     writeSidebarCollapsed(state.sidebarCollapsed);
   }, [state.sidebarCollapsed]);
