@@ -169,8 +169,13 @@ describe("one source for a run's journals", () => {
     __setRaceForTests(h.lanes as never, new Map([[h.lanes[0].path, 1], [h.lanes[1].path, 2]]));
     render(<TerminalScreen projectId={1} workday="20261114" />);
     const tabOf = (id: number) => document.querySelector<HTMLElement>(`.tm-tab[data-tab-id="${id}"] [role="tab"]`)!;
-    await waitFor(() => expect(tabOf(3).title).toContain(t("terminal.records", { n: 5 })));
-    expect(tabOf(1).title).toContain(t("terminal.records", { n: 2 }));
+    // 일지 수는 탭 카드가 말한다 — 레인 탭은 그 worktree 의 수.
+    fireEvent.pointerEnter(tabOf(3).parentElement!);
+    const card = await screen.findByRole("tooltip");
+    await waitFor(() => expect(card.textContent).toContain(t("terminal.records", { n: 5 })));
+    fireEvent.pointerLeave(tabOf(3).parentElement!);
+    fireEvent.pointerEnter(tabOf(1).parentElement!);
+    await waitFor(() => expect(screen.getByRole("tooltip").textContent).toContain(t("terminal.records", { n: 2 })));
     expect(tabOf(1).textContent).toContain(t("race.lane", { n: 1 }));
     expect(tabOf(2).textContent).toContain(t("terminal.noRecord"));
   });

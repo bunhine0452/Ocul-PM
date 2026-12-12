@@ -126,14 +126,20 @@ describe("터미널 탭", () => {
     expect(store.closed).toEqual([1]);
   });
 
-  it("탭은 끝남 같은 예외만 보이고, 평상 낱말(실행 중)과 시작 뒤 일지 수는 툴팁에 둔다", async () => {
+  it("탭은 끝남 같은 예외만 보이고, 평상 낱말(실행 중)과 시작 뒤 일지 수는 탭 카드에 둔다", async () => {
     store.set([info(1, "zsh"), info(2, "claude", { alive: false, exit_code: 0 })]);
     journal.created = ["2026-10-29T09:00:00Z", "2026-10-29T10:30:00Z", "2026-10-29T11:00:00Z"];
     render(<TerminalScreen projectId={1} workday="20261029" />);
     expect(store.opened).toEqual([]); // 이미 있으면 새로 띄우지 않는다
-    await waitFor(() => expect(screen.getAllByRole("tab").filter((x) => x.title.includes(t("terminal.records", { n: 2 })))).toHaveLength(2));
     expect(screen.queryByText(t("terminal.running"), { exact: false })).toBeNull();
     expect(screen.getAllByText(t("terminal.ended", { code: 0 }), { exact: false }).length).toBeGreaterThan(0);
+    // 탭에 올리면 카드 — 옆 탭으로 옮기면 같은 카드가 따라온다.
+    for (const tab of screen.getAllByRole("tab")) {
+      fireEvent.pointerEnter(tab.parentElement!);
+      const card = await screen.findByRole("tooltip");
+      await waitFor(() => expect(card.textContent).toContain(t("terminal.records", { n: 2 })));
+      fireEvent.pointerLeave(tab.parentElement!);
+    }
   });
 
   it("안의 프로그램이 알린 상태(OSC 7501)를 말하고, 내 손을 기다리면 그 까닭 한 줄을 붙인다", async () => {
@@ -295,11 +301,13 @@ describe("일지 없이 끝난 세션", () => {
     ]);
     render(<TerminalScreen projectId={1} workday="20261029" />);
     const tabs = await screen.findAllByRole("tab");
-    const has = (el: HTMLElement, text: string) => ((el.textContent ?? "") + el.title).includes(text);
-    await waitFor(() => expect(has(tabs[0], t("terminal.records", { n: 1 }))).toBe(true));
-    expect(has(tabs[0], t("terminal.noRecord"))).toBe(false);
-    expect(has(tabs[1], t("terminal.noRecord"))).toBe(true);
-    expect(has(tabs[2], t("terminal.noRecord"))).toBe(false);
+    fireEvent.pointerEnter(tabs[0].parentElement!);
+    const card = await screen.findByRole("tooltip");
+    await waitFor(() => expect(card.textContent).toContain(t("terminal.records", { n: 1 })));
+    expect(card.textContent).not.toContain(t("terminal.noRecord"));
+    expect(tabs[0].textContent).not.toContain(t("terminal.noRecord"));
+    expect(tabs[1].textContent).toContain(t("terminal.noRecord"));
+    expect(tabs[2].textContent).not.toContain(t("terminal.noRecord"));
   });
 });
 
