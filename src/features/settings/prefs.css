@@ -45,6 +45,9 @@
   min-height: 36px; padding: var(--space-2) 0;
   border-bottom: 1px solid var(--sep);
 }
+/* 머리의 동작 단추(「다시 확인」)는 줄의 동작처럼 단추 안 여백만큼 오른쪽 선 밖으로 나간다(아래 `.prefs-head-act`).
+   `.sec-head` 의 넘침 자르기를 그대로 두면 단추의 오른쪽 12px(가리킴 면 · 포커스 테)가 잘린다 (12-13 화면 측정 824<836). */
+.sec-head.prefs-head { overflow: visible; }
 .prefs-head h2 { position: relative; margin: 0; font-size: var(--fs-6); font-weight: var(--fw-bold); }
 .prefs-head-act { position: relative; margin-left: auto; display: flex; gap: var(--space-2); }
 /* 다른 화면에서 이 칸으로 바로 왔다 — 머리 면이 한 번 옅게 섰다 사라진다. 새로 그려질 때만(@starting-style)
