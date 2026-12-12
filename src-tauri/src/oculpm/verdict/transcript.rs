@@ -304,7 +304,7 @@ enum Call {
 }
 
 /// 글자 수로 자른다 (바이트가 아니라 — 한글 경계에서 끊기지 않게).
-fn clip(text: &str, max_chars: usize) -> String {
+pub(super) fn clip(text: &str, max_chars: usize) -> String {
     match text.char_indices().nth(max_chars) {
         Some((at, _)) => text[..at].to_string(),
         None => text.to_string(),

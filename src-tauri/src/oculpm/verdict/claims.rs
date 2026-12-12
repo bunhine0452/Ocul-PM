@@ -135,6 +135,23 @@ pub fn unseen(body: &str, ran: u32) -> Vec<&'static str> {
         .collect()
 }
 
+/// 앞선 기록이 안 것 — `prior`(명령 원장에만 남은 명령의 묶음)에 든 명령은 짚지 않는다. 다 빠진 일지는 내린다.
+pub fn credit_prior(claims: &mut Vec<UnseenClaim>, prior: u32) {
+    if prior == 0 {
+        return;
+    }
+    let ran: Vec<&str> = families()
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| prior & (1 << i) != 0)
+        .map(|(_, f)| f.name)
+        .collect();
+    for c in claims.iter_mut() {
+        c.commands.retain(|name| !ran.contains(name));
+    }
+    claims.retain(|c| !c.commands.is_empty());
+}
+
 /// 검증 칸에 적힌 명령이 실행 기록에 없는 일지 하나.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnseenClaim {
