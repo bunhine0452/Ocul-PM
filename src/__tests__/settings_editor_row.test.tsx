@@ -103,13 +103,14 @@ describe("Open files in row", () => {
 
   it("picking VS Code saves vscode", async () => {
     renderRow();
-    fireEvent.click(screen.getByRole("radio", { name: "VS Code" }));
+    // 고르기 칸은 설정을 읽어 낸 뒤에 선다(12-13).
+    fireEvent.click(await screen.findByRole("radio", { name: "VS Code" }));
     await waitFor(() => expect(fx.settingsSet).toHaveBeenCalledWith("external_editor_command", "vscode"));
   });
 
   it("custom opens a field and saves the command on Enter", async () => {
     renderRow();
-    fireEvent.click(screen.getByRole("radio", { name: t("prefs.display.editorCustom") }));
+    fireEvent.click(await screen.findByRole("radio", { name: t("prefs.display.editorCustom") }));
     expect(fx.settingsSet).not.toHaveBeenCalled();
     const input = screen.getByRole("textbox", { name: t("prefs.display.editorCustom") });
     fireEvent.change(input, { target: { value: "subl %path:%line" } });

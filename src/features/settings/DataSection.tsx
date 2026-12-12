@@ -25,7 +25,7 @@ import { EditorRow } from "./EditorRow";
 import { EgressRow } from "./EgressRow";
 import { KeepAwakeRow } from "./KeepAwakeRow";
 import { WeatherRow } from "./WeatherRow";
-import { useSaveSetting } from "./saveSetting";
+import { useSaveSetting, useSettingsUnread } from "./saveSetting";
 import { PrefsCard, PrefsRow, PrefsSeg, useReportFix } from "./prefsUi";
 
 /** 캐시가 디스크에서 차지하는 몫 — 본체 + WAL. */
@@ -145,6 +145,15 @@ function LanguageRow() {
   const { t } = useT();
   const { settings } = useSettings();
   const save = useSaveSetting();
+  // 설정을 읽어 내기 전에는 고르기 칸을 세우지 않는다(`useSettingsUnread`).
+  const unread = useSettingsUnread();
+  if (unread) {
+    return (
+      <PrefsRow label={t("prefs.display.language")}>
+        <span className="prefs-dim">{unread}</span>
+      </PrefsRow>
+    );
+  }
   return (
     <PrefsRow label={t("prefs.display.language")}>
       <PrefsSeg<Lang>

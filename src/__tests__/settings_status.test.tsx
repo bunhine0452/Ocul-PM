@@ -124,10 +124,11 @@ describe("the four sections", () => {
     }
   });
 
-  it("choices are radio groups", () => {
+  it("choices are radio groups", async () => {
     renderPage();
     const display = section(t("prefs.display.title"));
-    expect(within(display).getByRole("radiogroup", { name: t("prefs.display.brightness") })).toBeTruthy();
+    // 고르기 칸은 설정을 읽어 낸 뒤에 선다(12-13).
+    expect(await within(display).findByRole("radiogroup", { name: t("prefs.display.brightness") })).toBeTruthy();
     expect(within(display).queryByRole("tablist")).toBeNull();
   });
 });
@@ -169,7 +170,7 @@ describe("agents", () => {
 describe("app icon", () => {
   it("arrow keys only preview — Enter picks once", async () => {
     renderPage();
-    const group = within(section(t("prefs.display.title"))).getByRole("radiogroup", { name: t("prefs.display.appIcon") });
+    const group = await within(section(t("prefs.display.title"))).findByRole("radiogroup", { name: t("prefs.display.appIcon") });
     for (let i = 0; i < 3; i++) fireEvent.keyDown(group, { key: "ArrowRight" });
     const iconWrites = () => fx.settingsSet.mock.calls.filter(([k]) => k === "app_icon");
     expect(iconWrites()).toHaveLength(0);

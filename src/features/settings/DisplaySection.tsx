@@ -13,7 +13,7 @@ import { useT } from "@/i18n";
 import { isMac } from "@/lib/platform";
 import type { Theme } from "@/lib/settings";
 import { AppIconPicker } from "./AppIconPicker";
-import { useSaveSetting } from "./saveSetting";
+import { useSaveSetting, useSettingsUnread } from "./saveSetting";
 import { PrefsCard, PrefsRow, PrefsSeg } from "./prefsUi";
 
 const SCALES = ["0.9", "1", "1.1", "1.25"] as const;
@@ -33,12 +33,16 @@ export function DisplaySection({ id, arrived }: { id: string; arrived?: number }
   const { t } = useT();
   const { settings } = useSettings();
   const save = useSaveSetting();
+  // 설정을 읽어 내기 전에는 고르기 칸을 세우지 않는다 — 그때의 값은 기본값이라 모르는 것을 골라진 것으로 그린다.
+  const unread = useSettingsUnread();
+  const unreadNote = unread ? <span className="prefs-dim">{unread}</span> : null;
   const brightness: Brightness | null =
     settings.theme === "system" || settings.theme === "light" || settings.theme === "dark" ? settings.theme : null;
 
   return (
     <PrefsCard id={id} title={t("prefs.display.title")} arrived={arrived}>
       <PrefsRow label={t("prefs.display.brightness")}>
+        {unreadNote ?? (
         <PrefsSeg<Brightness>
           label={t("prefs.display.brightness")}
           value={brightness}
@@ -49,18 +53,21 @@ export function DisplaySection({ id, arrived }: { id: string; arrived?: number }
           ]}
           onChange={(next) => save("theme", next)}
         />
+        )}
       </PrefsRow>
       <PrefsRow label={t("prefs.display.textSize")}>
+        {unreadNote ?? (
         <PrefsSeg<Scale>
           label={t("prefs.display.textSize")}
           value={nearestScale(settings.uiScale)}
           options={SCALES.map((s) => ({ id: s, label: `${Math.round(Number(s) * 100)}%` }))}
           onChange={(next) => save("uiScale", Number(next))}
         />
+        )}
       </PrefsRow>
       {isMac() ? (
         <PrefsRow label={t("prefs.display.appIcon")} meta={t("prefs.display.appIconMeta")}>
-          <AppIconPicker value={settings.appIcon} onChange={(next) => save("appIcon", next)} />
+          {unreadNote ?? <AppIconPicker value={settings.appIcon} onChange={(next) => save("appIcon", next)} />}
         </PrefsRow>
       ) : null}
     </PrefsCard>
