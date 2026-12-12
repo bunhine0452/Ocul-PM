@@ -8,7 +8,7 @@
  * 픽스처 글자는 영어다 — 시험 파일의 한글 리터럴은 lint:i18n 의 허용 목록을 늘려야 한다. 화면 문장은
  * 시험이 `t()` 로 사전에서 읽는다.
  */
-import type { ClaudePluginStatus, DigestPlan, JournalEntrySummary, TodayDigest } from "@/lib/bindings";
+import type { ClaudePluginStatus, DigestPlan, JournalEntrySummary, TodayDigest, WeakenedFile } from "@/lib/bindings";
 
 export const WORKDAY = (() => {
   const d = new Date();
@@ -38,6 +38,8 @@ function defaults() {
     dispatchCalls: [] as Array<[string, string]>,
     localOnly: null as unknown,
     arrived: null as unknown,
+    /** 검증을 약하게 만든 변경 (`today_weakened`). */
+    weakened: [] as WeakenedFile[],
     /** 명령 이름(camelCase) → 부른 횟수. */
     calls: {} as Record<string, number>,
     /** 이 명령은 실패한다. */
@@ -160,6 +162,8 @@ export function bindingsMock() {
             return () => respond(name, () => fx.localOnly);
           case "todayArrived":
             return () => respond(name, () => fx.arrived);
+          case "todayWeakened":
+            return () => respond(name, () => fx.weakened);
           case "oculpmCompareWorkday":
             return () =>
               respond(name, () => ({

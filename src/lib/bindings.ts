@@ -194,6 +194,13 @@ export const commands = {
 	/**  그날 일지 중 동료가 git 으로 더한 것과 그 사람 (`git::authors`). 기록을 안 올리는 저장소면 빈 목록. */
 	todayTeammates: (projectId: number, workday: string) => typedError<TeamJournal[], string>(__TAURI_INVOKE("today_teammates", { projectId, workday })),
 	/**
+	 *  검증을 약하게 만든 변경 — 오늘(`since`, epoch 초) 첫 커밋 앞부터 지금 작업 트리까지(새 파일 포함)에서 시험
+	 *  건너뛰기 · 시험 줄 순감소 · 시험 파일 삭제 · 실패 삼키기 · 커버리지 문턱 낮춤을 파일마다 (`git::weakened`).
+	 *  규칙은 PR 영수증과 같은 표(`weakened_rules.json`). 판정은 바꾸지 않는다. git 은 읽기만 · 네트워크 0 —
+	 *  저장소가 아니거나 못 읽으면 빈 목록.
+	 */
+	todayWeakened: (projectId: number, since: number) => typedError<WeakenedFile[], string>(__TAURI_INVOKE("today_weakened", { projectId, since })),
+	/**
 	 *  이 창에 세션을 연다 — 프로젝트 루트에서 사용자의 로그인 셸. `prompt` 가 있으면 그
 	 *  프롬프트로 `claude` 를 바로 실행한다(오늘·계획의 「다음」). 빈 문자열이면 그냥 `claude`
 	 *  (계획의 「끝까지」가 입력 대기 신호 뒤에 `/goal …` 을 넣는다). 출력·끝은 `on_event` 로.
@@ -2769,6 +2776,26 @@ export type WatcherSchedStats = {
 };
 
 export type WatcherStateView = "running" | "stopped" | "error";
+
+/**  파일 하나 — 경로(프로젝트 루트 기준, `/` 구분) → 약화 종류들. 변경 화면이 파일 단위로 쓸 모양이다. */
+export type WeakenedFile = {
+	path: string,
+	hits: WeakenedHit[],
+};
+
+export type WeakenedHit = {
+	kind: WeakenedKind,
+	/**  건너뛰기 · 삼키기 · 문턱은 새로 넣은 수, 시험 줄 순감소는 줄 수, 삭제는 1. */
+	count: number,
+	/**  처음 걸린 더한 줄의 새 파일 줄 번호 — 줄 수 · 삭제처럼 파일 단위면 `None`. */
+	line: number | null,
+};
+
+/**
+ *  약화의 종류 — 표의 순서(건너뛰기 · 시험 줄 순감소 · 시험 파일 삭제 · 실패 삼키기 · 커버리지 문턱 낮춤)가 곧
+ *  한 파일 안의 순서다.
+ */
+export type WeakenedKind = "skip" | "shrink" | "deleted" | "swallow" | "coverage";
 
 export type WeatherNow = {
 	/**  설정에서 고른 곳의 이름 (서버에 보내지 않는다). */

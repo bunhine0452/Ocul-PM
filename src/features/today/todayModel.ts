@@ -21,6 +21,8 @@ import type {
   TermInfo,
   TodayDigest,
   UnseenClaimSignal,
+  WeakenedFile,
+  WeakenedKind,
 } from "@/lib/bindings";
 
 // 일지 하나의 검증 상태는 일지 화면과 한 정의다(`oculpm/evidenceState` — 영수증 규칙 4). 예전엔 여기에
@@ -32,6 +34,8 @@ export type TodayException =
   | { kind: "waiting"; key: string; session: TermInfo }
   | { kind: "hookWaiting"; key: string; item: ClaudeWaiting }
   | { kind: "verdict"; key: string; plan: DigestPlan; verdict: PlanVerdict }
+  /** 오늘 변경이 검증을 약하게 만들었다 — 시험 건너뛰기 · 시험 줄 순감소 · 실패 삼키기 · 문턱 낮춤 (`git/weakened.rs`). */
+  | { kind: "weakened"; key: string; files: WeakenedFile[] }
   | { kind: "stale"; key: string; plan: DigestPlan; verdict: PlanVerdict; files: string[] }
   | { kind: "elsewhere"; key: string; plan: DigestPlan; verdict: PlanVerdict; os: string }
   | { kind: "autoBlocked"; key: string; items: ClaudeBlocked[] }
@@ -51,6 +55,7 @@ export const EXCEPTION_ORDER: readonly ExceptionKind[] = [
   "waiting",
   "hookWaiting",
   "verdict",
+  "weakened",
   "stale",
   "elsewhere",
   "autoBlocked",
@@ -84,6 +89,8 @@ export interface ExceptionInput {
   autoBlocked?: readonly ClaudeBlocked[];
   /** 검증 칸에 적힌 명령을 그 대화의 실행 기록에서 못 찾은 일지 (Stop 훅의 증거 대조). */
   unseenClaims?: readonly UnseenClaimSignal[];
+  /** 오늘 변경(오늘 커밋 + 커밋 전 + 새 파일) 가운데 검증을 약하게 만든 파일. `null` = 모름. */
+  weakened?: readonly WeakenedFile[] | null;
 }
 
 /** 같은 계획의 항목끼리 — 사람 몫이 열 개여도 계획마다 한 행이다. 순서는 처음 본 순서. */
@@ -121,6 +128,11 @@ export function buildExceptions(input: ExceptionInput): TodayException[] {
     if (plan.last_verdict && !plan.last_verdict.passed) {
       out.push({ kind: "verdict", key: `verdict:${plan.plan_id}`, plan, verdict: plan.last_verdict });
     }
+  }
+  // 검증을 약하게 만든 변경 — 실패는 아니지만 다음 ✓ 가 무엇을 말하는지를 바꾼다(건너뛴 시험은 통과로 센다). 실패
+  // 다음에 한 줄, 파일이 몇이든. 판정은 그대로다.
+  if (input.weakened && input.weakened.length > 0) {
+    out.push({ kind: "weakened", key: "weakened", files: [...input.weakened] });
   }
   // ✓ 였지만 그 뒤에 이 계획이 다룬 파일이 다시 저장됐다 — 그 ✓ 는 지금 코드를 말하지 않는다. 실패 다음.
   for (const plan of input.digest.plans) {
@@ -169,6 +181,19 @@ export function buildExceptions(input: ExceptionInput): TodayException[] {
     out.push({ kind: "plugin", key: "plugin", installed, bundled, ahead });
   }
   return out;
+}
+
+/** 약화 종류의 차례 — 백엔드 표(`weakened_rules.json`)와 같다. 한 줄 요약이 이 순서로 선다. */
+export const WEAKENED_KINDS: readonly WeakenedKind[] = ["skip", "shrink", "deleted", "swallow", "coverage"];
+
+/** 종류마다의 합 — 0 인 종류는 싣지 않는다. */
+export function weakenedTotals(files: readonly WeakenedFile[]): { kind: WeakenedKind; count: number }[] {
+  const sum = new Map<WeakenedKind, number>();
+  for (const f of files) for (const h of f.hits) sum.set(h.kind, (sum.get(h.kind) ?? 0) + h.count);
+  return WEAKENED_KINDS.flatMap((kind) => {
+    const count = sum.get(kind);
+    return count ? [{ kind, count }] : [];
+  });
 }
 
 const OS_LABEL: Record<string, string> = { mac: "macOS", windows: "Windows", linux: "Linux" };

@@ -20,6 +20,7 @@ import {
   type PlanSummary,
   type TeamJournal,
   type TodayDigest,
+  type WeakenedFile,
 } from "@/lib/bindings";
 
 export const planApi = {
@@ -73,6 +74,13 @@ export const planApi = {
    */
   todayArrived: (projectId: number, sinceMs: number): Promise<Arrived | null> =>
     call("today_arrived", commands.todayArrived(projectId, Math.floor(sinceMs / 1000))),
+
+  /**
+   * 검증을 약하게 만든 변경 — `sinceMs`(그날의 시작) 뒤 첫 커밋 앞부터 지금 작업 트리까지에서 시험 건너뛰기 · 시험 줄
+   * 순감소 · 실패 삼키기 · 커버리지 문턱 낮춤을 파일마다. 저장소가 아니면 빈 목록 (`git/weakened.rs`).
+   */
+  todayWeakened: (projectId: number, sinceMs: number): Promise<WeakenedFile[]> =>
+    call("today_weakened", commands.todayWeakened(projectId, Math.floor(sinceMs / 1000))),
 
   /** 항목 하나를 에이전트에게 넘길 프롬프트 — 붙여 넣는 것은 사용자다. */
   dispatchPrompt: (projectId: number, planId: string, itemId: string): Promise<DispatchPrompt> =>

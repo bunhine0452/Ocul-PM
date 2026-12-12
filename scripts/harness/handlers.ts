@@ -373,6 +373,7 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
     today_arrived: () => null,
     today_local_only: () => ({ uncommitted: changes.length, records: 0, unpushed: 3, unpushed_records: 2 }),
     today_teammates: () => [],
+    today_weakened: () => [],
 
     // ---- git · diff
     git_status: () => ({ is_git_repo: true, git_missing: false, head_branch: "main", remotes: [] }),

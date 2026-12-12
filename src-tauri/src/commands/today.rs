@@ -74,3 +74,24 @@ pub async fn today_teammates(
         .await
         .map_err(|e| e.to_string())
 }
+
+/// 검증을 약하게 만든 변경 — 오늘(`since`, epoch 초) 첫 커밋 앞부터 지금 작업 트리까지(새 파일 포함)에서 시험
+/// 건너뛰기 · 시험 줄 순감소 · 시험 파일 삭제 · 실패 삼키기 · 커버리지 문턱 낮춤을 파일마다 (`git::weakened`).
+/// 규칙은 PR 영수증과 같은 표(`weakened_rules.json`). 판정은 바꾸지 않는다. git 은 읽기만 · 네트워크 0 —
+/// 저장소가 아니거나 못 읽으면 빈 목록.
+#[tauri::command]
+#[specta::specta]
+pub async fn today_weakened(
+    db: State<'_, Db>,
+    project_id: u32,
+    since: u32,
+) -> Result<Vec<crate::git::weakened::WeakenedFile>, String> {
+    let project = db
+        .get_project(project_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let root = std::path::PathBuf::from(project.root_path);
+    tokio::task::spawn_blocking(move || crate::git::weakened::today(&root, since))
+        .await
+        .map_err(|e| e.to_string())
+}

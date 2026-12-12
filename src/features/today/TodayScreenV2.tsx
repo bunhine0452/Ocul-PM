@@ -165,6 +165,15 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     [ws, onNavigate],
   );
 
+  // 변경 화면의 그 파일로 — 건너온 한 번짜리 지정(`diffActivePath`)을 변경 화면이 풀어 고른다(11-15 #diff-handoff).
+  const openDiffAt = useCallback(
+    (path: string) => {
+      ws?.setState((prev) => ({ ...prev, diffActivePath: path }));
+      onNavigate("diff");
+    },
+    [ws, onNavigate],
+  );
+
   const openEntry = useCallback(
     (entry: Pick<JournalEntrySummary, "relative_path">) => {
       if (onOpenEntry) onOpenEntry({ relative_path: entry.relative_path });
@@ -373,6 +382,8 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
       }
       case "unrecorded":
         return [{ id: "diff", label: t("today.check.viewChanges"), run: () => onNavigate("diff") }];
+      case "weakened":
+        return [{ id: "diff", label: t("today.check.viewChanges"), run: () => openDiffAt(ex.files[0].path) }];
       case "silent": {
         // 일지 없이 끝난 대화 — 볼 변경이 아니라 맡길 일지다. 그 대화의 id 를 넘겨 일지 한 건을 부탁한다.
         const id = `ask:${ex.key}`;
