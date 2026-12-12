@@ -10,9 +10,11 @@ use tempfile::tempdir;
 #[tokio::test]
 async fn acquire_recovers_an_empty_or_cut_lock_file() {
     let dir = tempdir().unwrap();
-    let cases: [(&str, &[u8]); 2] = [
+    let cases: [(&str, &[u8]); 3] = [
         ("empty.lock", b""),
         ("cut.lock", b"{ \"schema_version\": 1, \"pid\""),
+        // UTF-8 이 아닌 바이트 — 예전에는 `read_to_string` 이 `InvalidData` 로 실패했다.
+        ("not-utf8.lock", b"\xff\xfe\x00{"),
     ];
     for (name, bytes) in cases {
         let path = dir.path().join(name);
@@ -57,11 +59,12 @@ fn parse_existing_reads_a_well_formed_lock() {
     let text = format!(
         "{{\"schema_version\":1,\"pid\":7,\"hostname\":\"h\",\"started_at\":\"{now}\",\"heartbeat_at\":\"{now}\"}}"
     );
-    let (lock, age) = parse_existing(&text).expect("well-formed lock parses");
+    let (lock, age) = parse_existing(text.as_bytes()).expect("well-formed lock parses");
     assert_eq!(lock.pid, 7);
     assert!(age <= 5, "방금 쓴 하트비트의 나이: {age}");
-    assert!(parse_existing("").is_none());
-    assert!(parse_existing("{ not json").is_none());
+    assert!(parse_existing(b"").is_none());
+    assert!(parse_existing(b"{ not json").is_none());
+    assert!(parse_existing(b"\xff\xfe").is_none());
 }
 
 /// 파일이 없거나 깨져 있으면 **인계로 보지 않는다** — 그렇게 읽으면
