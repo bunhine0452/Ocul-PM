@@ -49,21 +49,7 @@ pub fn uncommitted_changes(root: &Path) -> Vec<GitChange> {
             Err(_) => continue,
         };
 
-        let mut tokens = out.split('\0');
-        while let Some(entry) = tokens.next() {
-            // `-z` entries are `XY<space>PATH`. A rename/copy (X in {R,C}) is
-            // followed by a separate NUL-terminated token holding the original
-            // path — consume it so it isn't parsed as its own entry.
-            if entry.len() < 4 {
-                continue;
-            }
-            let bytes = entry.as_bytes();
-            let x = bytes[0] as char;
-            let y = bytes[1] as char;
-            let raw = &entry[3..];
-            if x == 'R' || x == 'C' {
-                let _ = tokens.next();
-            }
+        for (x, y, raw) in porcelain_rows(&out) {
             // `None` = 저장소가 함께 바꾼 **프로젝트 밖** 파일 (여기서 뺀다).
             if let Some(path) = nesting::rebase(&nesting, raw) {
                 changes.push(GitChange {
@@ -74,6 +60,29 @@ pub fn uncommitted_changes(root: &Path) -> Vec<GitChange> {
         }
     }
     changes
+}
+
+/// `status --porcelain=v1 -z` 토큰 → (X, Y, 경로). 항목은 `XY<space>PATH` 이고, 이름 바꾸기 · 복사에는 원래 경로가
+/// 토큰 하나로 따라온다 — 색인(X)에서든 **작업 트리(Y, `git add -N` 뒤의 ` R`)에서든**. 예전엔 X 만 봐서 ` R` 의
+/// 원래 경로를 항목으로 읽었다: 없는 파일이 목록에 섰고, 넷째 바이트가 한글 가운데인 이름에서는 자르다 죽었다.
+fn porcelain_rows(out: &str) -> Vec<(char, char, &str)> {
+    let mut rows = Vec::new();
+    let mut tokens = out.split('\0');
+    while let Some(entry) = tokens.next() {
+        let bytes = entry.as_bytes();
+        if bytes.len() < 4 {
+            continue;
+        }
+        let (x, y) = (bytes[0] as char, bytes[1] as char);
+        let Some(raw) = entry.get(3..) else {
+            continue;
+        };
+        if matches!(x, 'R' | 'C') || matches!(y, 'R' | 'C') {
+            let _ = tokens.next();
+        }
+        rows.push((x, y, raw));
+    }
+    rows
 }
 
 /// Files changed by the most recent commit (`HEAD~1..HEAD`, or against the empty
@@ -193,4 +202,26 @@ pub(super) fn porcelain_op(x: char, y: char) -> &'static str {
         return "A";
     }
     "M"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::porcelain_rows;
+
+    /// 작업 트리에서 바뀐 이름(` R`)도 원래 경로 토큰이 따라온다 — 그것을 항목으로 읽지 않는다.
+    #[test]
+    fn a_worktree_rename_also_carries_its_original_path() {
+        let out = " R new.txt\0a한글.txt\0R  b.txt\0old-b.txt\0?? c\0 M 한.md\0";
+        assert_eq!(
+            porcelain_rows(out),
+            vec![
+                (' ', 'R', "new.txt"),
+                ('R', ' ', "b.txt"),
+                ('?', '?', "c"),
+                (' ', 'M', "한.md"),
+            ]
+        );
+        // 어긋난 토큰이 와도 글자 가운데를 자르지 않는다.
+        assert!(porcelain_rows("a한글.txt\0").is_empty());
+    }
 }
