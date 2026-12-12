@@ -86,6 +86,21 @@ fn render_unified_diff_truncation_respects_byte_budget_for_multibyte_text() {
     );
 }
 
+/// 스냅샷 갈래의 맥락 (12-12 #fold-context) — 평소(3)엔 바뀐 줄에서 먼 안 바뀐 줄이 빠지고, 크게 물으면 파일 첫 줄 ·
+/// 끝 줄까지 들어온다. git 갈래의 `--unified=N` 과 같은 뜻이다.
+#[test]
+fn render_unified_diff_capped_widens_the_context_on_request() {
+    let prev: String = (1..=40).map(|i| format!("line {i}\n")).collect();
+    let next = prev.replace("line 20\n", "line twenty\n");
+    let narrow = render_unified_diff_capped("a.txt", &prev, &next, 65_536, 3).text;
+    assert!(narrow.contains(" line 17\n"), "{narrow}");
+    assert!(!narrow.contains(" line 16\n"), "{narrow}");
+    let wide = render_unified_diff_capped("a.txt", &prev, &next, 65_536, 100_000).text;
+    assert!(wide.contains(" line 1\n"), "{wide}");
+    assert!(wide.contains(" line 40\n"), "{wide}");
+    assert!(wide.contains("+line twenty\n"), "{wide}");
+}
+
 #[test]
 fn porcelain_op_maps_status_pairs() {
     // Untracked file (`?? path`).
