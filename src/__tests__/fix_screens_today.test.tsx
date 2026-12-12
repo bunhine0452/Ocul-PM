@@ -1,4 +1,4 @@
-// 최종 검수 고침 (11-15 fix-screens) — 오늘 화면. 「올리기 맡기기」 는 수 줄 밖의 보통 단추(V-01), 「읽음 표시」 는
+// 최종 검수 고침 (11-15 fix-screens) — 오늘 화면. 「올리기 맡기기」 는 수 밖의 조용한 단추(V-01, 12-13 머리 끝), 「읽음 표시」 는
 // 일지 · 변경과 같은 모양 · 같은 이름(V-06), 「계획별/시간순」 은 앱의 라디오 묶음(RC-19)이다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 vi.mock("@/lib/bindings", async () => (await import("./todayFixture")).bindingsMock());
 vi.mock("@/features/terminal/runPrompt", () => ({ runPromptInTerminal: async () => {} }));
 
-import { TodayNumbers } from "@/features/today/TodaySide";
+import { TodaySync } from "@/features/today/TodaySide";
 import { TodayWork } from "@/features/today/TodayWork";
 import { __resetTodayStoreForTests } from "@/features/today/useTodayExceptions";
 import { t } from "@/i18n";
@@ -22,18 +22,15 @@ afterEach(() => {
 });
 
 describe("V-01 — 'ask Claude to push' is an action outside the number line", () => {
-  it("the numbers stay links that move screens; the hand-off is a normal button with the terminal icon after them", () => {
+  it("the number stays a link that moves screens; the hand-off is a quiet button with the terminal icon after it", () => {
     const onHandOff = vi.fn();
     const { container } = render(
-      <div className="tdy-day">
-        <TodayNumbers
-          mine={[]}
-          plans={[]}
+      <div className="tdy-tally">
+        <TodaySync
           arrived={null}
           local={{ uncommitted: 5, records: 2, unpushed: 3, unpushed_records: 1 }}
           now={Date.now()}
           opening={false}
-          onOpenPlan={vi.fn()}
           onOpenEntry={vi.fn()}
           onOpenDiff={vi.fn()}
           onHandOff={onHandOff}
@@ -47,7 +44,7 @@ describe("V-01 — 'ask Claude to push' is an action outside the number line", (
     expect(handoff.className).toContain("btn");
     expect(handoff.className).toContain("sm");
     expect(handoff.querySelector("svg")).not.toBeNull();
-    expect(handoff.closest(".tdy-day")).toBe(container.firstElementChild);
+    expect(handoff.closest(".tdy-tally")).toBe(container.firstElementChild);
     // 수 줄의 단추는 화면을 옮기는 수뿐이다.
     expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([t("today.nums.local", { n: 3 })]);
     fireEvent.click(handoff);
@@ -56,14 +53,11 @@ describe("V-01 — 'ask Claude to push' is an action outside the number line", (
 
   it("while the terminal opens the button says so and does not take a second press", () => {
     render(
-      <TodayNumbers
-        mine={[]}
-        plans={[]}
+      <TodaySync
         arrived={null}
         local={{ uncommitted: 0, records: 0, unpushed: 2, unpushed_records: 2 }}
         now={Date.now()}
         opening
-        onOpenPlan={vi.fn()}
         onOpenEntry={vi.fn()}
         onOpenDiff={vi.fn()}
         onHandOff={vi.fn()}

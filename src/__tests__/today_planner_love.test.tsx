@@ -162,9 +162,9 @@ describe("the plan list puts exceptions first", () => {
     expect(quiet.container.querySelectorAll(".plv-li")).toHaveLength(2);
   });
 
-  it("names the close group the way Today's number does", () => {
-    expect(ko["today.nums.closable"]).toBe(`${ko["plan.list.groupClosable"]} {n}`);
-    expect(en["today.nums.closable"]).toBe(`${en["plan.list.groupClosable"]} {n}`);
+  it("is the one place that counts plans to close — Today no longer keeps its own number (12-13)", () => {
+    expect("today.nums.closable" in ko).toBe(false);
+    expect("today.nums.closable" in en).toBe(false);
   });
 });
 
@@ -172,8 +172,9 @@ describe("one count for plans to close", () => {
   it("leaves out a finished plan whose check failed — the list holds it under needs-your-eyes, so Today does not count it twice", async () => {
     const closable = (id: string, over: object = {}) => plan(id, { title: `plan ${id}`, closable: true, ...over });
     fx.digest = digest({ plans: [closable("ok"), closable("bad", { last_verdict: failed })] });
-    renderToday();
-    expect(await screen.findByRole("button", { name: t("today.nums.closable", { n: 1 }) })).toBeInTheDocument();
+    const { container } = renderToday();
+    await screen.findByRole("region", { name: t("today.check.title") });
+    expect(container.textContent).not.toContain(t("plan.list.groupClosable"));
     expect(inCloseGroup({ closable: true, last_verdict: failed })).toBe(false);
     expect(inCloseGroup({ closable: true })).toBe(true);
     expect(inCloseGroup({})).toBe(false);

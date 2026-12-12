@@ -3,7 +3,8 @@
 // 「먼저 볼 것」 밖에 한 줄이 넷까지 쌓이던 것(내 차례 · 닫을 계획 · 받아 온 일지 · 이 기기에만)을 날짜 줄
 // 오른쪽의 수 한 줄로, 따로 카드였던 「다음」 을 먼저 볼 것 목록의 마지막 행으로, 오른쪽 칸에 있던 「검증
 // 없이 끝난 일지」 를 왼쪽 기둥으로(5행 + N건 더) 옮겼다. 날짜 줄의 「기록 N건」 은 오늘 한 일 머리와 같은
-// 수를 두 번 말해 걷었다.
+// 수를 두 번 말해 걷었다. 12-13: 날짜 줄이 걷혔다 — 내 차례는 계획 묶음 머리로, 닫을 계획은 계획 화면 목록으로,
+// 다른 기기와 주고받은 것은 머리 숫자 말 끝의 조용한 링크 하나로.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
@@ -12,6 +13,7 @@ vi.mock("@/features/terminal/runPrompt", () => ({ runPromptInTerminal: async () 
 
 import { __resetTodayStoreForTests } from "@/features/today/useTodayExceptions";
 import { t } from "@/i18n";
+import { ko } from "@/i18n/ko";
 import { digest, entry, fx, plan, resetFx } from "./todayFixture";
 import { DATE_LABEL, renderToday } from "./todayRender";
 
@@ -49,8 +51,8 @@ describe("one column on the left, only the day's work on the right", () => {
   });
 });
 
-describe("the date line carries one line of numbers", () => {
-  it("has no loose lines — one number line, each number a link, zeros left out", async () => {
+describe("numbers that are not exceptions live where they belong (12-13)", () => {
+  it("my turn heads the plans section, plans to close are left to the plan list, and one sync link ends the tally", async () => {
     fx.digest = digest({
       plans: [plan("a"), plan("b", { closable: true })],
       needs_user: [
@@ -63,27 +65,25 @@ describe("the date line carries one line of numbers", () => {
     const { container, onNavigate } = renderToday();
     const mine = await screen.findByRole("button", { name: t("today.nums.mine", { n: 2 }) });
     expect(container.querySelectorAll(".tdy-mine")).toHaveLength(0);
-    expect(container.querySelectorAll(".tdy-nums")).toHaveLength(1);
-    const nums = container.querySelector(".tdy-nums") as HTMLElement;
-    expect(nums.closest(".tdy-day")).not.toBeNull();
+    expect(mine.closest("section")?.getAttribute("aria-labelledby")).toBe("tdy-plans-h");
     // 「이 기기에만」 은 다른 기기에 없는 기록 파일 — 커밋했지만 안 올린 일지도 센다. 커밋 안 한 코드(12)는 세지 않는다.
-    expect(within(nums).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      t("today.nums.mine", { n: 2 }),
-      t("today.nums.closable", { n: 1 }),
-      t("today.nums.arrived", { n: 1 }),
-      t("today.nums.local", { n: 1 }),
-    ]);
+    // 받아 온 일지는 이 기기에만 있는 것이 있으면 그 자리를 내준다 — 숫자 말 끝의 링크는 하나다.
+    expect(container.querySelectorAll(".tdy-sync")).toHaveLength(1);
+    const sync = container.querySelector(".tdy-sync") as HTMLElement;
+    expect(sync.closest(".tdy-tally")).not.toBeNull();
+    expect(within(sync).getAllByRole("button").map((b) => b.textContent)).toEqual([t("today.nums.local", { n: 1 })]);
+    expect(container.textContent).not.toContain(ko["plan.list.groupClosable"]);
     fireEvent.click(mine);
     expect(onNavigate).toHaveBeenCalledWith("planner");
   });
 
-  it("drops the 'N records' count from the date line", async () => {
+  it("has no date line — the head is the count, its name and the tally", async () => {
     fx.entries = [entry(1), entry(2), entry(3)];
     const { container } = renderToday();
     await screen.findByRole("region", { name: t("today.work.title") });
-    const day = container.querySelector(".tdy-day") as HTMLElement;
-    expect(day.textContent).toBe(DATE_LABEL);
-    expect(day.querySelector("b")).toBeNull();
+    expect(container.querySelector(".tdy-day")).toBeNull();
+    expect(container.querySelector(".tdy-body")?.textContent).not.toContain(DATE_LABEL);
+    expect(container.querySelector(".tdy-hero h1")?.textContent).toBe(t("today.hero.title"));
   });
 });
 

@@ -292,7 +292,7 @@ describe("확인할 것 — 종류와 순서", () => {
     expect(runs[0]).toBe(t("today.check.recheckHerePrompt", { plan: "a", check: "pnpm test", os: "macOS" }));
   });
 
-  it("이 기기에만 있는 기록은 날짜 줄의 수 하나 — 배지에 안 세고, 누르면 변경 화면 (11-13 · 11-15)", async () => {
+  it("이 기기에만 있는 기록은 숫자 말 끝의 조용한 링크 하나 — 배지에 안 세고, 누르면 변경 화면 (11-13 · 12-13)", async () => {
     fx.localOnly = { uncommitted: 5, records: 2, unpushed: 3, unpushed_records: 0 };
     const { onNavigate } = renderToday();
     const open = await screen.findByRole("button", { name: t("today.nums.local", { n: 2 }) });
@@ -316,22 +316,20 @@ describe("확인할 것 — 종류와 순서", () => {
     expect(onOpenEntry).toHaveBeenCalledWith({ relative_path: "20261112/Bugs/0327_bug_b.md" });
   });
 
-  it("남은 항목이 없는 계획은 「닫을 계획 N」 수 하나 — 누르면 그 계획이 열린다 (11-14)", async () => {
+  it("남은 항목이 없는 계획은 오늘에 수가 없다 — 계획 화면 목록의 「닫을 계획」 무리가 말한다 (11-14 → 12-13)", async () => {
     fx.digest = digest({ plans: [plan("open"), plan("done-a", { closable: true }), plan("done-b", { closable: true })] });
-    const { onNavigate } = renderToday();
-    const open = await screen.findByRole("button", { name: t("today.nums.closable", { n: 2 }) });
-    expect(open.title).toBe(t("today.closable.hint"));
+    const { container } = renderToday();
+    await screen.findByRole("region", { name: t("today.check.title") });
     // 행도 배지도 아니다 — 닫는 것은 급한 일이 아니다.
     expect(within(checkCard()).queryAllByRole("listitem")).toHaveLength(0);
-    fireEvent.click(open);
-    expect(onNavigate).toHaveBeenCalledWith("planner");
+    expect(container.textContent).not.toContain(t("plan.list.groupClosable"));
   });
 
-  it("닫을 계획이 없으면 그 수는 없다 — 다른 수도 없으면 수 줄이 통째로 없다", async () => {
+  it("주고받은 것이 없으면 숫자 말 끝의 링크는 없다", async () => {
     fx.digest = digest({ plans: [plan("open")] });
     const { container } = renderToday();
     await screen.findByRole("region", { name: t("today.check.title") });
-    expect(container.querySelector(".tdy-nums")).toBeNull();
+    expect(container.querySelector(".tdy-sync")).toBeNull();
   });
 
   it("동료가 git 으로 올린 일지는 그 사람 이름을 단다 — 내 에이전트의 일이 아니다", async () => {
@@ -370,7 +368,7 @@ describe("확인할 것 — 종류와 순서", () => {
     expect(unread).toHaveLength(1);
     expect(unread[0].querySelector(".chip")).toBeNull();
     expect(within(unread[0]).getByText("새 폴더 감시 경합")).toBeInTheDocument();
-    // 내 차례는 행이 아니라 날짜 줄의 수 하나 — 문장(계획 수와 항목 수)은 툴팁.
+    // 내 차례는 행이 아니라 계획 묶음 머리의 수 하나 — 문장(계획 수와 항목 수)은 툴팁.
     expect(screen.getByRole("button", { name: t("today.nums.mine", { n: 1 }) }).title).toBe(t("today.mine.line", { p: 1, n: 1 }));
     const card = checkCard();
     // 판정 실패 행은 결과 끝 줄(에이전트의 말이 아니라)을 보여 준다.

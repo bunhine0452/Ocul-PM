@@ -6,9 +6,9 @@
  * 선 일은 한 줄로 접히고, 확인 명령의 결과(완료 조건이 참인가)는 에이전트의 말이 아니라
  * 그 명령이 찍은 끝 줄이다.
  *
- *   날짜 줄    날짜 · 오른쪽에 수 한 줄(내 차례 · 닫을 계획 · 받아 온 일지 · 이 기기에만)
+ *   머리      큰 수 · 「볼 것」 · 숫자 말 한 줄(끝에 다른 기기와 주고받은 것 하나) · 오른쪽에 지난 7일
  *   왼쪽 칸    (첫 기록 전이면 세 걸음) → 먼저 볼 것(마지막 행이 「다음」) → 검증 없이 끝난 일지 → 지금 일하는 중
- *   오른쪽 칸  오늘 한 일
+ *   오른쪽 칸  오늘 한 일 · 계획(머리에 내 차례)
  *   맨 끝      단축키 한 줄
  *
  * 틀은 처음부터 하나다 — 값이 도착해도, 오른쪽 칸이 비어도 폭이 바뀌지 않는다. 값은 프로젝트별 저장소
@@ -58,7 +58,8 @@ import { BranchReceiptButton } from "@/features/diff/ReceiptButton";
 import { TodayExceptions, TodayUnread, type RowAction, type RowNav } from "./TodayExceptions";
 import { FirstSteps } from "./FirstSteps";
 import { InitReceipt } from "./InitReceipt";
-import { LiveCard, TodayNumbers, liveTerm } from "./TodaySide";
+import { LiveCard, TodaySync, liveTerm } from "./TodaySide";
+import { TodayHero } from "./TodayHero";
 import { TodayWork } from "./TodayWork";
 import { TodayWeek } from "./TodayWeek";
 import { TodayPlans } from "./TodayPlans";
@@ -658,40 +659,36 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
           ) : (
             <div className="tdy-body">
               <div className="tdy-col">
-                {/* 머리(12-06) — 볼 것의 수가 이 화면에서 가장 큰 글자다. 낱말(비 · 구름 · 맑음)은 오른쪽 위 하늘과 같은
-                    판정이고, 값을 읽기 전에는 수 자리를 비워 둔다(0 은 「없다」 는 말이다). */}
-                <div className="tdy-hero" data-weather={split ? sky.weather : undefined}>
-                  <span className="tdy-hero-n">{split ? sky.count : ""}</span>
-                  <p className="tdy-hero-t">
-                    <b>{split ? t("today.hero.line", { weather: t(`today.sky.${sky.weather}`) }) : t("nav.today")}</b>
-                    <span>{split ? t(`today.sky.${sky.weather}Sub`) : ""}</span>
-                  </p>
-                  {split && workday && !firstRun ? (
-                    <TodayWeek
-                      projectId={projectId}
-                      workday={workday}
-                      weather={sky.weather}
-                      entryCount={entries.length}
-                      onOpenJournal={() => onNavigate("journal")}
+                {/* 머리(12-13 시안 2판) — 큰 수 · 「볼 것」 · 숫자 말 한 줄, 오른쪽에 지난 7일. 다른 기기와 주고받은 것은
+                    숫자 말 끝의 조용한 링크 하나다(`TodaySync`). 날짜 줄은 걷었다 — 날짜는 지난 7일의 오늘 칸이 말한다. */}
+                <TodayHero
+                  split={split}
+                  aside={
+                    <TodaySync
+                      arrived={data.arrived}
+                      local={data.localOnly}
+                      now={now}
+                      onOpenEntry={(p) => openEntry({ relative_path: p })}
+                      onOpenDiff={() => onNavigate("diff")}
+                      onHandOff={handOff}
+                      opening={busy.has("handoff")}
                     />
-                  ) : null}
-                </div>
-                <div className="tdy-day">
-                  <span className="tdy-date">{dateLabel}</span>
-                  <TodayNumbers
-                    mine={split?.mine ?? []}
-                    plans={data.digest?.plans ?? []}
-                    arrived={data.arrived}
-                    local={data.localOnly}
-                    now={now}
-                    onOpenPlan={openPlan}
-                    onOpenEntry={(p) => openEntry({ relative_path: p })}
-                    onOpenDiff={() => onNavigate("diff")}
-                    onHandOff={handOff}
-                    opening={busy.has("handoff")}
-                  />
-                  <TodayWeather />
-                </div>
+                  }
+                  side={
+                    <>
+                      {split && workday && !firstRun ? (
+                        <TodayWeek
+                          projectId={projectId}
+                          workday={workday}
+                          weather={sky.weather}
+                          entryCount={entries.length}
+                          onOpenJournal={() => onNavigate("journal")}
+                        />
+                      ) : null}
+                      <TodayWeather />
+                    </>
+                  }
+                />
                 {/* 두 칸(10-30) — 왼쪽은 해야 할 것, 오른쪽은 기록. 오른쪽이 비어도 칸은 선다(값이 오면서 화면이
                     옆으로 옮기지 않게). 자리가 모자라면 flex-wrap 이 한 칸으로 접는다 — 접힘 선 숫자를 새로 고르지 않는다. */}
                 <div className="tdy-cols">
@@ -701,7 +698,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
                       <TodayWork entries={entries} digest={data.digest} onOpenEntry={openEntry} />
                     ) : null}
                     {data.digest && !firstRun ? (
-                      <TodayPlans plans={data.digest.plans} onOpenPlan={openPlan} onOpenAll={() => onNavigate("planner")} />
+                      <TodayPlans plans={data.digest.plans} mine={split?.mine} onOpenPlan={openPlan} onOpenAll={() => onNavigate("planner")} />
                     ) : null}
                   </div>
                 </div>

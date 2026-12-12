@@ -1,10 +1,9 @@
 /**
- * 오늘 화면의 곁 — 날짜 줄의 수 한 줄 · 지금 일하는 중 (첫 기록까지 세 걸음은 `FirstSteps.tsx`).
+ * 오늘 화면의 곁 — 머리 끝의 조용한 링크 · 지금 일하는 중 (첫 기록까지 세 걸음은 `FirstSteps.tsx`).
  *
- * 셋 다 「지금 무엇을 결정할까」의 곁가지다: 계획에 남은 내 몫과 닫을 계획, 다른 기기와 주고받은 것은 날마다
- * 바뀌는 예외가 아니라 날짜 줄 오른쪽의 **수**로만 선다(영수증 규칙 5). 예전엔 이것들이 「먼저 볼 것」 밖에
- * 한 줄씩 넷까지 쌓여 가운뎃점과 괄호가 겹친 요약문처럼 읽혔다(11-15). 누가 돌고 있는지(멈췄나)는 카드
- * 하나, 기록이 하나도 없는 프로젝트는 첫 기록까지의 세 걸음 카드 하나다.
+ * 다른 기기와 주고받은 것은 날마다 바뀌는 예외가 아니라 머리 끝의 **수** 하나로만 선다(영수증 규칙 5). 예전엔
+ * 이것들이 「먼저 볼 것」 밖에 한 줄씩 넷까지 쌓여 가운뎃점과 괄호가 겹친 요약문처럼 읽혔다(11-15). 누가 돌고
+ * 있는지(멈췄나)는 카드 하나, 기록이 하나도 없는 프로젝트는 첫 기록까지의 세 걸음 카드 하나다.
  */
 
 import type { ReactNode } from "react";
@@ -13,11 +12,9 @@ import { Disclosure } from "@/components/Disclosure";
 import { SquareTerminal } from "@/components/Icons";
 import type { TermInfo } from "@/api/terminal";
 import { agentLabel } from "@/features/today/agentColor";
-import { inCloseGroup } from "@/features/planner/planList";
 import { useT, type I18nKey } from "@/i18n";
 import { relativeTime } from "@/lib/format";
-import type { Arrived, DigestPlan, LocalOnly } from "@/lib/bindings";
-import type { TodaySplit } from "./todayModel";
+import type { Arrived, LocalOnly } from "@/lib/bindings";
 import { Num } from "./todayFormat";
 import type { LiveSession } from "./useLiveSessions";
 import { QUIET_MINUTES } from "./useLiveSessions";
@@ -158,36 +155,30 @@ function NumLink({ k, n, title, onClick }: { k: I18nKey; n: number; title: strin
 }
 
 /**
- * 날짜 줄 오른쪽의 수 한 줄 (11-15) — 「내 차례 3 · 닫을 계획 1 · 받아 온 일지 2 · 이 기기에만 4」.
+ * 머리의 숫자 말 끝에 붙는 조용한 링크 하나 (12-13) — 다른 기기와 주고받은 것.
  *
- * 0 인 수는 그리지 않는다. 「이 기기에만」 은 다른 기기에 없는 일지 · 계획 파일 수다 — 커밋 안 한 것과, 커밋했지만
- * 안 올린 커밋에 든 것(백엔드가 겹치는 파일은 한 번만 센다). 기록은 없고 안 올린 커밋만 있으면 그 커밋 수를
- * 「안 올린 커밋 N」 으로 말한다. 커밋 안 한 **코드만** 있을 때는 서지 않는다 — 일하는 내내 있어 그것까지 세면
- * 이 수가 하루 종일 섰다. 안 올린 것은 다른 기기의 Claude 에게 없는 일이라 「올리기 맡기기」 를 둔다(앱 안
- * 터미널의 Claude 에게 맡긴다 — 앱은 git 을 읽기만 한다). 그 동작은 수 줄 **밖**의 보통 단추다(11-15 V-01): 줄의
- * 수는 누르면 화면을 옮기고 이것만 터미널 세션을 열어 claude 를 돌리는데, 숫자 뒤에 구분 없이 같은 글자 모양으로
- * 붙어 「이 기기에만 4 올리기 맡기기」 한 문장처럼 읽혔다. 터미널 아이콘이 「실행」 임을 말한다.
- * 받아 온 일지가 없으면 주고받은 지 하루가 넘었을 때만 그 날수를 말한다(다른 곳의 기록을 받은 적이 없는
- * 저장소에는 말하지 않는다 — `synced_at` 이 없다).
+ * 예전 날짜 줄의 수 넷(11-15) 가운데 다른 자리에서 닿지 않는 것만 남았다: 「내 차례」 는 계획 묶음의 머리로,
+ * 「닫을 계획」 은 계획 화면 목록의 「닫을 계획」 무리로 갔다. 남은 셋은 한 자리를 나눠 쓴다 — 이 기기에만 있는
+ * 기록(커밋 안 한 것과 안 올린 커밋에 든 것, 백엔드가 겹치는 파일은 한 번만 센다)이 앞이고, 없으면 오늘 받아 온
+ * 일지, 그것도 없으면 주고받은 지 하루가 넘었을 때 그 날수. 기록은 없고 안 올린 커밋만 있으면 그 커밋 수를 말한다.
+ * 커밋 안 한 **코드만** 있을 때는 서지 않는다 — 일하는 내내 있어 하루 종일 섰다.
+ *
+ * 이 기기에만 있는 것이 있으면 「올리기 맡기기」 를 둔다(앱 안 터미널의 Claude 에게 맡긴다 — 앱은 git 을 읽기만
+ * 한다). 그 동작은 수 **밖**의 조용한 단추다(11-15 V-01): 수는 누르면 화면을 옮기고 이것만 터미널 세션을 열어
+ * claude 를 돌리는데, 숫자 뒤에 같은 글자 모양으로 붙으면 한 문장처럼 읽혔다. 터미널 아이콘이 「실행」 임을 말한다.
  */
-export function TodayNumbers({
-  mine,
-  plans,
+export function TodaySync({
   arrived,
   local,
   now,
-  onOpenPlan,
   onOpenEntry,
   onOpenDiff,
   onHandOff,
   opening,
 }: {
-  mine: TodaySplit["mine"];
-  plans: readonly DigestPlan[];
   arrived: Arrived | null;
   local: LocalOnly | null;
   now: number;
-  onOpenPlan: (planId: string) => void;
   onOpenEntry: (relativePath: string) => void;
   onOpenDiff: () => void;
   onHandOff: () => void;
@@ -195,40 +186,8 @@ export function TodayNumbers({
   opening: boolean;
 }) {
   const { t } = useT();
-  const items: ReactNode[] = [];
+  let item: ReactNode = null;
   let handoff: ReactNode = null;
-  const mineN = mine.reduce((sum, m) => sum + m.items.length, 0);
-  if (mineN > 0) {
-    items.push(
-      <NumLink key="mine" k="today.nums.mine" n={mineN} title={t("today.mine.line", { p: mine.length, n: mineN })} onClick={() => onOpenPlan(mine[0].planId)} />,
-    );
-  }
-  const closable = plans.filter(inCloseGroup); // 계획 목록의 「닫을 계획」 무리와 같은 규칙(planList.inCloseGroup)
-  if (closable.length > 0) {
-    items.push(
-      <NumLink key="closable" k="today.nums.closable" n={closable.length} title={t("today.closable.hint")} onClick={() => onOpenPlan(closable[0].plan_id)} />,
-    );
-  }
-  if (arrived && arrived.journals.length > 0) {
-    items.push(
-      <NumLink
-        key="arrived"
-        k="today.nums.arrived"
-        n={arrived.journals.length}
-        title={[t("today.arrived.line", { n: arrived.journals.length }), t("today.arrived.hint")].join(" ")}
-        onClick={() => onOpenEntry(arrived.journals[0])}
-      />,
-    );
-  } else if (arrived?.synced_at != null) {
-    const days = Math.floor((now - arrived.synced_at * 1000) / DAY_MS);
-    if (days >= 1) {
-      items.push(
-        <span key="synced" className="tdy-num-text" title={t("today.arrived.staleHint")}>
-          <Num k="today.arrived.stale" n={days} />
-        </span>,
-      );
-    }
-  }
   const here = local ? local.records + local.unpushed_records : 0;
   if (local && (here > 0 || local.unpushed > 0)) {
     const detail: string[] = [];
@@ -240,28 +199,45 @@ export function TodayNumbers({
           : t("today.local.unpushed", { n: local.unpushed }),
       );
     }
-    items.push(
+    item = (
       <NumLink
-        key="local"
         k={here > 0 ? "today.nums.local" : "today.local.unpushed"}
         n={here > 0 ? here : local.unpushed}
         title={[detail.join(" · "), t("today.local.hint")].join(" ")}
         onClick={onOpenDiff}
-      />,
+      />
     );
     handoff = (
-      <button type="button" className="btn sm tdy-handoff" title={t("today.local.handoffHint")} disabled={opening} onClick={onHandOff}>
+      <button type="button" className="btn ghost quiet sm tdy-handoff" title={t("today.local.handoffHint")} disabled={opening} onClick={onHandOff}>
         <SquareTerminal size={13} aria-hidden="true" />
         {opening ? t("today.busy.opening") : t("today.local.handoff")}
       </button>
     );
+  } else if (arrived && arrived.journals.length > 0) {
+    item = (
+      <NumLink
+        k="today.nums.arrived"
+        n={arrived.journals.length}
+        title={[t("today.arrived.line", { n: arrived.journals.length }), t("today.arrived.hint")].join(" ")}
+        onClick={() => onOpenEntry(arrived.journals[0])}
+      />
+    );
+  } else if (arrived?.synced_at != null) {
+    const days = Math.floor((now - arrived.synced_at * 1000) / DAY_MS);
+    if (days >= 1) {
+      item = (
+        <span className="tdy-num-text" title={t("today.arrived.staleHint")}>
+          <Num k="today.arrived.stale" n={days} />
+        </span>
+      );
+    }
   }
-  if (items.length === 0) return null;
+  if (!item) return null;
   return (
     <>
-      <div className="tdy-nums" role="group" aria-label={t("today.nums.aria")}>
-        {items.flatMap((item, i) => (i === 0 ? [item] : [<span key={`sep${i}`} className="tdy-num-sep" aria-hidden="true">·</span>, item]))}
-      </div>
+      <span className="tdy-sync" role="group" aria-label={t("today.nums.aria")}>
+        {item}
+      </span>
       {handoff}
     </>
   );

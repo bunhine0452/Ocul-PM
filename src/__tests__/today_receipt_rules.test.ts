@@ -47,7 +47,7 @@ describe("machine text is mono", () => {
     expect(rules).toMatch(/\.tdy-time \{[^}]*font-family: var\(--mono\)[^}]*font-variant-numeric: tabular-nums/);
     expect(verdictCss).toMatch(/\.vl-when \{[^}]*font-family: var\(--mono\)[^}]*font-variant-numeric: tabular-nums/);
     expect(rules).toMatch(/\.tdy-cnt \{[^}]*tabular-nums/);
-    expect(rules).toMatch(/\.tdy-day b \{[^}]*tabular-nums/);
+    expect(rules).toMatch(/\.tdy-tally-it b \{[^}]*tabular-nums/);
   });
 
   it("the card's horizontal padding is one local variable", () => {
