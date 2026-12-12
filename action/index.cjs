@@ -24,8 +24,18 @@ function verificationSection(body) {
   const next = NEXT_HEADING.exec(rest);
   return next ? rest.slice(0, next.index) : rest;
 }
+var UNVERIFIED_LINE = /^[ \t]*(?:[-*+][ \t]+)?(?:\*\*)?(?:미확인|[Uu]nverified)(?:\*\*)?[ \t]*[:：](?:\*\*)?[ \t]*(.*)$/gmu;
+var NOTHING_LEFT = /^(없음|없다|none|n\/?a|-|—|–)\.?$/iu;
+var ONE_UNVERIFIED_LINE = new RegExp(UNVERIFIED_LINE.source, "mu");
+function unverifiedLines(section) {
+  return [...section.matchAll(UNVERIFIED_LINE)].map((m) => m[1].trim().replace(/(\*\*)+$/, "").trim()).filter((v) => v !== "" && !NOTHING_LEFT.test(v));
+}
+function isUnverifiedLine(line) {
+  return ONE_UNVERIFIED_LINE.test(line);
+}
 function admitsUnverified(section) {
-  return SELF_UNVERIFIED.test(section);
+  if (unverifiedLines(section).length > 0) return true;
+  return SELF_UNVERIFIED.test(section.replace(UNVERIFIED_LINE, ""));
 }
 function evidenceLevel(body) {
   const section = verificationSection(body);
@@ -45,7 +55,7 @@ function proofLine(section) {
   const lines = section.split("\n").map((l) => l.trim().replace(/^[-*]+/, "").trim());
   let found = null;
   for (let i = lines.length - 1; i >= 0; i--) {
-    if (lines[i] !== "" && !lines[i].startsWith("#")) {
+    if (lines[i] !== "" && !lines[i].startsWith("#") && !isUnverifiedLine(lines[i])) {
       found = lines[i];
       break;
     }
@@ -126,7 +136,8 @@ function parseJournal(path, raw) {
     files: filesTouched(fm),
     evidence: evidenceLevel(body),
     gap: evidenceGap(body),
-    proof: section === null ? null : proofLine(section)
+    proof: section === null ? null : proofLine(section),
+    unverified: section === null ? [] : unverifiedLines(section)
   };
 }
 
@@ -550,6 +561,7 @@ function receiptMarkdown(r, t) {
     const proof = j.evidence >= COMMAND && j.proof ? j.proof : j.gap === GAP_SELF_UNVERIFIED ? t.saysUnchecked : t.noProof;
     out.push(`- ${j.evidence >= COMMAND ? "\u2713" : "\xB7"} ${j.title || j.path} \u2014 ${proof}`);
   }
+  out.push(...humanChecks(r.journals, t));
   if (r.unrecorded.length > 0) {
     out.push("", `**${t.unrecorded(r.unrecorded.length)}**`);
     for (const f of r.unrecorded.slice(0, MAX_FILES2)) out.push(`- ${code2(f)}`);
@@ -557,6 +569,10 @@ function receiptMarkdown(r, t) {
   }
   out.push("", `<sub>${t.footer}</sub>`);
   return out.join("\n");
+}
+function humanChecks(journals, t) {
+  const lines = journals.flatMap((j) => j.unverified.map((u) => `- ${j.title || j.path} \u2014 ${u}`));
+  return lines.length === 0 ? [] : ["", `**${t.humanCheck}**`, ...lines];
 }
 
 // ../action/src/weakened.ts
@@ -608,6 +624,7 @@ var TEXT = {
     noJournals: "No journal entries on this branch",
     noProof: "no command run in verification",
     saysUnchecked: "ran a command but says it did not check something",
+    humanCheck: "For a person to check",
     unrecorded: (n) => `${n} changes in no journal entry`,
     more: (n) => `${n} more`,
     footer: "Built by Ocul from this repository's .oculpm/ records, without an LLM",
@@ -624,6 +641,7 @@ var TEXT = {
     noJournals: "\uC774 \uAC00\uC9C0\uC5D0 \uC791\uC5C5 \uC77C\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4",
     noProof: "\uAC80\uC99D \uCE78\uC5D0 \uB3CC\uB9B0 \uBA85\uB839 \uC5C6\uC74C",
     saysUnchecked: "\uBA85\uB839\uC740 \uB3CC\uB838\uC9C0\uB9CC \uC548 \uBD24\uB2E4\uACE0 \uC801\uC740 \uAC83\uC774 \uC788\uC74C",
+    humanCheck: "\uC0AC\uB78C\uC774 \uBCFC \uAC83",
     unrecorded: (n) => `\uC5B4\uB290 \uC77C\uC9C0\uC5D0\uB3C4 \uC5C6\uB294 \uBCC0\uACBD ${n}\uAC1C`,
     more: (n) => `\uC678 ${n}\uAC1C`,
     footer: "\uC774 \uC800\uC7A5\uC18C\uC758 .oculpm/ \uAE30\uB85D\uC73C\uB85C Ocul \uC774 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4 \u2014 LLM \uC5C6\uC774",
@@ -635,7 +653,7 @@ function build(b, lang) {
     const raw = b.read(f);
     if (raw === null) return [];
     const j = parseJournal(f.slice(JOURNAL.length), raw);
-    return [{ ...j, title: inert(j.title), proof: j.proof === null ? null : inert(j.proof) }];
+    return [{ ...j, title: inert(j.title), proof: j.proof === null ? null : inert(j.proof), unverified: j.unverified.map(inert) }];
   });
   const plans = livePlans(
     b.planFiles.filter((f) => f.endsWith(".md")).sort().flatMap((f) => {

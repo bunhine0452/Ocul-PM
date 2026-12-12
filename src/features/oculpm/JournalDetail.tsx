@@ -24,7 +24,7 @@ import { JournalRelated } from "./JournalRelated";
 import { RedGreenChip } from "./RedGreenChip";
 import { evidenceStateOf, saysUnchecked } from "./evidenceState";
 import { TriggerBadge } from "./triggerMeta";
-import { verificationLines, withoutTitle, withoutVerification } from "./verification";
+import { unverifiedLines, verificationLines, withoutTitle, withoutVerification } from "./verification";
 import { isConfirmed, isStaleVerified } from "./verified";
 import { useJournalEntryEvents } from "./useOculpmLive";
 import { useOpenInEditor } from "@/features/shell/useOpenInEditor";
@@ -180,6 +180,8 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
   const title = plainTitle(detail?.title || entry.title) || entry.slug;
   // 백틱을 남긴 줄 — 그릴 때 코드 조각을 기계 글씨로 읽는다(`MachineText`).
   const lines = useMemo(() => verificationLines(body, 12, true), [body]);
+  // 검증 칸의 `미확인:` 줄 (템플릿 v22) — 결과 줄과 섞지 않고 「사람이 볼 것」 으로 따로 세운다. 경고가 아니라 중립이다.
+  const checks = useMemo(() => unverifiedLines(body), [body]);
   const prose = useMemo(() => withoutVerification(withoutTitle(body, detail?.title || entry.title)), [body, detail?.title, entry.title]);
   const confirmed = isConfirmed({ verified_by_user: verified, verified_stale: stale });
   const evState = evidenceStateOf({ ...entry, evidence: level, verified_by_user: verified, verified_stale: stale });
@@ -378,6 +380,18 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
                   <MachineText text={line} />
                 </span>
               ))}
+            </div>
+          ) : null}
+          {checks.length > 0 ? (
+            <div className="jd-check" title={t("journal.verify.humanCheckTitle")}>
+              <span className="jd-check-hd">{t("journal.verify.humanCheck")}</span>
+              <ul>
+                {checks.map((c, i) => (
+                  <li key={i}>
+                    <MachineText text={c} />
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
         </section>

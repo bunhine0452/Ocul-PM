@@ -1,5 +1,5 @@
 {
-  "_doc": "영수증 재료의 사례표 — 앱(Rust)과 VS Code 확장(extension/src/model)이 **같은 표**로 판정한다. 한쪽 규칙만 고치면 둘 다 붉어진다. Rust 쪽: `git/receipt_cases_tests.rs`, 확장 쪽: `extension/src/model/shared.spec.ts`. evidence = `oculpm::evidence::evidence_level`(0 칸 없음 · 1 칸만 · 2 돌린 명령), gap = 등급 1 의 이유 `evidence::evidence_gap`(0 없음 · 1 명령 없음 · 2 안 봤다고 적음), proof = `git::race::proof_line`, title = `oculpm::markdown::parse_body`, verdict = `planner::judge::parse_note`, check = `planner::done_when::check_command`.",
+  "_doc": "영수증 재료의 사례표 — 앱(Rust)과 VS Code 확장(extension/src/model)이 **같은 표**로 판정한다. 한쪽 규칙만 고치면 둘 다 붉어진다. Rust 쪽: `git/receipt_cases_tests.rs`, 확장 쪽: `extension/src/model/shared.spec.ts`. evidence = `oculpm::evidence::evidence_level`(0 칸 없음 · 1 칸만 · 2 돌린 명령), gap = 등급 1 의 이유 `evidence::evidence_gap`(0 없음 · 1 명령 없음 · 2 안 봤다고 적음), unverified = 검증 칸의 `미확인:` 줄 값 `evidence::unverified_lines`(템플릿 v22), proof = `git::race::proof_line`, title = `oculpm::markdown::parse_body`, verdict = `planner::judge::parse_note`, check = `planner::done_when::check_command`.",
   "evidence": [
     { "body": "## 변경 요약\ncargo test 통과\n", "level": 0, "proof": null, "gap": 0 },
     { "body": "## 검증\n눈으로 봤다.\n", "level": 1, "proof": "눈으로 봤다.", "gap": 1 },
@@ -18,7 +18,19 @@
     { "body": "## 검증\n`cargo test` 통과. 설치본이 떠 있어 dev 빌드를 띄우지 않고 vitest 로 봤다.\n", "level": 2, "proof": "cargo test 통과. 설치본이 떠 있어 dev 빌드를 띄우지 않고 vitest 로 봤다.", "gap": 0 },
     { "body": "## 검증\n`pnpm test` 통과. 설치본에서 눈으로 봤다.\n", "level": 2, "proof": "pnpm test 통과. 설치본에서 눈으로 봤다.", "gap": 0 },
     { "body": "## 검증\n`pnpm vitest run src/__tests__/journal_verified.test.tsx` Tests 25 passed. 설치본에서 눈으로 보지는 않았다.\n", "level": 1, "proof": "pnpm vitest run src/__tests__/journal_verified.test.tsx Tests 25 passed. 설치본에서 눈으로 보지는 않았다.", "gap": 2 },
-    { "body": "## 검증\n실기기 미확인.\n", "level": 1, "proof": "실기기 미확인.", "gap": 1 }
+    { "body": "## 검증\n실기기 미확인.\n", "level": 1, "proof": "실기기 미확인.", "gap": 1 },
+    { "body": "## 검증\n- `pnpm test` 12 passed\n- 미확인: 설치본에서 눈으로 보기\n", "level": 1, "proof": "pnpm test 12 passed", "gap": 2 },
+    { "body": "## 검증\n`cargo test` 312 passed\n미확인: 없음\n", "level": 2, "proof": "cargo test 312 passed", "gap": 0 },
+    { "body": "## Verification\n`pnpm test` green\n**Unverified:** the Windows build\n", "level": 1, "proof": "pnpm test green", "gap": 2 },
+    { "body": "## 검증\n미확인: 실기기\n", "level": 1, "proof": null, "gap": 1 },
+    { "body": "## Verification\n`pnpm test` 3 passed\nunverified: none\n", "level": 2, "proof": "pnpm test 3 passed", "gap": 0 }
+  ],
+  "unverified": [
+    { "body": "## 검증\n- `pnpm test` 12 passed\n- 미확인: 설치본에서 눈으로 보기\n- **미확인:** Windows 실기기\n", "lines": ["설치본에서 눈으로 보기", "Windows 실기기"] },
+    { "body": "## 검증\n미확인：전각 쌍점\nUnverified: a\n* unverified: b**\n", "lines": ["전각 쌍점", "a", "b"] },
+    { "body": "## 검증\n미확인: 없음\nUnverified: none\n미확인: -\n미확인:\n", "lines": [] },
+    { "body": "## 발생 원인\n미확인: 칸 밖\n\n## 검증\n통과\n", "lines": [] },
+    { "body": "## 검증\n이 줄의 미확인: 은 머리가 아니다\n", "lines": [] }
   ],
   "title": [
     { "body": "[x] 편집기: code 명령 없이 연다\n\n## 발생 원인\n", "title": "편집기: code 명령 없이 연다" },

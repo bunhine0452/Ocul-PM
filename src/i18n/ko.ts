@@ -902,6 +902,8 @@ export const ko = {
   "journal.verify.hasCommand": "명령 있음",
   "journal.verify.noCommand": "명령 없음",
   "journal.verify.saysUnchecked": "안 봤다고 적음",
+  "journal.verify.humanCheck": "사람이 볼 것",
+  "journal.verify.humanCheckTitle": "에이전트가 확인하지 못했다고 적은 것이에요. 직접 보세요",
   "journal.verify.saysUncheckedNote": "명령은 돌렸지만 에이전트가 직접 보지 못한 것이 있다고 적었어요. 그 부분은 직접 확인하세요.",
   "journal.verify.noSection": "이 일지에는 검증을 적지 않았어요",
   "journal.verify.claimOnly": "돌린 명령과 결과 끝 줄이 없으면 이 일지는 주장일 뿐이에요. 직접 돌려 보거나 에이전트에게 다시 돌리게 하세요.",

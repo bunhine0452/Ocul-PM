@@ -65,6 +65,7 @@ const TEXT: Record<Lang, ReceiptText> = {
     noJournals: "No journal entries on this branch",
     noProof: "no command run in verification",
     saysUnchecked: "ran a command but says it did not check something",
+    humanCheck: "For a person to check",
     unrecorded: (n) => `${n} changes in no journal entry`,
     more: (n) => `${n} more`,
     footer: "Built by Ocul from this repository's .oculpm/ records, without an LLM",
@@ -81,6 +82,7 @@ const TEXT: Record<Lang, ReceiptText> = {
     noJournals: "이 가지에 작업 일지가 없습니다",
     noProof: "검증 칸에 돌린 명령 없음",
     saysUnchecked: "명령은 돌렸지만 안 봤다고 적은 것이 있음",
+    humanCheck: "사람이 볼 것",
     unrecorded: (n) => `어느 일지에도 없는 변경 ${n}개`,
     more: (n) => `외 ${n}개`,
     footer: "이 저장소의 .oculpm/ 기록으로 Ocul 이 만들었습니다 — LLM 없이",
@@ -96,7 +98,7 @@ export function build(b: Branch, lang: Lang): Receipt {
       const raw = b.read(f); // 이 PR 이 지운 일지는 없다
       if (raw === null) return [];
       const j = parseJournal(f.slice(JOURNAL.length), raw);
-      return [{ ...j, title: inert(j.title), proof: j.proof === null ? null : inert(j.proof) }];
+      return [{ ...j, title: inert(j.title), proof: j.proof === null ? null : inert(j.proof), unverified: j.unverified.map(inert) }];
     });
   const plans: Plan[] = livePlans(
     b.planFiles

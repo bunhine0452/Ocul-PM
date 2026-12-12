@@ -28,9 +28,30 @@ export function verificationSection(body: string): string | null {
   return next ? rest.slice(0, next.index) : rest;
 }
 
-/** 검증 칸이 스스로 「안 봤다」 고 적었는가 (`evidence::admits_unverified`). */
+/** 검증 칸의 `미확인: <확인 못 한 것>` 줄 (템플릿 v22, 영어 판 `Unverified:`) — `evidence::unverified_line` 과 같은 규칙. */
+const UNVERIFIED_LINE = /^[ \t]*(?:[-*+][ \t]+)?(?:\*\*)?(?:미확인|[Uu]nverified)(?:\*\*)?[ \t]*[:：](?:\*\*)?[ \t]*(.*)$/gmu;
+const NOTHING_LEFT = /^(없음|없다|none|n\/?a|-|—|–)\.?$/iu;
+const ONE_UNVERIFIED_LINE = new RegExp(UNVERIFIED_LINE.source, "mu");
+
+/** 검증 칸의 `미확인:` 줄들의 값 — 사람이 볼 것. 「없음」 류와 빈 값은 뺀다 (`evidence::unverified_lines`). */
+export function unverifiedLines(section: string): string[] {
+  return [...section.matchAll(UNVERIFIED_LINE)]
+    .map((m) => m[1].trim().replace(/(\*\*)+$/, "").trim())
+    .filter((v) => v !== "" && !NOTHING_LEFT.test(v));
+}
+
+/** 이 한 줄이 `미확인:` 줄인가 — 검증 칸의 끝 줄(proofLine)은 이 줄을 건너뛴다. */
+export function isUnverifiedLine(line: string): boolean {
+  return ONE_UNVERIFIED_LINE.test(line);
+}
+
+/**
+ * 검증 칸이 스스로 「안 봤다」 고 적었는가 (`evidence::admits_unverified`). 첫 근거는 `미확인:` 줄이고, 문장 추정은
+ * 그 줄을 뺀 나머지에만 건다 — `unverified: none` 이 문장 규칙의 `unverified` 에 걸리지 않게.
+ */
 export function admitsUnverified(section: string): boolean {
-  return SELF_UNVERIFIED.test(section);
+  if (unverifiedLines(section).length > 0) return true;
+  return SELF_UNVERIFIED.test(section.replace(UNVERIFIED_LINE, ""));
 }
 
 export function evidenceLevel(body: string): Evidence {
@@ -57,7 +78,7 @@ export function proofLine(section: string): string | null {
   const lines = section.split("\n").map((l) => l.trim().replace(/^[-*]+/, "").trim());
   let found: string | null = null;
   for (let i = lines.length - 1; i >= 0; i--) {
-    if (lines[i] !== "" && !lines[i].startsWith("#")) {
+    if (lines[i] !== "" && !lines[i].startsWith("#") && !isUnverifiedLine(lines[i])) {
       found = lines[i];
       break;
     }

@@ -273,12 +273,15 @@ fn read_evidence(root: &Path, lane: &mut RaceLane) {
     lane.proof = crate::oculpm::evidence::verification_section(&body).and_then(proof_line);
 }
 
-/// 검증 칸의 끝 줄 — 결과가 보통 거기 있다. 목록 기호 · 백틱을 걷고 120자에서 자른다.
+/// 검증 칸의 끝 줄 — 결과가 보통 거기 있다. 목록 기호 · 백틱을 걷고 120자에서 자른다. `미확인:` 줄은
+/// 결과가 아니라 사람이 볼 것이라 건너뛴다(템플릿 v22).
 pub(super) fn proof_line(section: &str) -> Option<String> {
     let line = section
         .lines()
         .map(|l| l.trim().trim_start_matches(['-', '*']).trim())
-        .rfind(|l| !l.is_empty() && !l.starts_with('#'))?
+        .rfind(|l| {
+            !l.is_empty() && !l.starts_with('#') && !crate::oculpm::evidence::is_unverified_line(l)
+        })?
         .replace('`', "");
     let mut out: String = line.chars().take(120).collect();
     if line.chars().count() > 120 {

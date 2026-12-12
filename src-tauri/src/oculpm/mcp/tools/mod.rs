@@ -123,7 +123,7 @@ pub fn tool_definitions() -> Value {
                     "slug": { "type": "string", "description": "권장 — ASCII kebab-case, 40자 이내 (예: fix-cache-invalidation). 생략하면 서버가 건드린 첫 파일 이름으로 짓고 응답 received 로 알린다" },
                     "title": { "type": "string", "description": "**`영역: 무엇을 했다`** 한 문장, 영역 포함 **40자 안** (예: `터미널: Claude 상태를 안다`, `CI: 리눅스 스모크 창 이름 고침`). 줄표(— –)로 두 문장을 잇지 말 것 — 자세한 것은 본문에. 영역은 이 프로젝트가 이미 쓰는 말을 다시 쓴다. 규격에 안 맞으면 기록하지 않고 고칠 말을 돌려준다. 언어는 프로젝트 AGENTS.md 를 따른다" },
                     "area": { "type": "string", "description": "선택 — 제목 앞에 `영역: ` 을 쓰지 않았다면 여기에(1~12자). 둘 다 주면 같아야 한다. 영역은 태그로도 남는다" },
-                    "body_markdown": { "type": "string", "description": "본문. 타입별 권장 헤더 — bug/error: 발생 원인·해결 방법, feature: 추가 기능·동작 흐름, refactor: 동기·변경 요약. 마지막에 검증 섹션 1~3줄 필수. **정확한 헤더 이름과 언어는 프로젝트 AGENTS.md 를 따른다** (영어 프로젝트는 Root cause / Fix / Verification). 시크릿 금지." },
+                    "body_markdown": { "type": "string", "description": "본문. 타입별 권장 헤더 — bug/error: 발생 원인·해결 방법, feature: 추가 기능·동작 흐름, refactor: 동기·변경 요약. 마지막에 검증 섹션 1~3줄 필수 — 확인 못 한 것은 문장 속에 숨기지 말고 그 안의 `미확인: <확인 못 한 것>` 줄로(영어 프로젝트는 `Unverified:`). **정확한 헤더 이름과 언어는 프로젝트 AGENTS.md 를 따른다** (영어 프로젝트는 Root cause / Fix / Verification). 시크릿 금지." },
                     "status": { "type": "string", "enum": ["planned", "in_progress", "done", "abandoned"], "description": "기본 done" },
                     "difficulty": { "type": "string", "enum": ["verylow", "low", "medium", "high", "superhigh"] },
                     "files_touched": {

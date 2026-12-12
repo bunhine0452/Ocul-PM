@@ -14,6 +14,7 @@ const journal = (path: string, createdAt: string, evidence = 2): Journal => ({
   evidence: evidence as Journal["evidence"],
   gap: 0,
   proof: null,
+  unverified: [],
 });
 const plan = (id: string, next: string | null, ts = "", status = "active"): Plan => ({
   file: `${id}.md`,
