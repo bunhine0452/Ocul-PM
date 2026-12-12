@@ -46,6 +46,10 @@
   border-bottom: 1px solid var(--sep);
   font-size: var(--fs-6); font-weight: var(--fw-bold); line-height: var(--lh-tight); color: var(--text);
 }
+/* 머리줄은 줄어들지 않는다(12-13) — 레일은 세로 flex 인데 `.sec-head` 가 `overflow: hidden` 이라 자동 최소 높이가 0 이다.
+   계획이 많아 목록이 넘치면 줄어들 수 있는 것은 이 머리뿐이라, 안쪽 여백(19px)까지 눌려 「진행 중 계획 19」 가 반만
+   보이고 첫 줄에 덮였다. 높이도 36 고정을 푼다 — 위 12 · 아래 6 을 뺀 17px 에 19.5px 글줄이 들어가지 않았다. */
+.plv-rail > .plv-rail-h { flex: none; height: auto; min-height: 36px; }
 .plv-rail-list { margin: 0; padding: 0; list-style: none; }
 /* 키 안내 (12-12) — 레일 끝(변경 화면 `.chg-keys` 와 같은 여백). 계획이 적으면 칸 바닥에, 많으면 바닥에 붙은 채 목록이
    그 위로 흐른다(오늘 화면의 `.tdy-keys` 와 같은 붙임). 바탕은 칸 그대로라 줄이 비치지 않는다. */
