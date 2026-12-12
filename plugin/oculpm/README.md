@@ -1,11 +1,11 @@
 # oculpm — Claude Code 플러그인
 
-Ocul 의 Claude Code 연동 두 가지를 **한 번에** 구성합니다 (수동 설정 대체):
+Ocul 의 Claude Code 연동(훅 · MCP 도구)을 **한 번에** 구성합니다:
 
-| 구성 | 대체하는 수동 설정 | 동작 |
+| 구성 | 앱 쪽 대응 | 동작 |
 |---|---|---|
-| 훅 브리지 (CI0) | 앱 설정의 "Claude Code 훅 연동" 토글 (`.claude/settings.local.json`) | SessionStart / Stop / SessionEnd 이벤트를 프로젝트의 `.oculpm/hooks/claude-events.jsonl` 에 append — 앱 watcher 가 소비해 세션을 실측 신호로 기록 |
-| oculpm-mcp (CI2) | 앱 설정의 "MCP 등록" (`.mcp.json`) | `journal_search` / `journal_read` / `journal_write` / `plan_status` / `plan_update` / `plan_create` / `project_init` / `ask_user`(사람의 결정을 앱 오늘 화면에 묻고 기다림) 구조화 도구 — `--root "${CLAUDE_PROJECT_DIR}"` 라 어느 프로젝트에서든 그 프로젝트의 `.oculpm/` 에 기록 |
+| 훅 브리지 (CI0) | 없음 — 앱 설정의 훅 연동 토글과 설치기는 2026-11-01 에 걷었고, 훅은 이 플러그인의 `hooks/hooks.json` 만 싣습니다 | SessionStart · Stop · StopFailure · Notification · PermissionDenied · UserPromptSubmit · SessionEnd 이벤트를 프로젝트의 `.oculpm/hooks/claude-events.jsonl` 에 append — 앱 watcher 가 소비해 세션을 실측 신호로 기록 |
+| oculpm-mcp (CI2) | 설정 → 에이전트의 「MCP 직접 등록」 (프로젝트 `.mcp.json` — 플러그인 없이 쓸 때만) | `journal_search` / `journal_read` / `journal_write` / `plan_status` / `plan_update` / `plan_create` / `project_init` / `ask_user`(사람의 결정을 앱 오늘 화면에 묻고 기다림) 구조화 도구 — `--root "${CLAUDE_PROJECT_DIR}"` 라 어느 프로젝트에서든 그 프로젝트의 `.oculpm/` 에 기록 |
 | 재개 컨텍스트 주입 | (앱에 없는 플러그인 전용) | 세션 시작 시 활성 플랜(에이전트 몫이 남은 최근 갱신 3개)의 완료 조건·확인 명령·**마지막 확인 결과**·미완 항목 요약(≤1,600자 — 사람 몫 `[사용자…]`·`[user…]` 과 그 하위는 빼고 수만, 사람 몫만 남은 계획은 한 줄, 직전 대화가 일지 없이 끝났으면 한 줄. 서브에이전트에는 활성 계획 이름 한 줄만. 저장소의 하위 폴더에서 띄워도 위로 올라가 `.oculpm` 을 찾는다)과 **마지막 작업 일지 3건**(경로·제목만 — 원문은 `journal_read`)을 컨텍스트로 주입 — 에이전트가 "현재 계획"과 "직전에 한 일"을 알고 시작. **플랜·일지가 없는 프로젝트**에는 「플랜·일지 없음 → `plan_create`(done_when·check)로 완료 조건·확인 명령부터」 한 줄을, 확인 명령 없는 플랜(또는 플랜 없는 프로젝트)에는 매니페스트(package.json·Cargo.toml·pyproject·go.mod·Makefile)에서 감지한 **확인 명령 후보**를 싣는다 — 어떤 프로젝트여도 첫 세션부터 완료 조건·확인 명령을 받는다. 「마지막 확인 결과」는 plan-log 메모가 `판정 ✓`/`판정 ✗`(en `verdict ✓`/`verdict ✗`)로 시작하는 가장 최근 행 하나다 — 에이전트가 「어디까지 왔나」가 아니라 「심판이 뭐라 했나」를 받는다(그 줄을 실으면 항목을 하나 덜 실어 예산은 그대로). 무엇을 실었는지는 `.oculpm/hooks/resume-delivered.jsonl` 에 한 줄(SessionStart 만) — 이 원장은 **"시작 컨텍스트에 포함됐다"까지만** 뜻하며, 읽었는지·도움이 됐는지는 말하지 않는다 |
 | 미기록 세션 신호 | (앱에 없는 플러그인 전용) | 세션이 일지 없이 끝나면 stderr 경고 + `.oculpm/hooks/journal-missing.jsonl` 신호 — 근거: 헤드리스 단발 세션 준수 0/12 실측(benchmarks/agentic) |
 | statusline 배지 | (앱에 없는 플러그인 전용) | 앱의 「터미널에서 실행」 으로 넘긴 플랜 항목을 Claude Code 상태줄에 `⏵ OCULPM: <항목> · <모델>` 로 — 아래 "statusline 설정" 참조 |
@@ -82,11 +82,12 @@ claude plugin install oculpm@oculpm
 
 ## 캐비앗
 
-- 앱의 훅 토글(설정 → ocul-pm)과 이 플러그인을 **동시에 켜면** 같은 이벤트가 인박스에
-  두 번 적재됩니다 (세션 집합 연산이라 동작은 안전하지만 낭비) — 하나만 쓰세요.
-  MCP 도 마찬가지로 프로젝트 `.mcp.json` 등록과 중복되면 도구가 2벌 노출됩니다.
-- 플러그인 훅은 앱의 드리프트 감지(`claude_hooks_status`) 대상이 아닙니다 — 상태는
-  `/plugin` UI 에서 확인합니다.
+- 앱의 「MCP 직접 등록」(설정 → 에이전트, 프로젝트 `.mcp.json`)과 이 플러그인을 **동시에
+  켜면** 도구가 2벌 노출됩니다 — 하나만 쓰세요. 훅은 겹칠 자리가 없습니다(앱은 훅을
+  깔지 않습니다). 예전 판의 앱이 `.claude/settings.local.json` 에 깔아 둔 훅이 남아
+  있다면 같은 이벤트가 인박스에 두 번 쌓이니(동작은 안전하지만 낭비) 그 항목을 지우세요.
+- 훅이 설치됐는지는 `/plugin` UI 에서 확인합니다. 앱은 훅을 관리하지 않고, 마지막 훅
+  신호가 언제 왔는지만 설정의 「일지가 안 와요」 진단에서 보여 줍니다.
 - `plugin.json` 의 `version` 은 앱 버전과 자동 동기됩니다 (`scripts/build-sidecar.mjs`
   가 스탬프, `src-tauri/tests/plugin_manifest.rs` 가 강제). `hooks`/`mcpServers` 를
   `plugin.json` 에 선언하지 마세요 — 자동발견(`hooks/hooks.json`·`.mcp.json`)에
