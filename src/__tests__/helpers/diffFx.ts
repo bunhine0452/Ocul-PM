@@ -32,6 +32,8 @@ export const fx = {
   /** 경로 → DiffResult. 문자열이면 compute_diff 오류 봉투. */
   diffByPath: {} as Record<string, unknown>,
   computeCalls: [] as unknown[][],
+  /** 경로별 문 — 있으면 그 파일의 `computeDiff` 답이 문이 열릴 때까지 기다린다(느린 조회). */
+  computeGates: {} as Record<string, Promise<void>>,
   groups: null as unknown,
   brief: [] as unknown[],
   uncommitted: [] as unknown[],
@@ -51,6 +53,7 @@ export const fx = {
 export function resetBackend(): void {
   for (const k of Object.keys(fx.diffByPath)) delete fx.diffByPath[k];
   fx.computeCalls.length = 0;
+  for (const k of Object.keys(fx.computeGates)) delete fx.computeGates[k];
   fx.groups = null;
   fx.brief = [];
   fx.uncommitted = [];
@@ -79,8 +82,10 @@ export function bindingsMock() {
                 fx.computeCalls.push(args);
                 const path = String(args[1]);
                 const v = fx.diffByPath[path];
-                if (typeof v === "string") return err(v);
-                return ok(v ?? { path, source: { source: "git", patch: GIT_PATCH }, truncated: null });
+                const answer = (): Promise<unknown> =>
+                  typeof v === "string" ? err(v) : ok(v ?? { path, source: { source: "git", patch: GIT_PATCH }, truncated: null });
+                const gate = fx.computeGates[path];
+                return gate ? gate.then(answer) : answer();
               };
             case "oculpmGroupChanges":
               return () => ok(fx.groups);
