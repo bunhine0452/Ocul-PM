@@ -182,13 +182,15 @@ impl LockGuard {
         policy: AcquirePolicy,
         evicted_notify: Arc<Notify>,
     ) -> Result<LockAcquisition, OculpmError> {
-        match std::fs::read_to_string(path) {
-            Ok(text) => {
+        // 바이트로 읽는다 — `read_to_string` 은 UTF-8 이 아닌 파일에서 `InvalidData` 로
+        // 실패해, 그런 락 파일만 아래 회수 길을 못 타고 오류로 남았다.
+        match std::fs::read(path) {
+            Ok(bytes) => {
                 // 읽을 수 없는 락 파일(0바이트 · 잘린 JSON · 시각이 아닌 하트비트)은
                 // **주인 없는 락**으로 회수한다. 오류로 올리면 고쳐 쓸 주체가 없어
                 // (하트비트는 깨진 파일을 안 건드린다) 손으로 지울 때까지 프로젝트가
                 // 안 열린다. 소유자는 늘 tmp + rename 으로 쓰니 반쪽 파일은 안 보인다.
-                let Some((existing, age)) = parse_existing(&text) else {
+                let Some((existing, age)) = parse_existing(&bytes) else {
                     tracing::warn!(
                         target: "oculpm::lock",
                         path = %path.display(),
@@ -410,10 +412,10 @@ fn heartbeat_age_seconds(heartbeat_at: &str) -> Result<i64, OculpmError> {
     Ok(now.duration_since(parsed).as_secs())
 }
 
-/// 디스크의 락 글 → (락, 하트비트 나이 초). JSON 이 깨졌거나 `heartbeat_at` 이
-/// 시각이 아니면 `None` — 부르는 쪽이 주인 없는 락으로 회수한다.
-fn parse_existing(text: &str) -> Option<(LockFile, i64)> {
-    let lock: LockFile = serde_json::from_str(text).ok()?;
+/// 디스크의 락 바이트 → (락, 하트비트 나이 초). JSON 이 깨졌거나(UTF-8 이 아닌 것도)
+/// `heartbeat_at` 이 시각이 아니면 `None` — 부르는 쪽이 주인 없는 락으로 회수한다.
+fn parse_existing(bytes: &[u8]) -> Option<(LockFile, i64)> {
+    let lock: LockFile = serde_json::from_slice(bytes).ok()?;
     let age = heartbeat_age_seconds(&lock.heartbeat_at).ok()?;
     Some((lock, age))
 }
