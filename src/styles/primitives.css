@@ -1,6 +1,7 @@
 /* ============================================================
    primitives.css — .btn / .iconbtn / .card / .chip / .kbd /
    .search-box / .tbadge / .tag / .section-title / .fade-in / .divider
+   12-13 시안 2판: .btn.quiet · 키캡 .kbd · 키 안내 바닥줄 .key-hints · 묶음 머리 .sec-head
    Ported from the mockup (Ocul-PM1.0/styles.css PRIMITIVES section).
    Class names are unique (legacy uses Tailwind utilities + shadcn, not these),
    and the file is loaded only with the ui_v2 shell.
@@ -12,7 +13,7 @@
   border-radius: var(--radius-s);
   border: 1px solid var(--border-card);
   background: var(--bg-card); color: var(--text);
-  font-size: var(--fs-4); font-weight: var(--fw-label); font-family: var(--font);
+  font-size: var(--fs-4); font-weight: var(--fw-strong); font-family: var(--font);
   cursor: pointer; white-space: nowrap;
   box-shadow: var(--shadow-card);
   transition:
@@ -35,6 +36,8 @@
    단추 아래로 초록이 번지는 글로우였다(11-15, 영수증 규칙 1 · de-AI). --accent-ring 은 포커스 테에만
    (check-design-discipline 규칙 22). */
 .btn.primary {
+  /* 채운 단추는 보통 단추보다 2px 높다(시안 2판 12-13) — 색만이 아니라 크기로도 「이 화면의 다음」 이다. */
+  height: 32px; /* design-ignore -- 화면에 하나뿐인 채운 단추: 보통 단추(30)보다 한 치수 위 */
   background-color: var(--accent-strong);
   border-color: transparent; color: var(--text-on-accent);
 }
@@ -52,6 +55,18 @@
 .iconbtn.danger:focus-visible { outline-color: var(--danger); }
 .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; }
 .btn.ghost:hover { background: var(--bg-hover); border-color: transparent; }
+/* 조용한 단추 (12-13 시안 2판) — 채운 단추 하나 말고 나머지는 이것이다: 테 · 면 · 그림자가 없고 글자가 본문색이다.
+   눌리는 것으로 읽히는 길은 셋 — 가리키면 옅은 면(--bg-hover), 누르는 동안 한 단 짙은 면(--bg-active), 키보드가
+   닿으면 포커스 테(window.css 의 button:focus-visible). 키가 있으면 이름 뒤에 키캡(.kbd)이 선다. */
+.btn.quiet {
+  padding: 0 var(--space-4);
+  background: transparent; border-color: transparent; box-shadow: none;
+  color: var(--text);
+}
+.btn.quiet:hover:not(:disabled, [aria-disabled="true"]) { background: var(--bg-hover); border-color: transparent; }
+.btn.quiet:active:not(:disabled, [aria-disabled="true"]) { background: var(--bg-active); }
+.btn.quiet[aria-pressed="true"],
+.btn.quiet[aria-expanded="true"] { background: var(--bg-active); }
 .btn.icon { width: 30px; padding: 0; justify-content: center; }
 .btn.sm { height: var(--ctl-3); padding: 0 var(--space-4); font-size: var(--fs-3); }
 
@@ -149,19 +164,55 @@
 .chip.ok::before { content: "✓"; font-family: var(--mono); font-weight: var(--fw-strong); }
 .chip.warn { background: var(--warn-soft); color: var(--warn-text); }
 .chip.danger { background: var(--danger-soft); color: var(--danger-text); }
-/* 단축키는 본문 서체 — 고정폭에서는 ⌘O 의 O 가 숫자 0 처럼 읽혔다(11-04). 키 이름은 사람이 누르는 글자다. */
+/* 키캡 (12-13 시안 2판) — 윗면(--kbd-face) · 1px 테(--kbd-edge) · 아래 2px 치마(--kbd-skirt). 광택 · 그라데이션은 없다.
+   글쇠 하나에 캡 하나다: ⌘E 는 ⌘ · E 두 캡(`components/KeyHints` 의 keyCaps · KeyCaps). 글꼴은 기계 글씨 — 번들
+   JetBrains Mono 의 0 은 가운데 점이 있어 O 와 갈린다(11-04 에 본문 서체로 옮긴 이유였던 ⌘O · ⌘0 혼동이 없다). */
 .kbd {
-  font-family: var(--font); font-variant-numeric: tabular-nums; font-size: var(--fs-2); font-weight: var(--fw-strong); /* design-ignore -- 단축키 표시는 12px 아래 예외 */
-  background: var(--bg-inset); border: 1px solid var(--sep);
-  border-radius: var(--radius-xs); padding: 1px var(--space-2); color: var(--text-2);
-  box-shadow: 0 1px 0 var(--sep);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  box-sizing: border-box; vertical-align: middle;
+  min-width: 20px; height: 20px; /* design-ignore -- 키캡은 글리프다: 12px 글자 + 치마 2px */
+  padding: 0 var(--space-1) 2px;
+  font-family: var(--mono); font-size: var(--fs-3); font-weight: var(--fw-strong); line-height: 1;
+  font-variant-ligatures: none; font-variant-numeric: tabular-nums;
+  color: var(--kbd-ink); background: var(--kbd-face);
+  border: 1px solid var(--kbd-edge); border-radius: var(--radius-xs);
+  box-shadow: inset 0 -2px 0 var(--kbd-skirt);
 }
-/* 키 안내 한 줄 (`components/KeyHints`, 12-05) — 키는 키 모양, 뜻은 회색 글. 묶음은 줄에서 쪼개지지 않는다. */
+.kbd + .kbd { margin-left: 3px; }
+.kbd-group { display: inline-flex; align-items: center; flex: none; }
+/* 키 안내 바닥줄 (`components/KeyHints`, 12-05 → 12-13 시안 2판) — 화면 아래의 40px 한 줄, 위에 머리카락 선, 바탕 위.
+   키는 키캡, 뜻은 회색 글. 묶음은 줄에서 쪼개지지 않고 줄도 꺾이지 않는다(넘치면 오른쪽이 잘린다). `globals` 를 준
+   줄은 오른쪽 끝(.key-hints-end)에 어느 화면에서나 같은 두 키가 선다. 자리(화면 아래 고정)는 화면이 정한다. */
 .key-hints {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5);
-  margin: 0; font-size: var(--fs-3); color: var(--text-2);
+  display: flex; align-items: center; gap: var(--space-7);
+  flex: none; height: var(--keys-h); margin: 0; padding: 0 var(--space-8);
+  border-top: 1px solid var(--sep); background: var(--bg-content);
+  font-size: var(--fs-4); line-height: 1; color: var(--text-2);
+  white-space: nowrap; overflow: hidden;
 }
-.key-hint { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.key-hint { display: inline-flex; align-items: center; gap: 0; flex: none; }
+.key-hint > span { margin-left: var(--space-2); }
+.key-hints-end { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-7); flex: none; }
+
+/* 묶음 머리 한 모양 (12-13 시안 2판) — 일지 날짜 · 변경 묶음 · 오늘의 볼 것 · 계획의 단계가 같은 머리다(영수증 규칙 4).
+   이름 15/700 · 바로 뒤에 수(.sec-head-count, 기계 글씨) · 오른쪽 끝에 덧말(.sec-head-end, 기계 글씨면 .mono) ·
+   아래 머리카락 선. 높이 36 — 위 8 을 띄우고 글자 바닥선에 맞춘다. 면 · 색 · 옆줄은 없다. */
+.sec-head {
+  display: flex; align-items: baseline; gap: var(--space-3);
+  height: 36px; margin: 0; padding-top: var(--space-3);
+  font-size: var(--fs-body); font-weight: var(--fw-bold); line-height: var(--lh-tight); color: var(--text);
+  border-bottom: 1px solid var(--sep);
+  white-space: nowrap; overflow: hidden;
+}
+.sec-head-count {
+  font-family: var(--mono); font-size: var(--fs-4); font-weight: var(--fw-body); line-height: 1;
+  font-variant-numeric: tabular-nums; font-variant-ligatures: none; color: var(--text-2);
+}
+.sec-head-end {
+  margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--fs-4); font-weight: var(--fw-body); line-height: 1; color: var(--text-2);
+}
+.sec-head-end.mono { font-variant-numeric: tabular-nums; font-variant-ligatures: none; }
 .mono { font-family: var(--mono); }
 /* 고르기 칸 (11-04) — 브라우저 기본 화살표(굵은 검정) 대신 앱의 다른 꺾쇠처럼 가는 선 두 개.
    `<span class="select-wrap"><select>…</select></span>` 로 감싼다 — select 는 ::after 를 갖지 못한다. */
@@ -497,10 +548,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 
 /* 채운 단추 안의 키 — 밝은 키캡이 초록 면 위에 따로 떠 보였다(11-04 시작 창). 면 없이 단추 글자색의 옅은 테 하나다
    (11-15 검수): 글자색 18% 면은 밝은 테마에서 흰 글자 아래를 밝혀 3.4:1(작은 글자 AA 미달)이었다. 면이 없으면 키의
-   대비는 단추 이름과 같다 — 두 가족 모두 4.5 를 넘는다(`primary_kbd_contrast.test.ts`). 빨간 확인 단추도 같다. */
+   대비는 단추 이름과 같다 — 두 가족 모두 4.5 를 넘는다(`primary_kbd_contrast.test.ts`). 빨간 확인 단추도 같다.
+   12-13 키캡: 아래 치마도 같은 옅은 색의 2px 선이라 채운 단추 안에서도 키캡 모양이다 — 면은 여전히 없다. */
 .btn.primary .kbd,
 .cf .btn.cf-confirm.danger .kbd {
-  background: transparent; border-color: color-mix(in srgb, currentColor 40%, transparent); box-shadow: none; color: inherit;
+  background: transparent; border-color: color-mix(in srgb, currentColor 40%, transparent); color: inherit;
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, currentColor 40%, transparent);
 }
 
 /* ⌘/ 단축키 표 — 같은 이유로 전역. **CSS 단(columns)** 이다 (11-15): 3열 격자는 묶음 높이를 줄마다
