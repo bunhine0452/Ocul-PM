@@ -184,7 +184,8 @@ describe("모양 · 앱", () => {
   it("언어(앱) · 모양 · 글자 크기는 설정 키에 쓴다 — 고르기는 라디오 묶음", async () => {
     renderPage();
     const display = section(t("prefs.display.title"));
-    const lang = within(section(t("prefs.data.title"))).getByRole("radiogroup", { name: t("prefs.display.language") });
+    // 고르기 칸은 설정을 읽어 낸 뒤에 선다(12-13).
+    const lang = await within(section(t("prefs.data.title"))).findByRole("radiogroup", { name: t("prefs.display.language") });
     const ko = within(lang).getByRole("radio", { name: "한국어" });
     expect(ko).toHaveAttribute("aria-checked", "true");
     fireEvent.click(within(lang).getByRole("radio", { name: "English" }));

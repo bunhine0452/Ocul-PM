@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 import { fileOpenApi } from "@/api/fileOpen";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useT } from "@/i18n";
-import { useSaveSetting } from "./saveSetting";
+import { useSaveSetting, useSettingsUnread } from "./saveSetting";
 import { PrefsRow, PrefsSeg } from "./prefsUi";
 
 type Choice = "auto" | "vscode" | "cursor" | "system" | "custom";
@@ -76,6 +76,16 @@ export function EditorRow() {
     const v = draft.trim();
     if (v && v !== saved) save("externalEditorCommand", v);
   };
+
+  // 설정을 읽어 내기 전에는 고르기 칸을 세우지 않는다 — 그때의 「자동」 은 기본값이지 고른 것이 아니다(`useSettingsUnread`).
+  const unread = useSettingsUnread();
+  if (unread) {
+    return (
+      <PrefsRow label={t("prefs.display.editor")} meta={t("prefs.display.editorMeta")}>
+        <span className="prefs-dim">{unread}</span>
+      </PrefsRow>
+    );
+  }
 
   const foundName = found ? NAMES[found] : undefined;
   const options: Array<{ id: Choice; label: string }> = [

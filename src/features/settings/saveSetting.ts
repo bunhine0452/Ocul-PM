@@ -17,8 +17,23 @@
  */
 import { useCallback } from "react";
 import { useSettings } from "@/contexts/SettingsContext";
+import { useT } from "@/i18n";
 import { reportRejection } from "@/lib/reportFailure";
 import type { Settings } from "@/lib/settings";
+
+/**
+ * 설정을 아직 읽어 내지 못했으면 그 말(「확인 중」 · 「확인하지 못했어요」), 읽어 냈으면 `null` (12-13).
+ *
+ * 읽기 전 · 읽기가 실패한 동안의 값은 기본값이다. 고르기 칸이 그것을 「골라진 것」 으로 그리면 모르는 상태를
+ * 「시스템 · 100% · 자동」 이라 말하고, 누르면 읽지도 못한 값 위에 쓴다 — 그동안은 칸 대신 이 말을 세운다
+ * (`KeepAwakeRow` · `WeatherRow` · `ClaudeThemeRow` 와 같은 규칙).
+ */
+export function useSettingsUnread(): string | null {
+  const { t } = useT();
+  const { loaded, ready } = useSettings();
+  if (!loaded) return t("prefs.checking");
+  return ready ? null : t("prefs.unknown");
+}
 
 export type SaveSetting = <K extends keyof Settings>(field: K, value: Settings[K]) => void;
 
