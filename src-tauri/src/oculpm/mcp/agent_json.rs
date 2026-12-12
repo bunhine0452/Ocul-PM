@@ -195,7 +195,8 @@ pub fn unregister(
         if let Some(servers) = obj.get_mut("mcpServers").and_then(Value::as_object_mut) {
             servers.retain(|k, e| !entry_is_ours(k, e));
             if servers.is_empty() {
-                obj.remove("mcpServers");
+                // `remove` 는 순서 보존 맵에서 마지막 키를 빈 자리로 옮긴다(swap) — 남은 키의 순서를 지킨다.
+                obj.shift_remove("mcpServers");
             }
         }
         write_config(&path, &value)?;
