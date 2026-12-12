@@ -79,10 +79,9 @@ owner: claude-code
 - [ ] Rust 의존성 올림(wry 0.58 · webkit2gtk 3 — 눈 확인과) {#up-rust-deps}
 
 <!-- oculpm:plan-log begin v1 -->
-<!-- oculpm:plan-log archived: 20 rows → tech-backlog-20261028.log.md -->
+<!-- oculpm:plan-log archived: 21 rows → tech-backlog-20261028.log.md -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
 |---|---|---|---|---|---|
-| 2026-11-23T21:29:11+09:00 | #love-include-toctou | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
 | 2026-11-23T21:29:11+09:00 | #love-hook-tail | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
 | 2026-11-23T21:29:11+09:00 | #love-shots | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
 | 2026-11-23T21:29:11+09:00 | #love-ext-release | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
@@ -122,5 +121,6 @@ owner: claude-code
 | 2026-12-13T04:58:05+09:00 | #up-rust-deps | claude-code | →☐ |  | 추가 |
 | 2026-12-13T04:58:08+09:00 | #love-hook-tail | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0457_bug_upgrade-round-15-lanes-78-fixes.md | 꼬리 길이를 본문 예산에서 뺀다(1,664 → 1,434) + 24줄 컷에도 절단 표식. Codex 판 동일 |
 | 2026-12-13T04:58:11+09:00 | #love-plugin-readme | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0457_bug_upgrade-round-15-lanes-78-fixes.md | statusline 단락을 「터미널에서 실행」 으로 · 걷어낸 훅 토글 · claude_hooks_status 언급 삭제 |
-<!-- oculpm:plan-log archived: 20 rows → tech-backlog-20261028.log.md -->
+| 2026-12-13T05:06:12+09:00 | — | claude-code |  |  | 판정 ✓ PR #197 rebase 머지(main 0fa7c22a) — CI 91119a73: 프런트 Test Files 286 passed · Tests 2579 passed, Rust cargo test 1450 passed · 0 failed(묶음 40), cargo-deny success. 로컬 프런트 게이트 넷 exit 0, Rust 는 CI 로만 · mac |
+<!-- oculpm:plan-log archived: 21 rows → tech-backlog-20261028.log.md -->
 <!-- oculpm:plan-log end -->
