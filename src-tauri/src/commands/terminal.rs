@@ -134,6 +134,10 @@ pub async fn term_open(
             if unseen {
                 table.mark_unseen(&label);
             }
+            // ⌘Q · 앱이 죽은 뒤 이을 자리 — Claude 가 일하는 폴더를 상태가 바뀔 때마다 적어 둔다(`terminal_memory.rs`).
+            if matches!(ev, TermEvent::Status { .. }) {
+                table.remember();
+            }
             // 다른 창의 목록 · 창 제목 · Dock 배지가 다시 센다 — 제목은 탭 이름이 바뀐다.
             let changed = matches!(
                 ev,
@@ -248,6 +252,19 @@ pub fn term_list(window: tauri::WebviewWindow, sessions: State<'_, TermSessions>
 #[specta::specta]
 pub fn term_busy_all(sessions: State<'_, TermSessions>) -> TermBusy {
     sessions.busy_all()
+}
+
+/// 지난 실행이 끝나기 전(⌘Q · 마지막 창 닫기 · 앱이 죽음) 이 프로젝트에서 Claude 가 일하던 자리 — 다시 켠 뒤 터미널
+/// 화면이 한 줄로 보인다(`terminal_memory.rs`). `take` 면 가져가고 기억에서 지운다(「모두 이어가기」 · 지우기).
+/// 하루 넘은 것과 업데이트 재시작이 이을 자리는 없다. 열지는 않는다 — 사람이 누른 뒤 웹뷰가 `claude --continue` 로 연다.
+#[tauri::command]
+#[specta::specta]
+pub fn term_cut_off(
+    sessions: State<'_, TermSessions>,
+    project_id: u32,
+    take: bool,
+) -> Vec<TermResume> {
+    sessions.cut_off(project_id, take)
 }
 
 /// 업데이트 재시작 뒤 이 창이 이을 claude 세션 — 창 복원이 맡겨 둔 것을 한 번 가져간다.

@@ -60,6 +60,7 @@ import { terminalApi } from "@/api/terminal";
 import { clampTermFont, termFontKey } from "./termFontSize";
 import { laneOf, lanePathOf, rebindLane, useRace } from "./race";
 import { RaceStartDialog, RaceStrip } from "./RacePanel";
+import { CutOffLine } from "./CutOffLine";
 import { onTermFocus, takeTermFocus } from "./focusRequest";
 import { closePeek } from "./imagePeek";
 import { TermImagePeekHost } from "./TermImagePeek";
@@ -652,6 +653,7 @@ export function TerminalScreen({
         onZoom={() => setZoomed((z) => !z)}
       />
       <div className="tm-split">
+        <CutOffLine projectId={projectId} />
         <RaceStrip projectId={projectId} />
         {sessions.length === 0 ? (
           openState.phase === "slow" ? (

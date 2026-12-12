@@ -26,6 +26,8 @@ use portable_pty::{native_pty_system, Child, CommandBuilder, PtySize};
 
 #[path = "terminal_clipboard.rs"]
 pub mod clipboard;
+#[path = "terminal_memory.rs"]
+mod memory;
 #[path = "terminal_output.rs"]
 mod output;
 #[path = "terminal_io.rs"]
@@ -177,6 +179,8 @@ pub struct TermSessions {
     quit_asked: Arc<Mutex<Option<std::time::Instant>>>,
     /// 업데이트 재시작 뒤 창 라벨마다 이을 claude 세션 — 창 복원이 채우고 그 창이 한 번 가져간다.
     pending_resume: Arc<Mutex<HashMap<String, Vec<TermResume>>>>,
+    /// ⌘Q · 앱이 죽은 뒤 이을 자리 — Claude 가 일하던 폴더의 기억(`terminal_memory.rs`).
+    memory: Arc<Mutex<memory::Memory>>,
     /// Windows — 마지막 프로세스 스냅숏(뜬 때와 자식을 둔 pid 들). `PARENTS_TTL` 동안 다시 쓴다:
     /// 프로젝트 목록 · 시작 창 · 이 창이 `TermSessionsChanged` 마다 한꺼번에 목록을 읽는다.
     #[cfg(windows)]
@@ -671,6 +675,7 @@ impl TermSessions {
         if resume.is_empty() {
             return;
         }
+        self.forget_cut_off(&resume);
         if let Ok(mut p) = self.pending_resume.lock() {
             p.insert(window.to_string(), resume);
         }
@@ -734,6 +739,7 @@ impl TermSessions {
 
     /// 앱이 끝날 때 — 전부. 고아 셸을 남기지 않게 거두기를 잠깐 기다린다(`pty_io::SHUTDOWN_WAIT`).
     pub fn close_all(&self) {
+        self.freeze_memory();
         let removed: Vec<(u32, Session)> = self
             .inner
             .lock()

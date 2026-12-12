@@ -408,6 +408,7 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
     term_list: () => termSessions,
     term_overview: () => termSessions,
     term_take_resume: () => [],
+    term_cut_off: () => [],
     term_busy_all: () => ({ busy: 0, claude: 0 }),
     term_open: (a) => {
       termId += 1;

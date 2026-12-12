@@ -319,8 +319,8 @@ use crate::commands::race::{
 use crate::commands::term_image::{terminal_image_preview, terminal_image_reveal};
 use crate::commands::terminal::term_ack;
 use crate::commands::terminal::{
-    term_busy_all, term_close, term_end_window, term_list, term_open, term_overview, term_resize,
-    term_take_resume, term_write,
+    term_busy_all, term_close, term_cut_off, term_end_window, term_list, term_open, term_overview,
+    term_resize, term_take_resume, term_write,
 };
 use crate::commands::terminal::{term_clipboard_files, term_clipboard_write, term_focus_session};
 
@@ -374,6 +374,7 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             term_end_window,
             term_busy_all,
             term_take_resume,
+            term_cut_off,
             term_focus_session,
             terminal_image_preview,
             terminal_image_reveal,
@@ -708,7 +709,10 @@ pub fn run() {
             }
             // 창 → 프로젝트 레지스트리 (전역 유일성 심판)
             app.manage(crate::commands::window::WindowProjects::default());
-            app.manage(crate::terminal::TermSessions::default());
+            let terms = crate::terminal::TermSessions::default();
+            // ⌘Q · 앱이 죽기 전 Claude 가 일하던 자리 — 지난 실행이 적어 둔 것을 읽어 든다(`terminal_memory.rs`).
+            terms.remember_in(&app_data);
+            app.manage(terms);
             crate::keep_awake::install(app.handle());
             app.manage(crate::commands::UpdateGate::default());
             app.manage(crate::oculpm::claude_waiting::ClaudeWaitingState::default());
