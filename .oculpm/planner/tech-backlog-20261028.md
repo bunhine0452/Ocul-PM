@@ -52,36 +52,36 @@ owner: claude-code
 - [x] 설정 「고칠 것」 의 플러그인 꺼짐 · 신호 없음 겹침을 한 줄로 {#love-fix-dup}
 - [x] 저장소가 아닌 프로젝트에서 오늘 영수증 단추 감추기 {#love-receipt-nonrepo}
 - [x] plan_update 의 넘친 로그 쓰기를 파서 검사 뒤로 {#love-archive-order}
-- [ ] .worktreeinclude 복사의 링크 바뀜(TOCTOU) · 넓은 패턴 상한 {#love-include-toctou}
-- [ ] 시작 훅 꼬리 두 줄이 1,600자 컷 뒤에 붙는 것 {#love-hook-tail}
+- [x] .worktreeinclude 복사의 링크 바뀜(TOCTOU) · 넓은 패턴 상한 {#love-include-toctou}
+- [x] 시작 훅 꼬리 두 줄이 1,600자 컷 뒤에 붙는 것 {#love-hook-tail}
 - [ ] README · 랜딩 스크린샷을 4.13 화면으로 다시 찍기(하네스) {#love-shots}
 - [ ] VS Code 확장 판 올림 · ext 릴리스(Latest 는 앱으로) {#love-ext-release}
-- [ ] plugin README 의 statusline · ▶실행 단락 낡음 {#love-plugin-readme}
+- [x] plugin README 의 statusline · ▶실행 단락 낡음 {#love-plugin-readme}
 - [x] Windows Git Bash 에서 하위 폴더 훅이 루트를 못 찾음(시험 붉음) {#love-win-subfolder}
 
+
+## 업그레이드 라운드 이월 (12-13)
+- [ ] 증분 재색인의 초 단위 mtime 을 ms 로 (생산자 5곳) {#up-mtime-ms}
+- [ ] 시작 창만 떠 있으면 딥링크가 사라진다 {#up-deeplink-start}
+- [ ] PowerShell 에서 프롬프트의 큰따옴표가 깨진다 {#up-pwsh-quotes}
+- [ ] 커밋한 파일이 변경 목록에 남는다(워처 버퍼) {#up-diff-stale-list}
+- [ ] 계획 머리말 YAML 오류를 삼킨다(parse.rs:517) {#up-plan-yaml-swallow}
+- [ ] 중복 {#id} 가 경고 없이 id-2 로 읽힌다 {#up-plan-dup-id}
+- [ ] 확장 영수증에도 < 이스케이프(앱 · Action 과 한 규칙) {#up-receipt-inert-ext}
+- [ ] 일지 태그 · 검색 칸의 IME 가드(실기기 둘에서) {#up-journal-ime}
+- [ ] planner_focus 흔들림 원인(관찰 창 2초 후보) {#up-planner-focus-cause}
+- [ ] 하네스 픽스처에 evidence_gap 싣기(거짓 「명령 없음」) {#up-harness-gap}
+- [ ] 업데이트 대기 감시가 「지금 재시작」 뒤에도 남는다 {#up-updater-watch}
+- [ ] 종료 때 세션을 차례로 닫아 뒤쪽이 못 닫힌다 {#up-teardown-serial}
+- [ ] 안 쓰는 것 걷기: i18n 키 셋 · sidebarCollapsed · diff_at_nearest_commit {#up-dead-code}
+- [ ] 문서: Node 22+ · 다섯 화면의 정의 · rules 폴더 경로 {#up-docs-drift}
+- [ ] 화면 재측정: 오늘 좁은 창 · 빈 오늘 머리 · 빈 상태 셋 {#up-visual-measure}
+- [ ] Rust 의존성 올림(wry 0.58 · webkit2gtk 3 — 눈 확인과) {#up-rust-deps}
+
 <!-- oculpm:plan-log begin v1 -->
+<!-- oculpm:plan-log archived: 20 rows → tech-backlog-20261028.log.md -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
 |---|---|---|---|---|---|
-| 2026-11-01T15:49:35+09:00 | #dead-tables | claude-code | ☐→x | .oculpm/journal/20261101/Refactors/1549_refactor_optimize-dead-code-sweep.md | 판정 ✓ cargo test 1065 passed · 0 failed — migration 044 가 독자 없는 표 18개 DROP(graph·symbol 은 043). mobile_devices 는 CLAUDE.md 대로 남김 |
-| 2026-11-01T15:49:44+09:00 | #history-purge | claude-code | ☐→! | .oculpm/journal/20261101/Refactors/1549_refactor_optimize-dead-code-sweep.md | 쓰는 쪽(history.rs)을 걷어 더는 안 쌓인다. 남은 .oculpm/index/history/ (이 저장소 328MB) 를 앱이 지울지는 사용자 결정 |
-| 2026-11-01T15:49:50+09:00 | #fastembed7 | claude-code | ☐→- |  | 근거 소멸 — fastembed·ort 는 4.0 에서 의존성째 걷었다 |
-| 2026-11-01T16:17:33+09:00 | #history-purge | claude-code | !→x | .oculpm/journal/20261101/Chores/1617_chore_purge-local-history-folders.md | 판정 ✓ 추적 프로젝트 12곳 .oculpm/index/history 삭제 (약 1.5GB), 쓰는 코드는 a7b576da 에서 걷음 |
-| 2026-11-12T03:28:00+09:00 | #ime-double-windows | claude-code | ☐→~ | .oculpm/journal/20261112/Bugs/0326_bug_ime-double-after-alt-v.md | 판정 ✓ pnpm test Tests 1098 passed (1098). 조건은 부하가 아니라 Alt+V(사용자 11-12) — 한글 keypress 를 xterm 에 넘기지 않는다. 설치본 확인 전이라 ~ |
-| 2026-11-15T11:33:35+09:00 | #linux-ctrl-shift-v | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #ps51-and-and | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #palette-cross-window-focus | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #today-crashed-claude | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #status-band-overlay | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #tab-close-target | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #shift-enter-ctrl-g | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #p2-terminal-next | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #p2-terminal-agents | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #p2-terminal-input | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #p2-windows-deep | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-15T11:33:35+09:00 | #p2-flow | claude-code | →☐ |  | ← quality-round-20261115 이월 |
-| 2026-11-23T21:29:11+09:00 | #love-fix-dup | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
-| 2026-11-23T21:29:11+09:00 | #love-receipt-nonrepo | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
-| 2026-11-23T21:29:11+09:00 | #love-archive-order | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
 | 2026-11-23T21:29:11+09:00 | #love-include-toctou | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
 | 2026-11-23T21:29:11+09:00 | #love-hook-tail | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
 | 2026-11-23T21:29:11+09:00 | #love-shots | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
@@ -102,4 +102,25 @@ owner: claude-code
 | 2026-12-13T04:08:23+09:00 | #love-archive-order | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0408_bug_v4-16-0-four-carried-fixes.md | plan_overflow → 파서 검사 → commit 순서로 (4.16.0) |
 | 2026-12-13T04:08:27+09:00 | #love-receipt-nonrepo | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0408_bug_v4-16-0-four-carried-fixes.md | useIsGitRepo — 저장소가 아닐 때만 걷고 모르면 둔다 (4.16.0) |
 | 2026-12-13T04:08:30+09:00 | #love-fix-dup | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0408_bug_v4-16-0-four-carried-fixes.md | PrefsFix.covers + visibleFixes — 원인 한 줄만 (4.16.0) |
+| 2026-12-13T04:15:26+09:00 | — | claude-code |  |  | 판정 ✓ PR #196 rebase 머지(main 3be41d22) — CI 9d519324: 프런트 Test Files 275 passed · Tests 2521 passed, Rust cargo test 1420 passed · 0 failed(묶음 40), cargo-deny success. 로컬 cargo test 는 안 돌림(CI 로) · mac |
+| 2026-12-13T04:58:05+09:00 | #love-include-toctou | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0457_bug_upgrade-round-15-lanes-78-fixes.md | 창은 실제로 열려 있었다 — 연 손잡이 재확인 · 1000 파일 상한. 남는 틈: 중간 폴더 링크 교체(openat 필요) · Windows 는 종류 · 루트 확인만 |
+| 2026-12-13T04:58:05+09:00 | #up-mtime-ms | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-deeplink-start | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-pwsh-quotes | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-diff-stale-list | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-plan-yaml-swallow | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-plan-dup-id | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-receipt-inert-ext | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-journal-ime | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-planner-focus-cause | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-harness-gap | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-updater-watch | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-teardown-serial | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-dead-code | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-docs-drift | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-visual-measure | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:05+09:00 | #up-rust-deps | claude-code | →☐ |  | 추가 |
+| 2026-12-13T04:58:08+09:00 | #love-hook-tail | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0457_bug_upgrade-round-15-lanes-78-fixes.md | 꼬리 길이를 본문 예산에서 뺀다(1,664 → 1,434) + 24줄 컷에도 절단 표식. Codex 판 동일 |
+| 2026-12-13T04:58:11+09:00 | #love-plugin-readme | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0457_bug_upgrade-round-15-lanes-78-fixes.md | statusline 단락을 「터미널에서 실행」 으로 · 걷어낸 훅 토글 · claude_hooks_status 언급 삭제 |
+<!-- oculpm:plan-log archived: 20 rows → tech-backlog-20261028.log.md -->
 <!-- oculpm:plan-log end -->
