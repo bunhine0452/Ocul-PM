@@ -58,6 +58,7 @@ import { useDiffHandoff } from "./useDiffHandoff";
 import { useDiffKeys } from "./useDiffKeys";
 import { useGroupEntries } from "./useGroupEntries";
 import { usePlanDigest } from "./usePlanDigest";
+import { useWeakened } from "./useWeakened";
 import { useViewedMarks } from "./useViewedMarks";
 import "./changes.css";
 
@@ -108,7 +109,20 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
   const missing = useMemo(() => new Set(missingGroupKeys(buckets.groups, entries)), [buckets.groups, entries]);
   // 검토 순서(12-12 #review-order) — 시험 · CI 가 맨 위 층, 실패한 계획 · 검증 없는 묶음은 처음 펼치고, 검증 선 묶음은
   // 끝의 한 줄로 접힌다. 규칙은 `reviewOrder.ts` 의 표 하나.
-  const lead = useMemo(() => reviewFirstSet(changes.map((c) => c.path)), [changes]);
+  // 검증을 약하게 만든 파일(12-12 #weakened-checks)도 맨 위 층에 — 커밋 전 보기에서만 묻는다.
+  const workingKey = useMemo(() => workingChanges.map((c) => `${c.path}:${c.ts}`).join("|"), [workingChanges]);
+  const weakenedFiles = useWeakened(projectId, baseline === "working", workingKey);
+  const weakenedPaths = useMemo(
+    () => (weakenedFiles == null ? weakenedFiles : weakenedFiles.map((f) => f.path)),
+    [weakenedFiles],
+  );
+  const lead = useMemo(() => {
+    const paths = changes.map((c) => c.path);
+    const first = new Set(reviewFirstSet(paths));
+    const here = new Set(paths);
+    for (const p of weakenedPaths ?? []) if (here.has(p)) first.add(p);
+    return first as ReadonlySet<string>;
+  }, [changes, weakenedPaths]);
   const attention = useMemo(
     () => new Set([...failedGroupKeys(buckets.groups, failedPlans), ...missing]),
     [buckets.groups, failedPlans, missing],
@@ -449,6 +463,7 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
       unrecorded: buckets.known ? unrecorded.length : null,
       asked,
       noEvidence: buckets.known && entriesReady ? missing.size : null,
+      weakened: weakenedPaths,
     },
     t,
   );
