@@ -53,6 +53,22 @@ describe("hand-written entry from the journal screen", () => {
     await waitFor(() => expect(screen.queryByText(t("manual.title"))).toBeNull());
   });
 
+  // 태그를 치고 Enter 없이 곧바로 쓰면 그 태그가 말없이 빠졌다 — 칸에 남은 글도 함께 보낸다. 붙여 넣은 「a, #b」 는
+  // 쉼표를 품은 태그 하나가 아니라 둘이다.
+  it("a tag still sitting in the field is written too, and a pasted 'a, #b' becomes two tags", async () => {
+    await openForm();
+    fireEvent.change(field("manual.titleField"), { target: { value: "Tagged by hand" } });
+    const tagField = screen.getByPlaceholderText(t("manual.tagsPlaceholder"));
+    fireEvent.change(tagField, { target: { value: "terminal, #ime" } });
+    fireEvent.keyDown(tagField, { key: "Enter" });
+    expect(screen.getByText(/#terminal/)).toBeInTheDocument();
+    expect(screen.getByText(/#ime/)).toBeInTheDocument();
+    fireEvent.change(tagField, { target: { value: "#pending" } });
+    fireEvent.click(screen.getByText(t("manual.submit")));
+    await waitFor(() => expect(jfx.created).toHaveLength(1));
+    expect(jfx.created[0]).toMatchObject({ tags: ["terminal", "ime", "pending"] });
+  });
+
   it("a bad file name is an inline error and the write button stays blocked", async () => {
     await openForm();
     fireEvent.change(field("manual.titleField"), { target: { value: "Has a title" } });
