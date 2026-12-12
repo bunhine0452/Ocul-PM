@@ -53,7 +53,15 @@ impl<'a> JournalCache<'a> {
             let abs = journal_root.join(&relative_path);
             let raw = match std::fs::read_to_string(&abs) {
                 Ok(t) => t,
-                Err(_) => continue, // file deleted between walk and read
+                // 훑기와 읽기 사이에 지워졌다.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                // 그 밖(UTF-8 이 아닌 바이트 · 권한)은 조용히 넘기지 않는다 — 넘기면
+                // 그 파일의 행이 없거나 옛 내용인 채로 아무 흔적도 안 남는다.
+                Err(e) => {
+                    tracing::warn!(target: "oculpm::cache", path = %relative_path, error = %e, "reindex read failed");
+                    report.parse_errors += 1;
+                    continue;
+                }
             };
             let projected = self.project_text(&raw);
             if projected.parsed.parsed.is_none() {
@@ -124,7 +132,15 @@ impl<'a> JournalCache<'a> {
             let abs = journal_root.join(&relative_path);
             let raw = match std::fs::read_to_string(&abs) {
                 Ok(t) => t,
-                Err(_) => continue,
+                // 훑기와 읽기 사이에 지워졌다.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                // 그 밖(UTF-8 이 아닌 바이트 · 권한)은 조용히 넘기지 않는다 — 넘기면
+                // 그 파일의 행이 없거나 옛 내용인 채로 아무 흔적도 안 남는다.
+                Err(e) => {
+                    tracing::warn!(target: "oculpm::cache", path = %relative_path, error = %e, "reindex read failed");
+                    report.parse_errors += 1;
+                    continue;
+                }
             };
             let projected = self.project_text(&raw);
             if projected.parsed.parsed.is_none() {

@@ -780,4 +780,6 @@ mod distinct_files_tests;
 #[cfg(test)]
 mod evidence_regrade_tests;
 #[cfg(test)]
+mod reindex_read_tests;
+#[cfg(test)]
 mod unverified_tests;
