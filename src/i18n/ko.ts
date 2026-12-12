@@ -1047,6 +1047,11 @@ export const ko = {
   "diff.pre.stale": "통과 뒤 바뀜",
   "diff.pre.evidenceTitle": "돌린 명령도 읽음 표시도 없는 일지예요",
   "diff.pre.clearTitle": "누르면 무엇을 봤는지 펼쳐요",
+  // 검토 순서 — 시험 · CI 가 맨 위 층, 검증 선 일지는 끝의 한 줄.
+  "diff.lead.label": "시험 · CI",
+  "diff.lead.title": "통과가 무엇인지 정하는 파일이라 먼저 봐요",
+  "diff.provenHead": "검증 선 일지",
+  "diff.provenTitle": "돌린 명령이나 읽음 표시가 있는 일지예요. 누르면 펼쳐요",
 
   // ── 플래너 ──────────────────────────────────────────────────────────────
   "plan.status.todo": "할 일",

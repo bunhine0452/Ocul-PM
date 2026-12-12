@@ -1038,6 +1038,10 @@ export const en: Record<keyof typeof ko, string> = {
   "diff.pre.stale": "Changed since pass",
   "diff.pre.evidenceTitle": "Entries with no command run and no read mark",
   "diff.pre.clearTitle": "Click to see what was checked",
+  "diff.lead.label": "Tests · CI",
+  "diff.lead.title": "These decide what passing means, so they come first",
+  "diff.provenHead": "Entries with verification",
+  "diff.provenTitle": "Entries with a command run or a read mark. Click to expand",
 
   // ── Planner ─────────────────────────────────────────────────────────────
   "plan.status.todo": "To do",

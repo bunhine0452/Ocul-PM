@@ -120,6 +120,8 @@ describe("keys the cheatsheet promises are keys the screen hears", () => {
 
   it("every DIFF row changes something on screen", async () => {
     seedMixed({}, true);
+    // 둘째 일지도 검증이 모자라게 — 명령 증거가 선 일지는 끝의 접힌 한 줄로 가서 [ ] 가 건너뛴다(12-12 #review-order).
+    fx.brief = [summaryOf("20260820/Bugs/1000_bug_a.md", 0), summaryOf("20260820/Features_to_add/0900_feature_b.md", 1)];
     const { container } = renderDiffScreen();
     await waitFor(() => expect(activeName(container)).toBe("src/loose.ts"));
     const split = () => container.querySelector(".chg-split")!;

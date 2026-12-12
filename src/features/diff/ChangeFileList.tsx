@@ -10,7 +10,7 @@ import type { ChangeGroup, EntryType, JournalEntrySummary } from "@/lib/bindings
 import { splitPath } from "@/lib/filePath";
 import { workdayDate } from "@/lib/workdayLabel";
 import type { ChangeOp, RecentChange } from "@/lib/recentChangesStore";
-import { cleanTitle, generatedPaths, groupKey, viewedPaths, type ChangeBuckets } from "./changeGroups";
+import { cleanTitle, generatedPaths, groupKey, leadPaths, viewedPaths, type ChangeBuckets } from "./changeGroups";
 import type { ViewState } from "./diffSessionStore";
 
 // 변경 화면의 왼쪽 목록 (4.0). 「기록 없음」 이 먼저다 — 어느 일지에도 없는 변경이 이 화면의 예외이고,
@@ -19,6 +19,8 @@ import type { ViewState } from "./diffSessionStore";
 // 가고, 행 끝이 메모 수와 「본 뒤 바뀜」 을 말한다. 본 파일은 흐리게 선다.
 // 11-23 「내가 본 뒤로」: 본 뒤 바뀌지 않은 파일은 자리에서 빠져 끝의 「본 것 N」 한 줄로 접힌다 — 하루 동안 쌓인
 // 변경에서 그 뒤 바뀐 것만 펼쳐 남는다. 다 본 일지 묶음은 묶음 줄째 접힌다.
+// 12-12 검토 순서(#review-order): 시험 · CI 설정 파일이 맨 위 층으로 빠지고(「통과」 를 정하는 파일), 검증 선 일지는
+// 끝의 「검증 선 일지 N」 한 줄로 접힌다 — 일이 증거와 함께면 한 줄로. 묶음의 차례는 화면이 정한다(`sortGroups`).
 
 const NO_FOLD: ReadonlySet<string> = new Set();
 
@@ -56,6 +58,12 @@ interface ChangeFileListProps {
    * 파일 200개가 바뀐 날 「검증 없음」 이 하나도 없는지 묶음 메타를 다 훑어야 알 수 있었다.
    */
   allClear?: boolean;
+  /** 맨 위 층(시험 · CI) — 자리에서 빠져 목록 맨 위 「시험 · CI」 에 선다. */
+  lead?: ReadonlySet<string>;
+  /** 검증 선 묶음의 열쇠 — 끝의 「검증 선 일지 N」 한 줄로 접힌다. 고른 파일의 묶음은 빼고 넘긴다. */
+  proven?: ReadonlySet<string>;
+  provenOpen?: boolean;
+  onToggleProven?: () => void;
 }
 
 /**
@@ -150,12 +158,17 @@ export function ChangeFileList({
   commit,
   viewedCount,
   allClear = false,
+  lead = NO_FOLD,
+  proven = NO_FOLD,
+  provenOpen = false,
+  onToggleProven,
 }: ChangeFileListProps) {
   const { t, lang } = useT();
   const byPath = useMemo(() => new Map(changes.map((c) => [c.path, c] as const)), [changes]);
-  const keep = (p: string) => !generated.has(p) && !viewedFold.has(p);
+  const keep = (p: string) => !generated.has(p) && !viewedFold.has(p) && !lead.has(p);
   const genList = generatedPaths(buckets, changes, generated);
   const seenList = viewedPaths(buckets, changes, generated, viewedFold);
+  const leadList = leadPaths(buckets, changes, { lead, generated, viewed: viewedFold });
 
   const fileRow = (path: string, nested: boolean) => (
     <FileRow
@@ -171,8 +184,8 @@ export function ChangeFileList({
   );
 
   const groupRow = (g: ChangeGroup) => {
-    // 파일을 다 봤으면 묶음 줄도 끝의 「본 것」 으로 간다 — 남은 것만 펼친다.
-    const left = g.files.filter((p) => !viewedFold.has(p)).length;
+    // 파일을 다 봤으면 묶음 줄도 끝의 「본 것」 으로 간다 — 남은 것만 펼친다. 맨 위 층으로 간 파일도 뺀다.
+    const left = g.files.filter((p) => !viewedFold.has(p) && !lead.has(p)).length;
     if (left === 0) return null;
     const key = groupKey(g);
     const isOpen = open.has(key);
@@ -213,6 +226,8 @@ export function ChangeFileList({
   };
 
   const recordedFiles = buckets.groups.reduce((n, g) => n + g.files.length, 0);
+  const shownGroups = buckets.groups.filter((g) => g.files.some((p) => !viewedFold.has(p) && !lead.has(p)));
+  const provenGroups = shownGroups.filter((g) => proven.has(groupKey(g)));
 
   return (
     <div className="chg-list" ref={listRef} role="region" aria-label={t("diff.changedFiles")}>
@@ -238,6 +253,15 @@ export function ChangeFileList({
           <span>{t("diff.allClear")}</span>
         </p>
       ) : null}
+      {leadList.length > 0 ? (
+        <section aria-label={t("diff.lead.label")}>
+          <h3 className="chg-bh" title={t("diff.lead.title")}>
+            <span>{t("diff.lead.label")}</span>
+            <span>{t("diff.fileCount", { n: leadList.length })}</span>
+          </h3>
+          {leadList.map((p) => fileRow(p, false))}
+        </section>
+      ) : null}
       {buckets.known ? (
         <>
           {buckets.unrecorded.length > 0 ? (
@@ -256,7 +280,25 @@ export function ChangeFileList({
                 <span className="chip sm hairline">{t("diff.recorded.label")}</span>
                 <span>{t("diff.recorded.count", { files: recordedFiles, n: buckets.groups.length })}</span>
               </h3>
-              {buckets.groups.map(groupRow)}
+              {buckets.groups.filter((g) => !proven.has(groupKey(g))).map(groupRow)}
+              {provenGroups.length > 0 ? (
+                <div className="chg-group">
+                  <button
+                    type="button"
+                    className="chg-item chg-grp chg-gen chg-proven"
+                    aria-expanded={provenOpen}
+                    onClick={onToggleProven}
+                    title={t("diff.provenTitle")}
+                  >
+                    <span className="chg-r1">
+                      {provenOpen ? <ChevronDown size={11} aria-hidden="true" /> : <ChevronRight size={11} aria-hidden="true" />}
+                      <span className="chg-ti">{t("diff.provenHead")}</span>
+                      <span className="chg-count">{provenGroups.length}</span>
+                    </span>
+                  </button>
+                  {provenOpen ? provenGroups.map(groupRow) : null}
+                </div>
+              ) : null}
             </section>
           ) : null}
         </>

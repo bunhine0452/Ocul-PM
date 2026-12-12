@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, type KeyboardEvent, type RefObject } fr
 
 import { readChord } from "@/lib/kbd";
 import type { RecentChange } from "@/lib/recentChangesStore";
-import { groupKey, visiblePaths, type ChangeBuckets } from "./changeGroups";
+import { groupKey, leadPaths, visiblePaths, type ChangeBuckets, type ListFolds } from "./changeGroups";
 import { classifyDiffLines, firstChangedLine, groupIntoHunks, splitLegacyCut } from "./diffParse";
 
 export interface DiffKeyDeps {
@@ -27,6 +27,10 @@ export interface DiffKeyDeps {
   /** 끝의 「본 것」 에 접힌 파일 — 펼쳤을 때만 j/k 가 지난다. 묶음 건너뛰기([ ])는 늘 건너뛴다. */
   viewedFold: ReadonlySet<string>;
   viewedOpen: boolean;
+  /** 맨 위 층(시험 · CI) · 끝에 접힌 검증 선 일지 — 목록과 같은 차례를 지나게(12-12 #review-order). */
+  lead?: ReadonlySet<string>;
+  proven?: ReadonlySet<string>;
+  provenOpen?: boolean;
   selected: string | null;
   select: (path: string) => void;
   /** 지금 본문의 패치 — 「e」 가 여는 줄과 덩이 수. 바이너리면 null. */
@@ -80,12 +84,7 @@ export function useDiffKeys(d: DiffKeyDeps): (e: KeyboardEvent<HTMLElement>) => 
       return;
     }
     if (e.shiftKey && key !== "[" && key !== "]") return;
-    const paths = visiblePaths(d.buckets, d.changes, d.open, {
-      generated: d.generated,
-      generatedOpen: d.generatedOpen,
-      viewed: d.viewedFold,
-      viewedOpen: d.viewedOpen,
-    });
+    const paths = visiblePaths(d.buckets, d.changes, d.open, folds());
     const move = (path: string | undefined) => {
       if (!path) return;
       d.select(path);
@@ -126,13 +125,30 @@ export function useDiffKeys(d: DiffKeyDeps): (e: KeyboardEvent<HTMLElement>) => 
     }
   };
 
-  /** 일지 없음(있으면) → 일지 묶음들 차례. 그 묶음을 펼치고 보이는 첫 파일로. */
+  function folds(): ListFolds {
+    return {
+      generated: d.generated,
+      generatedOpen: d.generatedOpen,
+      viewed: d.viewedFold,
+      viewedOpen: d.viewedOpen,
+      lead: d.lead,
+      proven: d.proven,
+      provenOpen: d.provenOpen,
+    };
+  }
+
+  /** 시험 · CI(있으면) → 일지 없음(있으면) → 일지 묶음들 차례. 그 묶음을 펼치고 보이는 첫 파일로. 접힌 검증 선 일지는 건너뛴다. */
   function jumpGroup(dir: 1 | -1, move: (path: string | undefined) => void) {
-    const keep = (p: string) => !d.generated.has(p) && !d.viewedFold.has(p);
+    const lead = d.lead ?? new Set<string>();
+    const proven = d.proven ?? new Set<string>();
+    const keep = (p: string) => !d.generated.has(p) && !d.viewedFold.has(p) && !lead.has(p);
     const stops: Array<{ key: string | null; files: string[] }> = [];
+    const top = leadPaths(d.buckets, d.changes, folds());
+    if (top.length > 0) stops.push({ key: null, files: top });
     const loose = d.buckets.unrecorded.filter(keep);
     if (loose.length > 0) stops.push({ key: null, files: loose });
     for (const g of d.buckets.groups) {
+      if (proven.has(groupKey(g)) && !d.provenOpen) continue;
       const files = g.files.filter(keep);
       if (files.length > 0) stops.push({ key: groupKey(g), files });
     }
