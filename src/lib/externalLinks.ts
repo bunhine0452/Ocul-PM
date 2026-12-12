@@ -9,10 +9,17 @@ import { commands } from "@/lib/bindings";
 // 화면마다 `a` 렌더러를 다는 대신 **창 하나에 한 번** 문서에 건다: 마크다운
 // 링크든 손으로 쓴 앵커든 통로가 하나뿐이라 새는 곳이 없다.
 //
-// 버블 단계인 것이 중요하다 — 캡처로 걸면 문서 뷰어처럼 자기 링크를 직접
-// 처리하는 화면(상대경로 `./foo.md` 로 위키 내 이동)의 손을 먼저 뺏는다.
-// 버블이면 React 핸들러가 먼저 돌고, 그쪽이 `preventDefault()` 했으면 우리는
-// 비켜선다.
+// 버블 단계인 것이 중요하다 — 캡처로 걸면 자기 링크를 직접 처리하는 화면의
+// 손을 먼저 뺏는다. 버블이면 React 핸들러가 먼저 돌고, 그쪽이
+// `preventDefault()` 했으면 우리는 비켜선다.
+//
+// **바깥 스킴이 아닌 링크도 웹뷰를 움직이지 못한다** (2026-12-13). 일지 본문의
+// `[파일](src/lib/x.ts)` · `[x]()` 를 누르면 웹뷰가 `tauri://localhost/src/lib/x.ts`
+// 로 떠나 앱이 통째로 사라졌다 — 상대 링크를 제 손으로 열던 문서 화면은 4.0 에서
+// 걷혔고 남은 소비처(일지 상세)는 `a` 를 덮어쓰지 않는다. `//host/x` 는 Windows
+// (`http://tauri.localhost`)에서 웹뷰가 그 호스트로 직접 나가는 길이기도 했다 —
+// 이미지 자리표시(`MarkdownImpl`)처럼 https 로 읽어 브라우저에 넘긴다. 같은 문서
+// 안의 `#자리` 만 그대로 둔다.
 
 /** 밖으로 내보낼 스킴. 백엔드 `open_url` 이 받는 것과 같은 목록이다. */
 const EXTERNAL = /^(?:https?|mailto):/i;
@@ -29,9 +36,11 @@ function handle(e: MouseEvent): void {
   const anchor = anchorOf(e.target);
   if (!anchor) return;
   const href = anchor.getAttribute("href")?.trim() ?? "";
-  if (!EXTERNAL.test(href)) return;
+  // 같은 문서 안의 자리 — 웹뷰는 떠나지 않는다.
+  if (href.startsWith("#")) return;
   e.preventDefault();
-  void commands.openUrl(href);
+  const url = href.startsWith("//") ? `https:${href}` : href;
+  if (EXTERNAL.test(url)) void commands.openUrl(url);
 }
 
 /**
