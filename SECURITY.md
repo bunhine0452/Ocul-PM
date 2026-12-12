@@ -14,29 +14,30 @@
 ## 무엇이 보안 문제인가
 
 이 앱은 남이 만든 저장소를 열고, 그 안에서 에이전트를 돌리고, 기록을 씁니다. 그래서 경계는
-다섯입니다.
+넷입니다.
 
 | 경계 | 깨졌다는 것 | 지키는 자리 |
 |---|---|---|
 | 프로젝트 경계 | 저장소에 실려 온 파일 · 심볼릭 링크 · `.oculpm/` 설정이 프로젝트 **밖**을 읽거나 쓴다 | `src-tauri/src/path_guard.rs` |
 | 기기 밖 송출 | 사용자가 시작하지 않은 네트워크 송출이 있다 | `src-tauri/tests/egress_inventory.rs` (새 송출은 원장에 사유 없이 못 들어온다) · `egress_spawn_ledger.rs` (하위 프로세스 — 기동 자리마다 송출 가능/로컬 분류) |
-| 비밀 | API 키 · 토큰이 일지 · diff · 로그 · DB 에 남는다 | `secrets.rs`(OS 키체인) · `oculpm/redact.rs`(끌 수 없는 마스킹 바닥) |
-| 기기 동의 | 저장소가 켜 둔 배경 AI 작업이 이 기기의 허락 없이 내 키로 돈다 | `oculpm/automation/consent.rs` |
-| 코드 실행 | 저장소가 고른 프로그램이 사람이 신뢰하기 전에 내 권한으로 돈다 | 아래 표 |
+| 비밀 | API 키 · 토큰이 일지 · diff · 로그 · DB 에 남는다 | `oculpm/redact.rs`(끌 수 없는 마스킹 바닥) |
+| 코드 실행 | 저장소가 고른 프로그램이 사람이 허락하기 전에 내 권한으로 돈다 | 아래 표 |
 
 저장소가 실행 파일을 고를 수 있는 자리와 그 문:
 
 | 자리 | 저장소가 고르는 것 | 문 |
 |---|---|---|
-| 언어 서버 | `build.rs` · proc-macro · 툴체인 파일 · venv · `node_modules` 의 서버 | 프로젝트 신뢰 (`src-tauri/src/trust.rs`) — 신뢰 전엔 안 띄운다 |
-| 앱 안 에이전트 (Claude Code · Codex) | `.claude/settings.json` 훅 · `.mcp.json` 서버 | 같은 프로젝트 신뢰 — 신뢰 전엔 어댑터를 안 띄운다 |
 | 자동 git 호출 (Today · 변경 화면) | `.git/config` 의 fsmonitor · 필터 · 외부 diff · `.git/hooks` · 부분 클론의 지연 fetch(`uploadpack` 등, git 2.44+) | 신뢰 없이 늘 끈다 (`src-tauri/src/git/safe.rs` — git 을 띄우는 유일한 자리) |
-| 플러그인 번들 | 번들의 `.mcp.json` 명령 | 미리본 바이트와 같을 때만 설치 (`commands/plugins.rs`) |
-| 배경 AI 작업 | 자동화 정의 | 기기 동의 (위 표) |
+| 계획의 확인 명령 (「셸에서 돌리기」) | 계획 파일에 적힌 확인 명령 한 줄 | 줄 전체와 폴더를 보여 주는 확인 창에서 사람이 누른 뒤에만 (`src-tauri/src/terminal_env.rs`) |
 
 네트워크에서 듣는 자리는 없습니다 — 마지막 하나였던 모바일 브리지(Tailscale 인터페이스에만
 바인드하던 폰 웹앱 서버)는 2026-10-24 에 걷었고, Notion 연결의 OAuth 콜백 리스너는
 2026-10-14 에 연동과 함께 걷었습니다. 업데이트는 서명을 검증한 뒤에만 설치됩니다.
+
+예전 표에 있던 자리 가운데 언어 서버 · 앱 안 에이전트(Claude Code · Codex)는 2026-10-28 에,
+플러그인 번들 설치 · 배경 AI 작업과 그 기기 동의 · 앱이 OS 키체인에 맡아 두던 API 키는
+4.0(2026-10-29)에 기능과 함께 걷었습니다. 그 자리들의 문이던 프로젝트 신뢰(`trust.rs`)도
+지킬 것이 없어져 지금 코드에 없습니다.
 
 ## 외부 리뷰 이력
 
@@ -68,6 +69,5 @@ This project has a single maintainer, so there is no response-time promise; conf
 fixed in the **latest release only** (the app auto-updates) and described plainly in
 `CHANGELOG.md`. In scope: anything a cloned repository can use to read or write outside the
 project (files, symlinks, `.oculpm/` settings), any outbound traffic the user did not start, secrets
-persisting into journals/diffs/logs/the DB, background AI work running without this device's
-consent, and any program a repository picks (language-server build scripts, agent hooks and MCP
-servers, git fsmonitor/filters/hooks, plugin commands) running before you trust the project. The external review history above is kept so that outside reviews happen on a cadence.
+persisting into journals/diffs/logs/the DB, and any program a repository picks (git
+fsmonitor/filters/hooks, a plan's check command) running before you allow it. The external review history above is kept so that outside reviews happen on a cadence.
