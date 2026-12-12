@@ -59,6 +59,9 @@ export const pfx = {
   /** 이 계획의 `planGet` 은 시험이 풀 때까지 붙잡는다. */
   hold: new Set<string>(),
   held: [] as Array<() => void>,
+  /** 상태 바꾸기(`planApplyEdit`)의 응답을 시험이 풀 때까지 붙잡는다 — 느린 러너의 순서를 만든다. */
+  holdEdits: false,
+  heldEdits: [] as Array<() => void>,
 };
 
 export function resetPlanFixtures() {
@@ -73,6 +76,8 @@ export function resetPlanFixtures() {
   pfx.failGet = 0;
   pfx.hold = new Set();
   pfx.held = [];
+  pfx.holdEdits = false;
+  pfx.heldEdits = [];
 }
 
 export function stage(details: PlanDetail[], plans?: PlanSummary[]) {
@@ -120,6 +125,7 @@ export function plannerBindings() {
                 if (d && op.kind === "set_status") {
                   pfx.details[planId] = { ...d, items: d.items.map((i) => (i.item_id === op.item_id ? { ...i, status: op.status ?? i.status } : i)) };
                 }
+                if (pfx.holdEdits) return new Promise((resolve) => pfx.heldEdits.push(() => resolve({ status: "ok", data: pfx.details[planId] })));
                 return ok(pfx.details[planId]);
               };
             case "planLog":
