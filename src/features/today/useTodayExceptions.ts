@@ -6,6 +6,7 @@
  *   - 계획 집계              `today_digest`                      — 계획 파일이 바뀌면
  *   - 일지 없는 파일          `oculpm_compare_workday`            — 일지가 바뀌거나 세션이 끝나면
  *   - 일지 없이 끝난 대화      `journal_missing_signals(1일)`      — 일지가 바뀌거나 세션이 끝나면
+ *   - 검증을 약하게 만든 변경   `today_weakened(그날의 시작)`       — 일지가 바뀌거나 세션이 끝나면
  *   - 동료의 일지 · 이 기기에만 · 받아 온 것 (git 을 읽는다)        — 일지 · 계획이 바뀌면, 창으로 돌아오면
  *   - 플러그인 상태 · 판        `claude_plugin_status`              — 창으로 돌아오면, 오늘 화면에 들어오면, 「다시 시도」
  *     (11-23 #today-plugin-read-once: 처음 한 번만 읽어서 설치 · 업데이트 명령을 돌리고 와도 「에이전트 연결」 이
@@ -50,6 +51,7 @@ import type {
   LocalOnly,
   TodayDigest,
   UnseenClaimSignal,
+  WeakenedFile,
 } from "@/lib/bindings";
 import { buildExceptions, splitExceptions, workdayStartMs, type TodayException } from "./todayModel";
 
@@ -73,6 +75,8 @@ interface Values {
   blocked: ClaudeBlocked[];
   /** 검증 칸에 적힌 명령이 실행 기록에 없는 일지 (12-05). */
   unseen: UnseenClaimSignal[];
+  /** 오늘 변경 가운데 검증을 약하게 만든 파일 (12-12). */
+  weakened: WeakenedFile[];
 }
 
 type Key = keyof Values;
@@ -92,10 +96,10 @@ type TodayState = { [K in Key]: Slot<Values[K]> } & {
   verified: ReadonlyMap<string, number>;
 };
 
-const ALL_KEYS: readonly Key[] = ["brief", "digest", "unrecorded", "silent", "team", "local", "arrived", "plugin", "waiting", "questions", "blocked", "unseen"];
+const ALL_KEYS: readonly Key[] = ["brief", "digest", "unrecorded", "silent", "team", "local", "arrived", "plugin", "waiting", "questions", "blocked", "unseen", "weakened"];
 /** 날이 바뀌면 비우고 다시 읽는 것. */
-const DAY_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "arrived"];
-const JOURNAL_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "local", "arrived", "unseen"];
+const DAY_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "arrived", "weakened"];
+const JOURNAL_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "local", "arrived", "unseen", "weakened"];
 const PLAN_KEYS: readonly Key[] = ["digest", "local"];
 /** 「다시 시도」 — 다 다시 읽는다(플러그인도: 설치하고 와서 누르는 단추다). */
 const REFRESH_KEYS: readonly Key[] = ALL_KEYS;
@@ -105,7 +109,7 @@ const EMPTY_SLOT: Slot<never> = { value: undefined, settled: false, error: null,
 
 function emptyState(): TodayState {
   const e = EMPTY_SLOT;
-  return { brief: e, digest: e, unrecorded: e, silent: e, team: e, local: e, arrived: e, plugin: e, waiting: e, questions: e, blocked: e, unseen: e, verified: new Map() };
+  return { brief: e, digest: e, unrecorded: e, silent: e, team: e, local: e, arrived: e, plugin: e, waiting: e, questions: e, blocked: e, unseen: e, weakened: e, verified: new Map() };
 }
 
 type Loader<T> = (projectId: number, workday: string | null) => (() => Promise<T>) | null;
@@ -165,6 +169,14 @@ const LOADERS: { [K in Key]: Loader<Values[K]> } = {
   },
   // 못 읽으면 빈 목록 — 그 줄만 안 선다(다른 예외를 막지 않는다).
   blocked: (pid) => () => hooksApi.blocked(pid).catch(() => []),
+  // 오늘의 변경 범위(그날 첫 커밋 앞 ~ 작업 트리)에서 검증을 약하게 만든 파일 (12-12). 못 읽으면 빈 목록 — 그 줄만 안 선다.
+  weakened: (pid, day) =>
+    day
+      ? async () => {
+          const list = await planApi.todayWeakened(pid, workdayStartMs(day)).catch(() => []);
+          return Array.isArray(list) ? list : [];
+        }
+      : null,
 };
 
 interface Entry {
@@ -269,7 +281,7 @@ function listen(projectId: number): () => void {
       .catch(() => {});
   // 세션이 끝나면 「일지 없이 끝난 대화」가 새로 생길 수 있고, 일지 없는 파일(그 세션의 파일 사건)도 다시 센다 —
   // 일지 없이 끝난 세션 뒤에는 일지 사건이 오지 않아, 앱 안 터미널에서 일했다면 창 복귀도 없이 늦었다.
-  keep(oculpmApi.onSessionEnded((p) => p.project_id === projectId && request(projectId, ["silent", "unrecorded", "unseen"])));
+  keep(oculpmApi.onSessionEnded((p) => p.project_id === projectId && request(projectId, ["silent", "unrecorded", "unseen", "weakened"])));
   keep(hooksApi.onWaitingChanged((pid) => pid === projectId && request(projectId, ["waiting"])));
   keep(hooksApi.onQuestionsChanged((pid) => pid === projectId && request(projectId, ["questions"])));
   keep(hooksApi.onBlockedChanged((pid) => pid === projectId && request(projectId, ["blocked"])));
@@ -419,7 +431,7 @@ export function useTodayExceptions(
 
   // 보조 재료 셋(일지 없는 파일·조용한 대화·플러그인)도 처음 한 번은 답을 기다린다 —
   // 안 그러면 「볼 것이 없어요」가 먼저 떴다가 행이 뒤늦게 끼어든다(배지도 같이 흔들린다).
-  const sideSettled = s.unrecorded.settled && s.silent.settled && s.plugin.settled;
+  const sideSettled = s.unrecorded.settled && s.silent.settled && s.plugin.settled && s.weakened.settled;
   const brief = s.brief.value;
   const digest = s.digest.value;
   const exceptions = useMemo(() => {
@@ -436,8 +448,9 @@ export function useTodayExceptions(
       questions: s.questions.value ?? [],
       autoBlocked: s.blocked.value ?? [],
       unseenClaims: s.unseen.value ?? [],
+      weakened: s.weakened.value ?? null,
     });
-  }, [enabled, brief, digest, sideSettled, s.unrecorded.value, s.silent.value, pluginDrift, verifiedLocally, terms, s.waiting.value, s.questions.value, s.blocked.value, s.unseen.value]);
+  }, [enabled, brief, digest, sideSettled, s.unrecorded.value, s.silent.value, pluginDrift, verifiedLocally, terms, s.waiting.value, s.questions.value, s.blocked.value, s.unseen.value, s.weakened.value]);
 
   const on = enabled;
   const data: TodayData = {

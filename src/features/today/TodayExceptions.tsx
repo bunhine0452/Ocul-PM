@@ -22,14 +22,14 @@ import { SubText, VerdictLine } from "@/components/VerdictLine";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { agentLabel } from "@/features/today/agentColor";
 import { useT, type I18nKey } from "@/i18n";
-import type { DigestItem, DigestPlan, JournalEntrySummary } from "@/lib/bindings";
+import type { DigestItem, DigestPlan, JournalEntrySummary, WeakenedFile, WeakenedKind } from "@/lib/bindings";
 import { stripUserTag } from "@/features/planner/planMeta";
 import { verdictSub } from "@/features/planner/verdictState";
 import { sessionWord } from "@/features/terminal/status";
 import { CLAUDE_PLUGIN_UPDATE } from "@/lib/agentCommands";
 import { blocked } from "@/lib/blocked";
 import { whenLabel } from "@/lib/whenLabel";
-import { countedExceptions, osLabel, type ExceptionKind, type TodayException, type TodaySplit } from "./todayModel";
+import { countedExceptions, osLabel, weakenedTotals, type ExceptionKind, type TodayException, type TodaySplit } from "./todayModel";
 
 type ChipKind = Exclude<ExceptionKind, "evidence" | "decision">;
 
@@ -43,6 +43,8 @@ const PILL: Record<ChipKind, { key: I18nKey; tone: string }> = {
   waiting: { key: "today.check.kind.waiting", tone: "warn" },
   hookWaiting: { key: "today.check.kind.waiting", tone: "warn" },
   verdict: { key: "today.check.kind.verdict", tone: "danger" },
+  // 검증을 약하게 만든 변경 — 실패가 아니라 사람이 볼 것이라 호박색이다(영수증 규칙 1).
+  weakened: { key: "today.check.kind.weakened", tone: "warn" },
   stale: { key: "today.check.kind.stale", tone: "warn" },
   elsewhere: { key: "today.check.kind.elsewhere", tone: "warn" },
   autoBlocked: { key: "today.check.kind.autoBlocked", tone: "warn" },
@@ -51,6 +53,21 @@ const PILL: Record<ChipKind, { key: I18nKey; tone: string }> = {
   blocked: { key: "today.check.kind.blocked", tone: "danger" },
   plugin: { key: "today.check.kind.plugin", tone: "" },
 };
+
+/** 약화 종류마다의 수 — 「건너뛰기 2」 · 「시험 줄 −14」. */
+const WEAKENED_KEY: Record<WeakenedKind, I18nKey> = {
+  skip: "today.weakened.skip",
+  shrink: "today.weakened.shrink",
+  deleted: "today.weakened.deleted",
+  swallow: "today.weakened.swallow",
+  coverage: "today.weakened.coverage",
+};
+
+/** 툴팁의 한 줄 — 경로(처음 걸린 줄) · 종류마다의 수. */
+function weakenedLine(t: ReturnType<typeof useT>["t"], f: WeakenedFile): string {
+  const line = f.hits.find((h) => h.line != null)?.line;
+  return [line != null ? `${f.path}:${line}` : f.path, ...f.hits.map((h) => t(WEAKENED_KEY[h.kind], { n: h.count }))].join(" · ");
+}
 
 /** 행 하나가 키보드 목록에서 차지하는 자리 — 화면(`TodayScreenV2`)이 순서를 쥔다. */
 export interface RowNav {
@@ -159,6 +176,17 @@ function useRowText(ex: TodayException): RowText {
     }
     case "verdict":
       return { title: t("today.check.verdictTitle", { plan: ex.plan.title }), meta: null };
+    case "weakened": {
+      // 무엇이 약해졌는지는 수로(영수증 규칙 5), 파일은 하나만 고정폭으로 — 나머지는 「외 N」 과 툴팁.
+      const what = weakenedTotals(ex.files).map((s) => t(WEAKENED_KEY[s.kind], { n: s.count }));
+      const [first, ...rest] = ex.files;
+      const files = rest.length > 0 ? t("today.check.moreFiles", { first: first.path, n: rest.length }) : first.path;
+      return {
+        title: t("today.check.weakenedTitle"),
+        meta: metaLine([...what, monoPart(files, first.path)]),
+        metaTitle: ex.files.map((f) => weakenedLine(t, f)).join("\n"),
+      };
+    }
     case "stale":
       return { title: t("today.check.staleTitle", { plan: ex.plan.title }), meta: null };
     case "elsewhere":
