@@ -292,3 +292,27 @@ describe("⌘K — the same row in the palette", () => {
     expect(screen.queryByRole("option", { name: new RegExp(t("palette.nextException")) })).toBeNull();
   });
 });
+
+// 특보 띠 (12-13, `components/AlertBar`) — 오늘(머리가 같은 말을 한다)에서는 서지 않고 다른 화면에서 선다. 「그리로 가기」 는
+// ⌘E 와 같은 길이라, 띠로 실패에 간 뒤 ⌘E 는 그 실패의 다음 것(기다리는 세션)으로 간다.
+describe("the alert bar under the top bar", () => {
+  it("stays off Today, goes to the failed plan, and ⌘E carries on from there", async () => {
+    await mount();
+    await listReady();
+    expect(document.querySelector(".alert-bar")).toBeNull();
+    await pressE();
+    await waitFor(() => expect(current()).toBe("terminal"));
+    expect(takeTermFocus()).toBe(4);
+    const bar = await waitFor(() => {
+      const found = document.querySelector(".alert-bar");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(bar.textContent).toContain(t("alertBar.failed", { n: 1 }));
+    fireEvent.click(bar.querySelector("button.alert-bar-go") as HTMLElement);
+    await waitFor(() => expect(current()).toBe("planner"));
+    await pressE();
+    await waitFor(() => expect(current()).toBe("terminal"));
+    expect(takeTermFocus()).toBe(4);
+  });
+});

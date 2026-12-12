@@ -455,6 +455,13 @@ export const ko = {
   "keys.screenKeysHint": "입력 칸 밖에서 ? 로 열어요 · 다시 누르면 닫혀요",
   // 키 안내 바닥줄의 오른쪽 끝 — 어느 화면에서나 같은 두 키 (12-13, `KeyHints` 의 globals).
   "keys.globalHint": "⌘E 다음 볼 것 · ⌘K 모든 동작",
+  // 특보 띠 (12-13, `components/AlertBar`) — 살아 있는 계획의 확인 명령 실패 · 막힌 항목이 있을 때만 윗줄 아래 한 줄.
+  "alertBar.label": "실패 · 막힘",
+  "alertBar.failed": "실패 {n}",
+  "alertBar.blocked": "막힘 {n}",
+  "alertBar.verdict": "계획 「{plan}」 확인 명령",
+  "alertBar.blockedItem": "계획 「{plan}」 막힌 항목 「{item}」",
+  "alertBar.go": "그리로 가기",
 
   // ── 프로젝트 관리 다이얼로그 (App.tsx) ──────────────────────────────────
   // 탭 컨텍스트 메뉴 (2026-08-28) — 창 간 드래그의 키보드·메뉴 등가물.

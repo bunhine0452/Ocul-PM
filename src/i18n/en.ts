@@ -464,6 +464,12 @@ export const en: Record<keyof typeof ko, string> = {
   "keys.screenKeys": "Keys for this screen",
   "keys.screenKeysHint": "Press ? outside a text field · press again to close",
   "keys.globalHint": "⌘E next to look at · ⌘K all actions",
+  "alertBar.label": "Failures and blocks",
+  "alertBar.failed": "{n} failed",
+  "alertBar.blocked": "{n} blocked",
+  "alertBar.verdict": "Plan “{plan}” check command",
+  "alertBar.blockedItem": "Plan “{plan}” blocked item “{item}”",
+  "alertBar.go": "Go there",
 
   // ── Project management dialogs (App.tsx) ────────────────────────────────
   // Tab context menu (2026-08-28) — the keyboard/menu equivalent of the drag.
