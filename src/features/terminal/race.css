@@ -4,14 +4,15 @@
    점 · 이름 · 낱말 · 크기 · 검증 · 단추가 줄을 넘어 세로로 맞는다. 띠가 좁으면(≤640) 검증 칸을 접는다.
    ============================================================ */
 
+/* 12-13 시안 2판: 바탕 하나(터미널 면과 같은 --bg-content), 줄 36 · 글자 13, 줄 안의 단추는 조용한 단추. */
 .tm-race {
   flex: none; display: flex; flex-direction: column;
   padding: 0 var(--space-3) 0 var(--space-5);
-  border-bottom: 1px solid var(--sep); background: var(--bg-window);
-  font-size: var(--fs-3);
+  border-bottom: 1px solid var(--sep); background: var(--bg-content);
+  font-size: var(--fs-4);
   container-type: inline-size; container-name: race;
 }
-.tm-race-bar { display: flex; align-items: center; gap: var(--space-3); min-height: calc(var(--ctl-3) + 4px); }
+.tm-race-bar { display: flex; align-items: center; gap: var(--space-3); min-height: 36px; }
 /* 접힌 줄 — 「나란히 3 · 기다림 1 · 추천 시도 2 ›」. 누르면 펼친다(펼침은 창 하나에 하나, 화면을 오가도 그대로). */
 .tm-race-sum {
   display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0;
@@ -32,9 +33,9 @@
 .tm-race-lanes {
   margin: 0 0 var(--space-2); padding: 0; list-style: none;
   display: grid; grid-template-columns: max-content max-content max-content minmax(0, 1fr) max-content max-content;
-  column-gap: var(--space-4); row-gap: var(--space-1); align-items: center;
+  column-gap: var(--space-4); row-gap: 0; align-items: center;
 }
-.tm-race-lane { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-width: 0; min-height: var(--ctl-3); }
+.tm-race-lane { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-width: 0; min-height: 34px; border-top: 1px solid var(--sep); }
 .tm-race-who { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .tm-race-name {
   flex: none; padding: 0; border: 0; background: transparent; color: var(--text);

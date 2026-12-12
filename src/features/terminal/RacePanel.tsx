@@ -229,7 +229,7 @@ export function RaceStrip({ projectId }: { projectId: number }) {
           </button>
           <span className="tm-race-sp" />
           {race.expanded ? (
-            <button type="button" className="btn ghost sm" disabled={scanningSizes} onClick={() => void clear()}>
+            <button type="button" className="btn ghost quiet" disabled={scanningSizes} onClick={() => void clear()}>
               {scanningSizes ? t("race.cleanup.measuring") : t("race.clear")}
             </button>
           ) : null}
@@ -283,7 +283,7 @@ export function RaceStrip({ projectId }: { projectId: number }) {
                     <SquareTerminal size={13} aria-hidden="true" />
                   </button>
                   {lane.path === recommended ? (
-                    <button type="button" className="btn sm" disabled={busy} onClick={() => void take(lane, n)}>
+                    <button type="button" className="btn ghost quiet" disabled={busy} onClick={() => void take(lane, n)}>
                       {t("race.take")}
                     </button>
                   ) : (
