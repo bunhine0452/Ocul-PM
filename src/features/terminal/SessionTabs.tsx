@@ -12,6 +12,9 @@
  * (axe `aria-required-children`) — 키보드 · 화면 읽기는 Delete(`aria-keyshortcuts`)로 닫는다.
  *
  * 넘치면 스크롤바 없이 끝에 「+3」 — 숨은 세션 목록이 뜬다. 숨은 쪽에 기다리는 세션이 있으면 앰버로 말한다.
+ *
+ * 탭에 올리면(키보드면 포커스가 오면) 카드 하나 — 전체 이름 · 폴더 · 상태 · 일지 수(`TabCard`, 12-12 #term-tab-card).
+ * OS 툴팁(`title`)이던 것을 갈음한다: 잘린 이름 옆 탭으로 옮기면 카드가 지연 없이 따라온다.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
@@ -19,7 +22,8 @@ import type { TermInfo } from "@/api/terminal";
 import { X } from "@/components/Icons";
 import { useT } from "@/i18n";
 import { useMenuKeys } from "./menuKeys";
-import { oscTitle, sessionLabel, sessionName, sessionNumber, type SessionView } from "./status";
+import { sessionLabel, sessionName, sessionNumber, type SessionView } from "./status";
+import { TabCard, useTabCard } from "./TabCard";
 
 export interface SessionTabsProps {
   sessions: TermInfo[];
@@ -31,6 +35,8 @@ export interface SessionTabsProps {
   /** `keepFocus` — 키보드로 옮길 때는 입력을 터미널로 넘기지 않는다(다음 화살표도 탭 줄이 받게). */
   onPick: (id: number, keepFocus?: boolean) => void;
   onClose: (id: number) => void;
+  /** 세션이 도는 폴더(레인이면 그 worktree) — 탭 카드가 보인다. 모르면 `null`. */
+  folderOf?: (s: TermInfo) => string | null;
 }
 
 /** 점 — 탭 · 칸 머리 · 숨은 목록 · 레인 띠가 같은 모양을 쓴다 (영수증 규칙 4). */
@@ -44,23 +50,20 @@ export function SessionWord({ view }: { view: SessionView }) {
   return <span className={"tm-meta" + (view.tone ? " is-" + view.tone : "")}>{view.word}</span>;
 }
 
-/**
- * 툴팁 — 이름(제목이 잘렸을 때) · 안의 프로그램이 붙인 제목(이름이 「시도 n」 이라 제목이 안 보일 때) · 평상
- * 낱말 · 일지 수 · 기다리는 까닭.
- */
-function tooltip(t: ReturnType<typeof useT>["t"], s: TermInfo, view: SessionView, records: number): string {
-  const name = sessionName(t, s);
-  const title = oscTitle(s);
-  const parts = title && title !== name ? [name, title, view.plain] : [name, view.plain];
-  if (records > 0) parts.push(t("terminal.records", { n: records }));
-  if (s.status?.msg && view.mark === "wait") parts.push(s.status.msg);
-  return parts.join(" · ");
+/** 키보드로 온 포커스인가 — 마우스 클릭의 포커스에는 카드를 띄우지 않는다. 물을 수 없는 엔진이면 아니라고 본다. */
+function focusVisible(el: Element): boolean {
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return false;
+  }
 }
 
-export function SessionTabs({ sessions, active, shown, viewOf, recordsOf, onPick, onClose }: SessionTabsProps) {
+export function SessionTabs({ sessions, active, shown, viewOf, recordsOf, onPick, onClose, folderOf }: SessionTabsProps) {
   const { t } = useT();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [hidden, setHidden] = useState<number[]>([]);
+  const card = useTabCard();
 
   // 넘친 탭 — 스크롤 칸의 보이는 폭 밖으로 (조금이라도) 나간 탭. 폭을 모르면(첫 페인트) 없다고 친다.
   const measure = useCallback(() => {
@@ -126,6 +129,9 @@ export function SessionTabs({ sessions, active, shown, viewOf, recordsOf, onPick
   };
 
   const hiddenSessions = sessions.filter((s) => hidden.includes(s.id));
+  // 카드가 말할 세션 — 그 사이 닫혔으면 카드도 없다.
+  const cardInfo = card.shown ? sessions.find((s) => s.id === card.shown?.id) : undefined;
+  const cardView = cardInfo ? viewOf(cardInfo) : null;
   return (
     <div className="tm-tabs">
       <div
@@ -134,10 +140,10 @@ export function SessionTabs({ sessions, active, shown, viewOf, recordsOf, onPick
         aria-label={t("terminal.listAria")}
         ref={scrollRef}
         onKeyDown={onKeyDown}
+        onScroll={card.hide}
       >
         {sessions.map((s) => {
           const view = viewOf(s);
-          const records = recordsOf(s);
           const isActive = s.id === active;
           const label = sessionLabel(t, s);
           return (
@@ -145,6 +151,9 @@ export function SessionTabs({ sessions, active, shown, viewOf, recordsOf, onPick
               key={s.id}
               // `data-term-id` 가 아니다 — 끌어다 놓은 파일은 커서 아래 **칸**의 세션이 받는다(`dropFiles.termIdAt`).
               data-tab-id={s.id}
+              onPointerEnter={(e) => card.enter(s.id, e.currentTarget)}
+              onPointerLeave={card.leave}
+              onPointerDown={card.hide}
               className={
                 "tm-tab" +
                 (isActive ? " is-active" : shown.has(s.id) ? " is-shown" : "") +
@@ -159,7 +168,12 @@ export function SessionTabs({ sessions, active, shown, viewOf, recordsOf, onPick
                 aria-selected={isActive}
                 tabIndex={isActive || (active == null && s === sessions[0]) ? 0 : -1}
                 aria-keyshortcuts="Delete"
-                title={tooltip(t, s, view, records)}
+                aria-describedby={card.shown?.id === s.id ? card.cardId : undefined}
+                onFocus={(e) => {
+                  const tab = e.currentTarget.parentElement;
+                  if (tab && focusVisible(e.currentTarget)) card.show(s.id, tab);
+                }}
+                onBlur={card.hide}
                 onClick={() => onPick(s.id)}
               >
                 <SessionDot view={view} />{" "}
@@ -188,6 +202,17 @@ export function SessionTabs({ sessions, active, shown, viewOf, recordsOf, onPick
       </div>
       {hiddenSessions.length > 0 ? (
         <MoreSessions sessions={hiddenSessions} viewOf={viewOf} onPick={(id) => onPick(id)} />
+      ) : null}
+      {cardInfo && cardView && card.shown ? (
+        <TabCard
+          info={cardInfo}
+          view={cardView}
+          records={recordsOf(cardInfo)}
+          folder={folderOf?.(cardInfo) ?? null}
+          at={card.shown}
+          id={card.cardId}
+          dot={<SessionDot view={cardView} />}
+        />
       ) : null}
     </div>
   );

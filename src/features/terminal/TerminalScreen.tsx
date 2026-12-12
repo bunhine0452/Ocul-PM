@@ -714,6 +714,7 @@ export function TerminalScreen({
             recordsOf={recordsOf}
             onPick={pick}
             onClose={(id) => void closeSession(id)}
+            folderOf={(s) => cwdOf(s.id) ?? projectRoot}
           />
         ) : null}
         <div className="tm-panes" ref={panesRef}>

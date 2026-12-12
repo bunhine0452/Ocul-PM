@@ -1,7 +1,7 @@
-// 터미널 탭은 번호 · 이름과 예외만 (TS-01) — 평상 낱말 · 일지 수는 툴팁, 점은 모양으로도 갈린다.
+// 터미널 탭은 번호 · 이름과 예외만 (TS-01) — 평상 낱말 · 일지 수는 탭 카드(12-12, OS 툴팁을 갈음), 점은 모양으로도 갈린다.
 // xterm 은 jsdom 에서 그릴 수 없다 — 세션 저장소를 흉내 내고 화면의 약속만 본다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -68,6 +68,11 @@ function info(id: number, label: string, extra: Partial<Titled> = {}): Titled {
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 const tabOf = (id: number) => document.querySelector<HTMLElement>(`.tm-tab[data-tab-id="${id}"]`)!;
 const pickOf = (id: number) => tabOf(id).querySelector<HTMLElement>('[role="tab"]')!;
+/** 탭 카드 — 탭에 올리고 카드가 뜨기를 기다린다(첫 카드는 잠깐 뒤에 뜬다). */
+async function cardOf(id: number): Promise<HTMLElement> {
+  fireEvent.pointerEnter(tabOf(id));
+  return screen.findByRole("tooltip");
+}
 
 beforeEach(() => {
   __resetTermLayoutForTests();
@@ -78,20 +83,21 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("terminal tabs say only the exceptions", () => {
-  it("an idle shell tab shows neither 'running' nor the journal count — both live in the tooltip", async () => {
+  it("an idle shell tab shows neither 'running' nor the journal count — both live in the tab card", async () => {
     journal.created = ["2026-11-14T10:30:00Z"];
     store.set([info(1, "zsh"), info(2, "zsh")]);
     render(<TerminalScreen projectId={1} workday="20261114" />);
-    await waitFor(() => expect(pickOf(1).title).toContain(t("terminal.records", { n: 1 })));
+    const card = await cardOf(1);
+    await waitFor(() => expect(card.textContent).toContain(t("terminal.records", { n: 1 })));
     const tab = pickOf(1);
     expect(tab.textContent).not.toContain(t("terminal.running"));
     expect(tab.textContent).not.toContain(t("terminal.records", { n: 1 }));
-    expect(tab.title).toContain(t("terminal.running"));
+    expect(card.textContent).toContain(t("terminal.running"));
     // 살아 있는 세션의 점은 회색 — 초록 점이 줄마다 서지 않는다.
     expect(tab.querySelector(".tm-dot")?.className).toBe("tm-dot is-live");
   });
 
-  it("a blocked session shows its reason and is marked as waiting (amber dot with a ring)", () => {
+  it("a blocked session shows its reason and is marked as waiting (amber dot with a ring)", async () => {
     const status = { state: "blocked", kind: "permission", msg: "approve Write: a.ts", since: minutesAgo(1) };
     store.set([info(1, "claude", { status }), info(2, "zsh")]);
     render(<TerminalScreen projectId={1} workday={null} />);
@@ -99,7 +105,7 @@ describe("terminal tabs say only the exceptions", () => {
     expect(pickOf(1).textContent).toContain(t("terminal.state.permission"));
     expect(pickOf(1).querySelector(".tm-meta")?.className).toContain("is-warn");
     expect(pickOf(1).querySelector(".tm-dot")?.className).toContain("is-wait");
-    expect(pickOf(1).title).toContain("approve Write: a.ts");
+    expect((await cardOf(1)).textContent).toContain("approve Write: a.ts");
   });
 
   it("exit code 1 marks the tab as failed and says the code in red", () => {
@@ -133,7 +139,7 @@ describe("terminal tabs say only the exceptions", () => {
     expect(sessionNumber(14)).toBe(4);
   });
 
-  it("'working' with no output or status for over 10 minutes reads as quiet for n minutes — measured from the last activity", () => {
+  it("'working' with no output or status for over 10 minutes reads as quiet for n minutes — measured from the last activity", async () => {
     const working = { state: "working", kind: null, msg: null, since: minutesAgo(31) };
     store.set([info(1, "claude", { status: working }), info(2, "claude", { status: working }), info(3, "claude", { status: working })]);
     noteTermActivity(1, Date.now() - 31 * 60_000);
@@ -144,7 +150,7 @@ describe("terminal tabs say only the exceptions", () => {
     // 흐린 낱말 — 색은 예외에만(영수증 규칙 1).
     expect(pickOf(1).querySelector(".tm-meta")?.className).toBe("tm-meta");
     expect(pickOf(2).querySelector(".tm-meta")).toBeNull();
-    expect(pickOf(2).title).toContain(t("terminal.state.working"));
+    expect((await cardOf(2)).textContent).toContain(t("terminal.state.working"));
     // 활동을 모르면(엔진이 아직 안 적었으면) 「소식 없음」 이라 말하지 않는다.
     expect(pickOf(3).querySelector(".tm-meta")).toBeNull();
   });
