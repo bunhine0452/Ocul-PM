@@ -46,6 +46,17 @@ export function slugFromTitle(title: string): string {
   return slug || "note";
 }
 
+/**
+ * 태그 칸의 글을 태그로 가른다 — 쉼표로 나누고 앞의 `#` 과 빈 조각은 뗀다. 붙여 넣은 「a, #b」 가 쉼표를 품은 태그
+ * 하나가 되지 않게(쉼표는 이 칸에서 태그를 맺는 키다).
+ */
+export function tagsFromInput(input: string): string[] {
+  return input
+    .split(/[,，]/)
+    .map((s) => s.trim().replace(/^#/, "").trim())
+    .filter((s) => s.length > 0);
+}
+
 interface ManualEntryModalV2Props {
   projectId: number;
   /** YYYYMMDD — file-change autofill source + sentinel hint. */
@@ -140,10 +151,17 @@ export function ManualEntryModalV2({
       return next;
     });
 
+  // 칸에 남은 글까지 더한 태그 — 쓰기(⌘↩ · 단추)가 이것을 보낸다. 예전엔 Enter 로 맺은 태그만 보내, 태그를 치고
+  // 곧바로 쓰면 그 태그가 말없이 빠졌다.
+  const withTyped = (prev: string[]) => {
+    const next = [...prev];
+    for (const v of tagsFromInput(tagsInput)) if (!next.includes(v)) next.push(v);
+    return next;
+  };
+
   const commitTag = () => {
-    const v = tagsInput.trim().replace(/^#/, "");
-    if (v.length === 0) return;
-    if (!tags.includes(v)) setTags((prev) => [...prev, v]);
+    if (tagsFromInput(tagsInput).length === 0) return;
+    setTags(withTyped);
     setTagsInput("");
   };
 
@@ -166,7 +184,7 @@ export function ManualEntryModalV2({
         rename_from: null,
       })),
       status,
-      tags,
+      tags: withTyped(tags),
       // PR-CI1 — null = 기존 의미 유지 (agent: manual, 사용자 검증 완료).
       agent: null,
       verified_by_user: null,
