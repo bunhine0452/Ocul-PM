@@ -18,6 +18,7 @@ mod plan_goal;
 mod plan_update_safety;
 mod search;
 mod search_alive;
+mod search_lang;
 mod tags;
 mod title;
 
