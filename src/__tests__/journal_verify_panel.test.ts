@@ -51,6 +51,17 @@ describe("verificationPanel — one row per command", () => {
     expect(p.rest).toEqual(["레인: 하네스 4장 이상 없음"]);
   });
 
+  it("the result ends where the command's own output ends — another job's note goes to prose", () => {
+    const p = verificationPanel(
+      // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
+      body(["- PR #193 CI ea810ff2: cargo test 시험 묶음 40 개 `test result: ok` · 프런트 잡 success · bindings 신선도만 실패"]),
+    );
+    expect(p.rows.map((r) => [r.label ?? null, r.command, r.mark])).toEqual([["PR #193 CI ea810ff2", "cargo test", "pass"]]);
+    expect(p.rows[0].result).toContain("test result: ok");
+    // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
+    expect(p.rest).toEqual(["PR #193 CI ea810ff2: 프런트 잡 success · bindings 신선도만 실패"]);
+  });
+
   it("does not invent rows from prose — a sentence without a command at its head stays whole", () => {
     // i18n-ignore-next-line -- 일지 검증 칸 재료 (표시 문자열 아님)
     const line = "- 조사 노트 다섯과 하네스 사진은 scratchpad 의 research/ 에 두었다(`shoot.sh` 다시 돌려 7장)";

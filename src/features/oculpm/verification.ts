@@ -94,7 +94,7 @@ export interface VerifyRow {
   /** 그 줄 머리의 이름표(「레인」) — 같은 줄에서 뽑은 첫 행에만 붙는다. */
   label?: string;
   command: string;
-  /** 결과 끝 줄 — 명령 뒤 조각 가운데 결과 토큰이 선 마지막 것(없으면 첫 조각). 적힌 것이 없으면 "". */
+  /** 결과 끝 줄 — 명령 뒤 결과 토큰이 선 첫 조각과 그 뒤로 이어진 도구 출력 조각 가운데 마지막(없으면 첫 조각). 적힌 것이 없으면 "". */
   result: string;
   /** 명령 뒤에 적힌 조각 전부(툴팁) — 끝 줄만 보이므로 앞 조각은 여기서 읽는다. */
   full: string;
@@ -158,6 +158,11 @@ function headCommand(clause: string): { command: string; after: string } | null 
   return { command: clause.slice(0, end).replace(/^\$\s+/, "").trim(), after: clause.slice(end) };
 }
 
+/** 도구 출력 조각인가 — 백틱 · 괄호 밖에 한글이 없다(「`Tests 2482 passed`(고침 있음)」 은 출력, 「프런트 잡 success」 는 사람 말). */
+function isOutputPiece(piece: string): boolean {
+  return !/[\p{Script=Hangul}]/u.test(piece.replace(/`[^`]*`/g, "").replace(/\([^()]*\)/g, ""));
+}
+
 /** 표시할 글 — 백틱 · `**` 를 벗긴다. */
 function bare(s: string): string {
   return plain(s).trim();
@@ -184,12 +189,12 @@ function splitLine(line: string): { rows: VerifyRow[]; rest: string | null } {
   }
   const out: VerifyRow[] = [];
   for (const r of rows) {
-    // 끝 줄 — 결과 토큰이 선 마지막 조각. 그 뒤의 조각은 결과가 아니라 덧붙인 말이라 사람 글로 남긴다.
-    let at = -1;
-    r.pieces.forEach((p, i) => {
-      if (RESULT_TOKEN.test(p)) at = i;
-    });
+    // 끝 줄 — 결과 토큰이 선 첫 조각에서, 바로 뒤로 이어진 도구 출력 조각(토큰이 선)이 있으면 그 마지막까지. 그 뒤의
+    // 조각은 다른 것의 결과거나 덧붙인 말이라(「· 프런트 잡 success · bindings 만 실패」) 사람 글로 남긴다. 앞의 출력
+    // 조각(「capture 6 files …」)은 툴팁에.
+    let at = r.pieces.findIndex((p) => RESULT_TOKEN.test(p));
     if (at < 0) at = r.pieces.length > 0 ? 0 : -1;
+    else while (at + 1 < r.pieces.length && isOutputPiece(r.pieces[at + 1]) && RESULT_TOKEN.test(r.pieces[at + 1])) at += 1;
     const result = at >= 0 ? bare(r.pieces[at]) : "";
     leftover.push(...r.pieces.slice(at + 1));
     out.push({ command: r.command, result, full: r.pieces.slice(0, at + 1).map(bare).join(" · "), mark: markOf(result) });
