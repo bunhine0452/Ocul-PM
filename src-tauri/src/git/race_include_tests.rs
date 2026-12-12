@@ -198,3 +198,92 @@ fn symlinks_never_carry_a_copy_across_the_boundary() {
         "레인 밖에 쓰지 않는다"
     );
 }
+
+/// 고른 뒤 복사하기 전에 원본이 링크로 바뀌면(TOCTOU) 그 파일은 건너뛴다 — 루트 밖의 내용이 레인에 실리지 않는다.
+#[cfg(unix)]
+#[test]
+fn a_file_swapped_for_a_link_after_planning_is_not_copied() {
+    let outside = tempfile::tempdir().unwrap();
+    write(outside.path(), "secret", b"outside\n");
+    let root = repo(Some(INCLUDE));
+    write(root.path(), ".env", b"TOKEN=x\n");
+    write(root.path(), "config/app.local.json", b"{}\n");
+    let p = plan(root.path());
+    assert_eq!(names(&p), vec![".env", "config/app.local.json"]);
+
+    std::fs::remove_file(root.path().join(".env")).unwrap();
+    std::os::unix::fs::symlink(outside.path().join("secret"), root.path().join(".env")).unwrap();
+    let lane = tempfile::tempdir().unwrap();
+    let copied = copy_into(root.path(), lane.path(), &p);
+    assert_eq!(copied, vec!["config/app.local.json".to_string()]);
+    assert!(std::fs::symlink_metadata(lane.path().join(".env")).is_err());
+}
+
+/// 고른 뒤 커진 파일은 고를 때의 크기로 지나가지 못한다 — 반쯤 쓴 것도 남기지 않는다.
+#[test]
+fn a_file_that_grew_after_planning_is_not_copied() {
+    let root = tempfile::tempdir().unwrap();
+    write(root.path(), "grew", &vec![0u8; (MAX_FILE + 1) as usize]);
+    write(root.path(), "small", b"ok\n");
+    let cand = [
+        Candidate {
+            rel: "grew".into(),
+            size: 4,
+        },
+        Candidate {
+            rel: "small".into(),
+            size: 3,
+        },
+    ];
+    let lane = tempfile::tempdir().unwrap();
+    let copied = copy_into(root.path(), lane.path(), &cand);
+    assert_eq!(copied, vec!["small".to_string()]);
+    assert!(!lane.path().join("grew").exists());
+}
+
+/// 수의 상한 — 빈 파일은 합의 상한에 걸리지 않으니 수로 멈춘다.
+#[test]
+fn the_file_count_is_capped() {
+    let root = tempfile::tempdir().unwrap();
+    let cand: Vec<Candidate> = (0..MAX_FILES + 5)
+        .map(|i| Candidate {
+            rel: format!("e{i}"),
+            size: 0,
+        })
+        .collect();
+    for c in &cand {
+        write(root.path(), &c.rel, b"");
+    }
+    let lane = tempfile::tempdir().unwrap();
+    assert_eq!(copy_into(root.path(), lane.path(), &cand).len(), MAX_FILES);
+    assert!(!lane.path().join(format!("e{MAX_FILES}")).exists());
+}
+
+/// 복사본은 원본의 권한을 그대로 — 0600 인 `.env` 가 레인에서 남이 읽는 파일이 되지 않는다.
+#[cfg(unix)]
+#[test]
+fn the_copy_keeps_the_source_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    write(root.path(), ".env", b"TOKEN=x\n");
+    std::fs::set_permissions(
+        root.path().join(".env"),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .unwrap();
+    let cand = [Candidate {
+        rel: ".env".into(),
+        size: 8,
+    }];
+    let lane = tempfile::tempdir().unwrap();
+    assert_eq!(copy_into(root.path(), lane.path(), &cand).len(), 1);
+    let mode = std::fs::metadata(lane.path().join(".env"))
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o600);
+    assert_eq!(
+        std::fs::read(lane.path().join(".env")).unwrap(),
+        b"TOKEN=x\n"
+    );
+}
