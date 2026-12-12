@@ -39,6 +39,7 @@ export function SubText({ text, mono }: { text: string; mono?: string | null }) 
 export function VerdictLine({
   state,
   summary,
+  summaryTitle,
   when,
   sub,
   subTitle,
@@ -49,6 +50,8 @@ export function VerdictLine({
   state: VerdictState;
   /** 결과 끝 줄 그대로 — 비었으면 「끝 줄 없음」. */
   summary: string;
+  /** 끝 줄의 툴팁 — 줄인 끝 줄(계획 레일의 「N passed」)을 그릴 때 전문을 여기에. 없으면 `summary`. */
+  summaryTitle?: string;
   /** 사람이 읽는 시각(「3시간 전」). */
   when?: string;
   /** 아래 한 줄 — 명령 · 계획 · 바뀐 파일. compact 면 그리지 않는다. */
@@ -74,7 +77,7 @@ export function VerdictLine({
           {state === "fail" ? "✗" : "✓"}
         </span>
       )}
-      <span className="vl-out" title={summary || undefined}>
+      <span className="vl-out" title={summaryTitle || summary || undefined}>
         <span className="vl-sr">{t(WORD[state])} </span>
         {summary ? <MachineText text={summary} /> : <span className="vl-empty">{t("today.check.noSummary")}</span>}
       </span>
