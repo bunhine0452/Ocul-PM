@@ -1,12 +1,11 @@
 import { memo, useMemo, type Ref } from "react";
-import { KeyHints } from "@/components/KeyHints";
 import { CheckMark, ChevronDown, ChevronRight } from "@/components/Icons";
 import { evidenceStateOf, saysUnchecked } from "@/features/oculpm/evidenceState";
 import { timeLabel } from "@/features/oculpm/JournalRow";
 import { TRIGGER_META } from "@/features/oculpm/triggerMeta";
 import { normalizeJournalRef } from "@/features/oculpm/useJournalPlanLinks";
 import { useT, type Lang } from "@/i18n";
-import type { ChangeGroup, EntryType, JournalEntrySummary } from "@/lib/bindings";
+import type { ChangeGroup, EntryType, JournalEntrySummary, WeakenedHit, WeakenedKind } from "@/lib/bindings";
 import { splitPath } from "@/lib/filePath";
 import { workdayDate } from "@/lib/workdayLabel";
 import type { ChangeOp, RecentChange } from "@/lib/recentChangesStore";
@@ -21,10 +20,22 @@ import type { ViewState } from "./diffSessionStore";
 // 변경에서 그 뒤 바뀐 것만 펼쳐 남는다. 다 본 일지 묶음은 묶음 줄째 접힌다.
 // 12-12 검토 순서(#review-order): 시험 · CI 설정 파일이 맨 위 층으로 빠지고(「통과」 를 정하는 파일), 검증 선 일지는
 // 끝의 「검증 선 일지 N」 한 줄로 접힌다 — 일이 증거와 함께면 한 줄로. 묶음의 차례는 화면이 정한다(`sortGroups`).
+// 12-13 시안 2판(#diff-terminal-settings): 묶음 머리는 한 모양(`.sec-head` — 이름 + 수)이고, 일지 묶음은 차례 그대로
+// 「확인 명령이 실패한 일지」 · 「검증 없는 일지」 · 「일지에 있음」 세 칸으로 갈려 선다(칩 머리 둘이던 것). 검증을 약하게 만든
+// 파일은 그 줄 아래 한 줄에 「약화」 칩과 무엇이 몇 개인지.
 
 const NO_FOLD: ReadonlySet<string> = new Set();
 
 const OP_KEY = { A: "diff.opAdded", M: "diff.opModified", D: "diff.opDeleted" } as const;
+
+/** 약화 종류의 말 — 오늘 화면의 한 줄 요약과 같은 사전 값(`today.weakened.*`). 차례는 백엔드 표 그대로다. */
+const WEAK_KEY: Record<WeakenedKind, "today.weakened.skip" | "today.weakened.shrink" | "today.weakened.deleted" | "today.weakened.swallow" | "today.weakened.coverage"> = {
+  skip: "today.weakened.skip",
+  shrink: "today.weakened.shrink",
+  deleted: "today.weakened.deleted",
+  swallow: "today.weakened.swallow",
+  coverage: "today.weakened.coverage",
+};
 
 interface ChangeFileListProps {
   changes: readonly RecentChange[];
@@ -64,6 +75,23 @@ interface ChangeFileListProps {
   proven?: ReadonlySet<string>;
   provenOpen?: boolean;
   onToggleProven?: () => void;
+  /** 확인 명령이 실패한 계획에 걸린 묶음 · 검증 없는 묶음의 열쇠 — 일지 묶음을 세 칸으로 가른다(차례는 이미 그 차례다). */
+  failed?: ReadonlySet<string>;
+  missing?: ReadonlySet<string>;
+  /** 검증을 약하게 만든 파일 → 무엇이 몇 개 — 그 파일 줄 아래 한 줄. */
+  weakened?: ReadonlyMap<string, readonly WeakenedHit[]>;
+}
+
+const NO_WEAK: ReadonlyMap<string, readonly WeakenedHit[]> = new Map();
+
+/** 묶음 머리 — 이름과 수 한 줄(`.sec-head`). 수는 기계 글씨(영수증 규칙 2 · 5). */
+function SecHead({ label, count, title }: { label: string; count: string; title?: string }) {
+  return (
+    <h3 className="sec-head chg-bh" title={title}>
+      <span>{label}</span>
+      <span className="chg-gc">{count}</span>
+    </h3>
+  );
 }
 
 /**
@@ -88,6 +116,7 @@ const FileRow = memo(function FileRow({
   active,
   view,
   notes,
+  weak,
   onSelect,
 }: {
   path: string;
@@ -96,6 +125,8 @@ const FileRow = memo(function FileRow({
   active: boolean;
   view: ViewState;
   notes: number;
+  /** 약화 한 줄(「건너뛰기 2 · 시험 줄 −14」) — 없으면 줄이 없다. */
+  weak: string | null;
   onSelect: (path: string) => void;
 }) {
   const { t } = useT();
@@ -134,6 +165,12 @@ const FileRow = memo(function FileRow({
           </span>
         ) : null}
       </span>
+      {weak ? (
+        <span className="chg-sub">
+          <span className="chip warn">{t("today.check.kind.weakened")}</span>
+          <span className="chg-sub-what">{weak}</span>
+        </span>
+      ) : null}
     </button>
   );
 });
@@ -162,8 +199,15 @@ export function ChangeFileList({
   proven = NO_FOLD,
   provenOpen = false,
   onToggleProven,
+  failed = NO_FOLD,
+  missing = NO_FOLD,
+  weakened = NO_WEAK,
 }: ChangeFileListProps) {
   const { t, lang } = useT();
+  const weakLine = (path: string): string | null => {
+    const hits = weakened.get(path);
+    return hits && hits.length > 0 ? hits.map((h) => t(WEAK_KEY[h.kind], { n: h.count })).join(" · ") : null;
+  };
   const byPath = useMemo(() => new Map(changes.map((c) => [c.path, c] as const)), [changes]);
   const keep = (p: string) => !generated.has(p) && !viewedFold.has(p) && !lead.has(p);
   const genList = generatedPaths(buckets, changes, generated);
@@ -179,6 +223,7 @@ export function ChangeFileList({
       active={path === selected}
       view={viewStateOf(path)}
       notes={noteCounts.get(path) ?? 0}
+      weak={weakLine(path)}
       onSelect={onSelect}
     />
   );
@@ -238,9 +283,20 @@ export function ChangeFileList({
     );
   };
 
-  const recordedFiles = buckets.groups.reduce((n, g) => n + g.files.length, 0);
-  const shownGroups = buckets.groups.filter((g) => g.files.some((p) => !viewedFold.has(p) && !lead.has(p)));
+  // 자리에 남은 파일 — 본 것 · 시험 · CI 로 간 파일은 빼고 센다(묶음 줄의 수와 같은 셈).
+  const leftOf = (g: ChangeGroup) => g.files.filter((p) => !viewedFold.has(p) && !lead.has(p)).length;
+  const shownGroups = buckets.groups.filter((g) => leftOf(g) > 0);
   const provenGroups = shownGroups.filter((g) => proven.has(groupKey(g)));
+  // 일지 묶음 세 칸 — 묶음은 이미 그 차례(실패 → 검증 없음 → 나머지, `sortGroups`)라 가르기만 해도 j · [ ] 의 차례와 같다.
+  const rest = shownGroups.filter((g) => !proven.has(groupKey(g)));
+  const isFailed = (g: ChangeGroup) => failed.has(groupKey(g));
+  const isMissing = (g: ChangeGroup) => !isFailed(g) && missing.has(groupKey(g));
+  const kinds: Array<{ id: string; label: string; groups: ChangeGroup[] }> = [
+    { id: "failed", label: t("diff.failedHead"), groups: rest.filter(isFailed) },
+    { id: "missing", label: t("diff.missingHead"), groups: rest.filter(isMissing) },
+    { id: "recorded", label: t("diff.recorded.label"), groups: rest.filter((g) => !isFailed(g) && !isMissing(g)) },
+  ];
+  const filesOf = (gs: readonly ChangeGroup[]) => t("diff.groupFiles", { n: gs.reduce((n, g) => n + leftOf(g), 0) });
 
   return (
     <div className="chg-list" ref={listRef} role="region" aria-label={t("diff.changedFiles")}>
@@ -268,60 +324,54 @@ export function ChangeFileList({
       ) : null}
       {leadList.length > 0 ? (
         <section aria-label={t("diff.lead.label")}>
-          <h3 className="chg-bh" title={t("diff.lead.title")}>
-            <span>{t("diff.lead.label")}</span>
-            <span>{t("diff.fileCount", { n: leadList.length })}</span>
-          </h3>
+          <SecHead label={t("diff.lead.label")} count={String(leadList.length)} title={t("diff.lead.title")} />
           {leadList.map((p) => fileRow(p, false))}
         </section>
       ) : null}
       {buckets.known ? (
         <>
-          {buckets.unrecorded.length > 0 ? (
+          {/* 자리에 남은 줄이 없으면(전부 시험 · CI 로 갔거나 끝으로 접혔다) 머리만 홀로 서지 않는다 — 수는 점검 줄이 말한다. */}
+          {buckets.unrecorded.some(keep) ? (
             <section aria-label={t("diff.unrecorded.label")}>
               {/* 수는 일지 없는 변경 전부 — 끝으로 접은 잠금 · 생성 파일도 센다. */}
-              <h3 className="chg-bh">
-                <span className="chip sm warn">{t("diff.unrecorded.label")}</span>
-                <span>{t("diff.fileCount", { n: buckets.unrecorded.length })}</span>
-              </h3>
+              <SecHead label={t("diff.unrecorded.head")} count={String(buckets.unrecorded.length)} />
               {buckets.unrecorded.filter(keep).map((p) => fileRow(p, false))}
             </section>
           ) : null}
-          {buckets.groups.length > 0 ? (
-            <section aria-label={t("diff.recorded.label")}>
-              <h3 className="chg-bh">
-                <span className="chip sm hairline">{t("diff.recorded.label")}</span>
-                <span>{t("diff.recorded.count", { files: recordedFiles, n: buckets.groups.length })}</span>
-              </h3>
-              {buckets.groups.filter((g) => !proven.has(groupKey(g))).map(groupRow)}
-              {provenGroups.length > 0 ? (
-                <div className="chg-group">
-                  <button
-                    type="button"
-                    className="chg-item chg-grp chg-gen chg-proven"
-                    aria-expanded={provenOpen}
-                    onClick={onToggleProven}
-                    title={t("diff.provenTitle")}
-                  >
-                    <span className="chg-r1">
-                      {provenOpen ? <ChevronDown size={11} aria-hidden="true" /> : <ChevronRight size={11} aria-hidden="true" />}
-                      <span className="chg-ti">{t("diff.provenHead")}</span>
-                      <span className="chg-count">{provenGroups.length}</span>
-                    </span>
-                  </button>
-                  {provenOpen ? provenGroups.map(groupRow) : null}
-                </div>
-              ) : null}
+          {kinds.map((k) =>
+            k.groups.length > 0 ? (
+              <section key={k.id} aria-label={k.label} data-kind={k.id}>
+                <SecHead label={k.label} count={`${k.groups.length} · ${filesOf(k.groups)}`} />
+                {k.groups.map(groupRow)}
+              </section>
+            ) : null,
+          )}
+          {provenGroups.length > 0 ? (
+            <section className="chg-group" aria-label={t("diff.provenHead")}>
+              <button
+                type="button"
+                className="chg-item chg-grp chg-gen chg-proven"
+                aria-expanded={provenOpen}
+                onClick={onToggleProven}
+                title={t("diff.provenTitle")}
+              >
+                <span className="chg-r1">
+                  {provenOpen ? <ChevronDown size={11} aria-hidden="true" /> : <ChevronRight size={11} aria-hidden="true" />}
+                  <span className="chg-ti">{t("diff.provenHead")}</span>
+                  <span className="chg-count">{provenGroups.length}</span>
+                  <span className="chg-count-files">· {filesOf(provenGroups)}</span>
+                  {/* 통과는 회색 ✓ 하나로 조용히(영수증 규칙 1). */}
+                  <CheckMark size={13} className="chg-fold-ok" aria-hidden="true" />
+                </span>
+              </button>
+              {provenOpen ? provenGroups.map(groupRow) : null}
             </section>
           ) : null}
         </>
       ) : (
         /* 묶음을 아직 모른다 (오는 중이거나 조회가 실패했다) — 어느 쪽이라고도 말하지 않고 평평하게. */
         <section>
-          <h3 className="chg-bh">
-            <span>{t("diff.changedFiles")}</span>
-            <span>{t("diff.fileCount", { n: changes.length })}</span>
-          </h3>
+          <SecHead label={t("diff.changedFiles")} count={String(changes.length)} />
           {[...changes].reverse().filter((c) => keep(c.path)).map((c) => fileRow(c.path, false))}
         </section>
       )}
@@ -361,7 +411,6 @@ export function ChangeFileList({
           {generatedOpen ? genList.map((p) => fileRow(p, true)) : null}
         </div>
       ) : null}
-      <KeyHints className="chg-keys" text={t("diff.keysHint")} />
     </div>
   );
 }

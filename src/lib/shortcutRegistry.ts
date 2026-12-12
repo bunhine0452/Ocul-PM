@@ -142,6 +142,8 @@ const DIFF: ShortcutGroup = {
     // 맥락 펼치기 · 평소 보기 (12-12 #fold-context) — 파일 머리의 토글과 같은 일.
     { keys: "c", labelKey: "keys.diffContext" },
     { keys: "e", labelKey: "keys.diffEditor" },
+    // 이 파일을 Claude 에게 (12-13) — 파일 머리 「Claude 에게 보내기」 단추의 키캡이 약속하는 키.
+    { keys: "⌘↩", labelKey: "keys.diffSend" },
   ],
 };
 

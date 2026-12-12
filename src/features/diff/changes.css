@@ -4,40 +4,59 @@
    목록은 예외부터다: 「일지 없음」(어느 일지에도 없는 변경)이 먼저 서고, 그다음 「일지에 있음」이
    일지별로 묶인다(검증 없는 묶음이 앞). 위를 가로지르는 머리 한 줄이 브랜치 · HEAD 와 합치기 전 점검을 말한다.
    diff 렌더러(PatchView)와 +N/−M(.diff-stat)은 일지 상세와 같은 것을 쓴다.
+
+   12-13 시안 2판(#diff-terminal-settings): 바탕은 하나(--bg-content — 목록 · 머리 · 본문이 같은 면), 묶음 머리는 한 모양
+   (`.sec-head` — 이름 15 굵게 + 수 13 기계 글씨, 아랫선 하나), 글자 단은 13 · 15, diff 줄은 22px, 단추는 조용한 단추 +
+   키캡. 맨 아래 한 줄이 이 화면이 듣는 키를 말한다.
    ============================================================ */
 
-.chg-split { flex: 1; min-height: 0; display: flex; outline: none; }
+.chg-split { flex: 1; min-height: 0; display: flex; outline: none; background: var(--bg-content); }
 
-/* 머리 한 줄 (12-12 #branch-head) — 목록 · diff 위를 가로지른다: 브랜치 · HEAD · 무엇과 견주나. 면은 없다(면은
-   예외에만, 원장) — 머리카락 선 하나. 시작선은 목록 행과 같은 16px. 좁으면 줄을 바꾼다. */
+/* 머리 두 줄 (12-12 #branch-head → 12-13 시안) — 목록 · diff 위를 가로지른다. 윗줄은 브랜치 · HEAD · 견주는 기준(기계
+   글씨 한 줄)과 오른쪽 끝의 「HEAD ↔ 작업 트리」, 아랫줄은 합치기 전 점검. 면은 없다(면은 예외에만, 원장) — 줄 사이와 아래에
+   머리카락 선 하나씩. 시작선은 파일 머리 · 일지 상세와 같은 24px. 좁으면 줄을 바꾼다. */
 .chg-top {
   flex: none;
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6);
-  min-height: var(--ctl-5);
-  padding: var(--space-1) var(--space-6);
+  display: flex; flex-direction: column;
   border-bottom: 1px solid var(--sep);
-  background: var(--bg-window);
+  background: var(--bg-content);
 }
-.chg-head { display: flex; align-items: baseline; min-width: 0; margin: 0; font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
+.chg-head-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-6);
+  min-height: 40px; padding: var(--space-1) var(--space-8);
+  border-bottom: 1px solid var(--sep);
+  font-family: var(--mono); font-size: var(--fs-4); font-variant-ligatures: none; color: var(--text-2);
+}
+/* 점검 줄이 없으면(모름) 윗줄 아래 선이 바깥 선과 겹치지 않게. */
+.chg-head-row:last-child { border-bottom: 0; }
+.chg-head { flex: 1 1 auto; display: flex; align-items: baseline; min-width: 0; margin: 0; font: inherit; color: inherit; white-space: nowrap; }
 .chg-head-part { display: inline-flex; align-items: baseline; min-width: 0; }
-.chg-head-sep { white-space: pre; }
+.chg-head-sep { white-space: pre; color: var(--sep-strong); }
 /* 브랜치 이름 · 해시는 기계 글씨(영수증 규칙 2). 긴 브랜치 이름만 줄인다 — 전부는 title 에. */
 .chg-head-branch { min-width: 0; max-width: 36ch; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: var(--fw-strong); }
 /* 해시는 누르면 복사 — 생김은 글자 그대로, 누르는 자리는 24px. */
 .chg-head-sha {
   appearance: none; -webkit-appearance: none; border: none; background: transparent;
   margin: 0 calc(-1 * var(--space-1)); padding: 3px var(--space-1); border-radius: var(--radius-xs);
-  font: inherit; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--text); cursor: pointer;
+  font: inherit; font-variant-numeric: tabular-nums; color: var(--text-2); cursor: pointer;
 }
-.chg-head-sha:hover { background: var(--bg-hover); }
+.chg-head-sha:hover { background: var(--bg-hover); color: var(--text); }
 .chg-head-sha:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
-.chg-head-base { font-variant-numeric: tabular-nums; }
-/* 합치기 전 점검 (12-12 #premerge-line) — 걸린 것만 칩(영수증 규칙 4), 수는 tabular. 예전의 「일지 없음」 띠(옅은
-   경고색 테 + 바탕, diff 위)는 이 줄로 들어왔다: 면을 깔지 않는다(면은 예외에만 — 칩이 이미 예외다). 동작(「일지
-   맡기기」 · 「직접 기록」)은 줄 끝. */
-.chg-pre { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.chg-pre-label { font-size: var(--fs-4); font-weight: var(--fw-strong); color: var(--text-2); white-space: nowrap; }
+.chg-head-base { font-variant-numeric: tabular-nums; color: var(--text); font-weight: var(--fw-strong); }
+/* 기계 글씨 속 한글 낱말 — 라틴 고정폭의 빈칸이 넓어 어절이 벌어지는 것을 좁힌다(시안 `.hs`). */
+.chg-head-base, .chg-head-word { word-spacing: -0.32em; }
+/* 무엇과 무엇을 견주나 — git 말 그대로(HEAD ↔ 작업 트리), 오른쪽 끝. */
+.chg-head-cmp { flex: none; margin-left: auto; white-space: nowrap; }
+/* 합치기 전 점검 (12-12 #premerge-line) — 걸린 것만 칩(영수증 규칙 4), 칩은 이름만이고 수는 칩 뒤 기계 글씨. 통과한 것은
+   그 뒤 회색 ✓ 한 줄. 예전의 「일지 없음」 띠(옅은 경고색 테 + 바탕, diff 위)는 이 줄로 들어왔다: 면을 깔지 않는다(면은
+   예외에만 — 칩이 이미 예외다). 동작(「직접 기록」 · 채운 「일지 맡기기」)은 줄 끝. */
+.chg-pre { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+.chg-top > .chg-pre { min-height: 52px; padding: var(--space-2) var(--space-6) var(--space-2) var(--space-8); }
+.chg-pre-label { font-size: var(--fs-6); font-weight: var(--fw-bold); color: var(--text); white-space: nowrap; }
+.chg-pre-item { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-4); color: var(--text); white-space: nowrap; }
 .chg-pre-n { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.chg-pre-pass { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--fs-4); color: var(--text-2); }
+.chg-pre-pass > svg { flex: none; margin-right: var(--space-1); }
 .chg-pre-act { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
 .chg-pre-wait { font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
 /* 다 괜찮다 — 회색 ✓ 의 접힌 한 줄(통과는 색으로 외치지 않는다, 규칙 1). 펴면 본 것이 숫자로(규칙 5). */
@@ -49,6 +68,7 @@
 }
 .chg-pre-fold:hover { background: var(--bg-hover); }
 .chg-pre-fold:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.chg-pre-fold > span:first-child { font-size: var(--fs-6); font-weight: var(--fw-bold); color: var(--text); }
 .chg-pre-all { font-size: var(--fs-4); color: var(--text-2); }
 
 /* 목록 칸의 폭은 일지 · 계획 목록과 한 토큰(--panel-w) — 탭을 옮기면 경계가 같은 자리에 선다. 스크롤바 자리는 없다
@@ -58,14 +78,15 @@
   width: var(--panel-w); max-width: 45%; flex: none; min-height: 0;
   display: flex; flex-direction: column;
   overflow-y: auto; overscroll-behavior: contain;
-  border-right: 1px solid var(--sep); background: var(--bg-window);
+  padding: 0 var(--space-5) var(--space-5);
+  border-right: 1px solid var(--sep); background: var(--bg-content);
 }
 .chg-list::-webkit-scrollbar { width: 0; height: 0; }
 /* 목록 머리 — 최근 커밋이면 「a1b2c3d · 제목」, 하나라도 봤으면 「본 것 4/12」. */
 .chg-lh {
   display: flex; align-items: baseline; gap: var(--space-4);
-  padding: var(--space-4) var(--space-6) 0;
-  font-size: var(--fs-3); color: var(--text-2);
+  padding: var(--space-4) var(--space-1) 0;
+  font-size: var(--fs-4); color: var(--text-2);
 }
 .chg-commit { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chg-commit .mono { color: var(--text); font-variant-numeric: tabular-nums; }
@@ -74,71 +95,87 @@
 /* 볼 것 없음(11-22) — 목록 머리의 회색 ✓ 한 줄. 긴 문장은 줄을 바꾼다(목록 칸은 좁다). */
 .chg-clear {
   display: flex; align-items: flex-start; gap: var(--space-3);
-  margin: 0; padding: var(--space-4) var(--space-6) 0;
-  font-size: var(--fs-3); color: var(--text-2);
+  margin: 0; padding: var(--space-4) var(--space-1) 0;
+  font-size: var(--fs-4); color: var(--text-2);
 }
 .chg-clear > svg { flex: none; margin-top: var(--space-1); }
-/* 묶음 머리 — 칩 하나 + 개수. 스크롤 중 붙는다 (불투명이 아니면 행이 비친다). */
-.chg-bh {
+/* 묶음 머리 (`.sec-head`, 12-13) — 이름 15 굵게 + 수 13 기계 글씨, 아랫선 하나. 칩 머리 둘(「일지 없음」 · 「일지에 있음」)
+   이던 것. 스크롤 중 붙는다(불투명이 아니면 행이 비친다). */
+.chg-list .chg-bh {
   position: sticky; top: 0; z-index: var(--z-sticky);
-  display: flex; align-items: center; gap: var(--space-3);
-  margin: 0; padding: var(--space-5) var(--space-6) var(--space-2);
-  background: var(--bg-window);
-  font-size: var(--fs-3); font-weight: var(--fw-strong); color: var(--text-2);
+  display: flex; align-items: baseline; gap: var(--space-3);
+  min-height: 38px; margin: 0; padding: var(--space-5) var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--sep); background: var(--bg-content);
+  font-size: var(--fs-6); font-weight: var(--fw-bold); line-height: var(--lh-tight); color: var(--text);
 }
+.chg-gc { font-family: var(--mono); font-size: var(--fs-4); font-weight: var(--fw-body); color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 원장 줄 — 줄 사이는 머리카락 선, 고른 줄은 둥근 면 하나(그 위아래 선은 걷는다). */
 .chg-item {
   display: flex; flex-direction: column; gap: var(--space-1);
-  width: 100%; margin: 0; padding: var(--space-3) var(--space-6);
-  appearance: none; -webkit-appearance: none; border: none;
-  border-bottom: 1px solid var(--sep); background: transparent;
+  width: 100%; margin: 0; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-1);
+  appearance: none; -webkit-appearance: none; border: none; border-radius: var(--radius-s);
+  box-shadow: 0 1px 0 var(--sep); background: transparent;
   font-family: var(--font); color: var(--text); text-align: left; cursor: pointer;
   transition: background-color var(--dur-1) var(--ease-out);
 }
 .chg-item:hover { background: var(--bg-hover); }
-.chg-item[aria-current="true"] { background: var(--bg-active); }
+.chg-item[aria-current="true"] { background: var(--bg-active); box-shadow: none; }
 .chg-item:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
-/* 묶음 안의 파일 — 일지 행보다 한 단 들어간다. */
-.chg-item.nested { padding-left: var(--space-8); background: var(--bg-content); }
-.chg-item.nested:hover { background: var(--bg-hover); }
-.chg-item.nested[aria-current="true"] { background: var(--bg-active); }
+/* 묶음 안의 파일 — 일지 행보다 한 단 들어간다. 바탕은 같은 면이다(바탕 하나). */
+.chg-item.nested { padding-left: var(--space-6); }
 /* 본 파일 — 이름만 한 단 옅게(--text-2, 어느 바탕에서도 4.5:1 이상). 고르면 다시 또렷하다. 행 전체를
    opacity 0.55 로 흐리던 때 폴더 · 시각이 2.3:1 로 내려갔다 — 누를 수 있는 행인데 읽히지 않았다. */
 .chg-item.is-viewed:not([aria-current="true"]) .chg-base { color: var(--text-2); }
 .chg-r1 { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.chg-ti { flex: 1; min-width: 0; font-size: var(--fs-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chg-count { flex: none; font-size: var(--fs-3); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.chg-meta { font-size: var(--fs-3); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chg-ti { flex: 1; min-width: 0; font-size: var(--fs-6); line-height: var(--lh-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chg-count { flex: none; font-family: var(--mono); font-size: var(--fs-4); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chg-meta { font-size: var(--fs-4); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 묶음 메타는 제목선에서 시작한다 — 꺾쇠(11px) + 사이 만큼. 칸 왼쪽에서 시작하던 때 제목보다 19px 왼쪽이었다. */
 .chg-grp .chg-meta { padding-left: calc(11px + var(--space-3)); }
+/* 끝의 접힌 줄(검증 선 일지 · 본 것 · 생성된 파일) — 이름은 굵게, 수는 회색. 검증 선 일지는 끝에 회색 ✓. */
+.chg-gen .chg-ti { flex: 0 1 auto; font-weight: var(--fw-strong); }
+.chg-count-files { flex: none; margin-right: auto; font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
+.chg-gen .chg-count:last-child { margin-right: auto; }
+.chg-fold-ok { flex: none; color: var(--text-2); }
 /* 파일 행 한 줄 — 바뀐 종류는 한 글자(M · A · D), 메모 수 · 본 뒤 바뀜 · 시각은 오른쪽 끝. */
-.chg-op { flex: none; width: 1.2em; font-family: var(--mono); font-size: var(--fs-3); font-weight: var(--fw-strong); color: var(--text-2); text-align: center; }
+.chg-op { flex: none; width: 1.2em; font-family: var(--mono); font-size: var(--fs-4); font-weight: var(--fw-strong); color: var(--text-2); text-align: center; }
 .chg-op[data-op="A"] { color: var(--ok-text); }
 .chg-op[data-op="D"] { color: var(--danger-text); }
 /* 행 끝 — 메모 수(mono) · 본 뒤 바뀜 점 · 시각. */
 .chg-end { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-3); }
-.chg-notes { font-family: var(--mono); font-size: var(--fs-3); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chg-notes { font-family: var(--mono); font-size: var(--fs-4); color: var(--text-2); font-variant-numeric: tabular-nums; }
 /* 본 뒤 바뀜 — 중립 회색 점 하나(색은 예외에만, 영수증 규칙 1). */
 .chg-changed { width: 6px; height: 6px; border-radius: 50%; background: var(--text-2); }
 /* 시각은 기계 글씨 — 머리줄 「다시 바뀜」 · 묶음 메타의 시각과 같은 mono (영수증 규칙 2). */
-.chg-when { font-family: var(--mono); font-size: var(--fs-3); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chg-when { font-family: var(--mono); font-size: var(--fs-4); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .chg-ok { color: var(--text-2); } /* 통과는 조용히 — 영수증 규칙 1 */
 .chg-warn { color: var(--warn-text); font-weight: var(--fw-strong); }
 /* 경로 — 디렉터리부터 줄어들고 파일명은 온전히 남는다. */
-.chg-name { display: flex; align-items: baseline; min-width: 0; font-family: var(--mono); font-size: var(--fs-3); }
+.chg-name { display: flex; align-items: baseline; min-width: 0; font-family: var(--mono); font-size: var(--fs-4); font-variant-ligatures: none; }
 /* 폴더는 앞에서 줄인다(「…/features/shell/」) — 파일에 가까운 폴더가 남아야 어느 파일인지 안다.
    rtl 칸 + <bdi>(안은 ltr 그대로)로 말줄임표가 왼쪽에 선다. 끝에서 자르면 「src/features/she…」 가 됐다. */
 .chg-dir { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); direction: rtl; text-align: left; }
 /* 이름도 칸을 넘으면 말줄임 — 폴더가 먼저 줄고(shrink 100) 이름은 마지막이다. 전부는 title 에.
    `flex: none` 이던 때 긴 일지 파일 이름이 칸 밖 diff 쪽으로 넘쳤다. */
-.chg-base { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chg-base { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-strong); }
 /* 이름은 줄지 않고(폴더가 0 까지 먼저 준다), 이름만으로 칸을 넘을 때만 말줄임. 줄어드는 비율(100:1)로
    두던 때는 폴더와 이름이 같이 잘려 「src/features/she… ProjectSwitcher.t…」 처럼 두 번 끊겼다(11-04). */
-/* 키 안내 — 목록 끝. 284px 칸에서 둘째 줄로 꺾이면 마지막 한 항목만 홀로 내려가지 않게 고르게 나눈다. */
-.chg-keys { margin: auto 0 0; padding: var(--space-5) var(--space-6); }
-/* 항목은 쪼개지 않는다 — 「·」 는 앞 항목에 붙어 있어 꺾이는 자리는 「·」 뒤뿐이다. */
+/* 파일 줄 아래 한 줄 (12-13) — 「약화」 칩 + 무엇이 몇 개(「건너뛰기 2 · 시험 줄 −14」). 이름 시작선에 선다. */
+.chg-sub { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding-left: calc(1.2em + var(--space-3)); font-size: var(--fs-4); color: var(--text-2); }
+.chg-sub-what { min-width: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 키 안내 — 화면 맨 아래 한 줄(40px). 왼쪽은 이 화면의 키, 오른쪽 끝은 어디서나 듣는 둘(⌘E · ⌘K). */
+.chg-keys {
+  flex: none; display: flex; align-items: center; gap: var(--space-2) var(--space-7);
+  min-height: 40px; padding: var(--space-1) var(--space-8);
+  border-top: 1px solid var(--sep); background: var(--bg-content);
+}
+.chg-keys > .key-hints { gap: var(--space-2) var(--space-7); }
+.chg-keys > .chg-keys-end { margin-left: auto; }
+.chg-keys .key-hint { font-size: var(--fs-4); }
 
 /* ── 오른쪽 ───────────────────────────────────────────────────────────────── */
-.chg-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-card); outline: none; }
+.chg-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-content); outline: none; }
 /* 파일 머리줄 — 두 묶음: 이것이 무엇인가(경로 · 종류 · 숫자)와 동작. 둘이 한 줄에 서지 못하면 동작 묶음이
    다음 줄 오른쪽으로 꺾이고, 그 줄도 모자라면 묶음 안에서 꺾인다. 한 줄로 밀어 넣던 때 720px 창(목록 284 +
    본문 436)에서 머리줄이 넘치고 파일 이름 폭이 0 이었다(en 은 「Ignore whitespace」 까지 칸 밖으로 잘렸다). */
@@ -146,7 +183,7 @@
    다음의 첫 글자가 8px 뛰었다. */
 .chg-fh {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-8); border-bottom: 1px solid var(--sep);
+  min-height: 52px; padding: var(--space-3) var(--space-8); border-bottom: 1px solid var(--sep);
 }
 /* 이름은 0 폭으로 눌리지 않는다 — 곁의 칩 · 숫자 · 「다시 바뀜」 은 줄지 않고(flex none), 이름과 한 줄에 다 못 서면
    이름 아래 줄로 꺾인다. 이름만 남은 줄에서는 폴더가 먼저 준다. (바닥 폭을 min-width 로 두면 짧은 이름 뒤에
@@ -154,14 +191,17 @@
 .chg-fh-id { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .chg-fh-act {
   flex: 0 1 auto; min-width: 0; margin-left: auto;
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-5);
 }
+/* 켜 둔 보기(나란히 · 공백 무시 · 맥락 펼침) — 경로 옆 작은 회색 낱말. 바꾸는 길은 ⌘K · c. */
+.chg-fh-state { flex: none; font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
 /* 머리줄 경로 — 폴더 · 파일 두 조각. 폴더가 먼저 줄어 파일 이름이 끝까지 남는다. */
-.chg-fname { display: flex; align-items: baseline; min-width: 0; font-family: var(--mono); font-size: var(--fs-4); font-weight: var(--fw-strong); }
+.chg-fname { display: flex; align-items: baseline; min-width: 0; font-family: var(--mono); font-size: var(--fs-6); font-weight: var(--fw-bold); font-variant-ligatures: none; }
 .chg-fdir { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-weight: var(--fw-label); direction: rtl; text-align: left; }
 .chg-fbase { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 「11:42 에 다시 바뀜」 — 말은 본문 서체, 시각만 mono (영수증 규칙 2). */
-.chg-again { flex: none; font-size: var(--fs-3); color: var(--text-2); white-space: nowrap; }
+.chg-again { flex: none; font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
+.chg-fh .diff-stat { font-size: var(--fs-4); font-weight: var(--fw-body); }
 .chg-again .mono { font-variant-numeric: tabular-nums; }
 .chg-fh .chg-fh-wait { flex: none; padding: 0; }
 /* 눌린 토글(봤음 · 공백 무시 · 읽음)은 눌린 단추 한 벌(`.btn[aria-pressed]`, screens-overflow.css — 일지의 「읽음」
@@ -172,16 +212,24 @@
    숫자는 tabular(영수증 규칙 2 · 5). 누르면 그 묶음만 펴진다. 누르는 자리는 24px 이상. */
 .dl-fold {
   appearance: none; -webkit-appearance: none;
-  display: block; width: 100%; min-height: 24px; margin: 0; padding: 3px 14px;
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 28px; margin: 0;
+  padding: 0 14px 0 calc(44px + 14px);
   border: 0; border-top: 1px solid var(--sep); border-bottom: 1px solid var(--sep);
-  background: var(--bg-inset); color: var(--text-2); text-align: left; cursor: pointer;
-  font-family: var(--font); font-size: var(--fs-3); line-height: inherit; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--bg-inset) 50%, transparent); color: var(--text-2); text-align: left; cursor: pointer;
+  font-family: var(--font); font-size: var(--fs-4); line-height: inherit; font-variant-numeric: tabular-nums;
 }
+.diff-content.has-notes .dl-fold { padding-left: calc(56px + 14px); }
+.dl-fold > svg { flex: none; }
 /* 덩이 머리 바로 밑 · 본문 맨 끝(밑에 잘림 줄 · 기준 설명 줄이 선다)에서는 선이 두 겹이 되지 않게. */
 .hunk-head + .dl-fold { border-top: 0; }
 .diff-content > .dl-hunk:last-child > .dl-fold:last-child { border-bottom: 0; }
 .dl-fold:hover { color: var(--text); }
 .dl-fold:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: -2px; }
+
+/* 변경 화면의 diff 본문 (12-13 시안) — 글자 13 · 줄 22px, 덩이 머리 30px. 일지 상세 · 레인 비교는 screens.css 의 그대로. */
+.chg-main .diff-code { font-size: var(--fs-4); line-height: 22px; }
+.chg-main .dl-gut { font-size: var(--fs-3); }
+.chg-main .hunk-head { min-height: 30px; padding: 4px var(--space-6); line-height: 22px; font-size: var(--fs-4); }
 
 /* 바닥줄 — 이 파일을 적은 일지의 검증 (DiffEntryFooter). 일지가 말한 것과 바뀐 것을 한 화면에서 붙여 본다. */
 .diff-entry-foot {
@@ -208,7 +256,8 @@
 @media (max-width: 640px) {
   .chg-split { flex-direction: column; }
   .chg-list { width: auto; max-width: none; max-height: 38%; border-right: 0; border-bottom: 1px solid var(--sep); }
-  .chg-top { padding: var(--space-1) var(--space-4); }
+  .chg-head-row { padding: var(--space-1) var(--space-4); }
+  .chg-top > .chg-pre { padding: var(--space-2) var(--space-4); }
   .chg-fh { padding: var(--space-3) var(--space-4); }
   /* 패치 아래 줄(screens.css 의 기준 설명 · 잘린 diff 영수증)도 머리줄과 같은 선으로. 실리는 순서와 무관하게 이기도록 칸을 붙인다. */
   .chg-main .diff-foot { padding: 14px var(--space-4); }

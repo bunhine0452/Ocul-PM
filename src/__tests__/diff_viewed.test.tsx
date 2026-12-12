@@ -58,7 +58,8 @@ describe("viewed", () => {
     await waitFor(() => expect(row(container, "src/b1.ts")?.classList.contains("is-viewed")).toBe(true));
     expect(container.querySelector(".chg-viewed")?.textContent).toBe(t("diff.viewedHead") + " 1/3");
     // 머리줄의 토글도 같은 상태 — 다시 누르면 풀린다.
-    const toggle = [...container.querySelectorAll(".chg-fh button")].find((b) => b.textContent === t("diff.viewed"))!;
+    // 머리의 「봤음 v」 — 키캡은 화면 읽기에서 숨긴 글자라 이름은 「봤음」 이다.
+    const toggle = [...container.querySelectorAll(".chg-fh button")].find((b) => b.textContent === t("diff.viewed") + "v")!;
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(toggle);
     await waitFor(() => expect(row(container, "src/b1.ts")?.classList.contains("is-viewed")).toBe(false));

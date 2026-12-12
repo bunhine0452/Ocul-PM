@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorCard } from "@/components/ErrorCard";
+import { KeyHints } from "@/components/KeyHints";
 import { LoadingState } from "@/components/LoadingState";
 import { RadioSeg } from "@/components/RadioSeg";
 import { SkeletonList } from "@/components/ui/Skeleton";
@@ -70,6 +71,9 @@ import "./changes.css";
 // 건너온 지정은 `useDiffHandoff`, 키는 `useDiffKeys`, 머리줄은 `DiffFileHead`, 본문 분기는 `DiffBody`.
 // 키는 컨테이너가 듣는다 — 전역 keydown 이 아니다.
 //
+// 12-13 시안 2판(#diff-terminal-settings): 머리 두 줄(브랜치 · HEAD ↔ 견주는 것 / 합치기 전 점검), 파일 머리의 단추는
+// 둘(봤음 · Claude 에게 보내기), 나머지는 키와 ⌘K. 맨 아래 한 줄이 이 화면이 듣는 키를 말한다. 바탕은 하나다.
+//
 // 채운 단추는 하나다(영수증 규칙 3): 보낼 메모가 있으면 「메모 N개 맡기기」, 없으면 머리 줄의 「일지 맡기기」
 // (목록이 비었으면 빈 화면의 「최근 커밋」). 세 흐름(메모 · 일지 없는 변경 · 이 파일)이 같은 작성기
 // (`requestSendToClaude` — 미리보기와 받는 세션)를 지난다 — 맡기기만 미리보기 없이 바로 넣던 때가 있었다.
@@ -123,9 +127,12 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     for (const p of weakenedPaths ?? []) if (here.has(p)) first.add(p);
     return first as ReadonlySet<string>;
   }, [changes, weakenedPaths]);
-  const attention = useMemo(
-    () => new Set([...failedGroupKeys(buckets.groups, failedPlans), ...missing]),
-    [buckets.groups, failedPlans, missing],
+  const failedGroups = useMemo(() => new Set(failedGroupKeys(buckets.groups, failedPlans)), [buckets.groups, failedPlans]);
+  const attention = useMemo(() => new Set([...failedGroups, ...missing]), [failedGroups, missing]);
+  // 목록의 파일 줄 아래 「약화」 한 줄 — 경로 → 무엇이 몇 개.
+  const weakenedByPath = useMemo(
+    () => new Map((weakenedFiles ?? []).map((f) => [f.path, f.hits] as const)),
+    [weakenedFiles],
   );
   const provenAll = useMemo(
     () => new Set(provenGroupKeys(buckets.groups, entries, failedPlans)),
@@ -421,6 +428,16 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     if (!wideBlocked) flipWide();
   }, [wideBlocked, flipWide]);
 
+  const askFile = () => {
+    if (!selected) return;
+    requestSendToClaude({
+      kind: "file",
+      label: selected,
+      ref: selected,
+      note: selectedUnrecorded ? t("today.check.kind.unrecorded") : undefined,
+    });
+  };
+
   const onKeyDown = useDiffKeys({
     buckets,
     changes,
@@ -439,6 +456,7 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     notedFiles,
     toggleViewed,
     toggleWide,
+    ask: askFile,
     openEditorAt: openBodyAt,
     listRef,
     bodyRef,
@@ -468,15 +486,6 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     t,
   );
   const showTop = showHead || changes.length > 0;
-
-  const askFile = () =>
-    selected &&
-    requestSendToClaude({
-      kind: "file",
-      label: selected,
-      ref: selected,
-      note: selectedUnrecorded ? t("today.check.kind.unrecorded") : undefined,
-    });
 
   return (
     <>
@@ -524,16 +533,21 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
           <PremergeLine checks={premerge}>
             {buckets.known && unrecorded.length > 0 ? (
               <>
+                <button type="button" className="btn ghost quiet" onClick={() => void openManual()} data-palette-action="">
+                  {t("diff.unrecorded.manual")}
+                </button>
                 {asked ? (
                   <span className="chg-pre-wait">{t("diff.unrecorded.waiting")}</span>
                 ) : (
-                  <button type="button" className={"btn sm" + (drafts.length === 0 ? " primary" : "")} onClick={askClaude}>
+                  <button
+                    type="button"
+                    className={"btn" + (drafts.length === 0 ? " primary" : " ghost quiet")}
+                    onClick={askClaude}
+                    data-palette-action=""
+                  >
                     {t("diff.unrecorded.ask")}
                   </button>
                 )}
-                <button type="button" className="btn ghost sm" onClick={() => void openManual()}>
-                  {t("diff.unrecorded.manual")}
-                </button>
               </>
             ) : null}
           </PremergeLine>
@@ -591,6 +605,9 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
             viewedOpen={seenOpen}
             onToggleViewedFold={() => setSeenOpen((v) => !v)}
             viewStateOf={viewStateFor}
+            failed={failedGroups}
+            missing={missing}
+            weakened={weakenedByPath}
             noteCounts={noteCounts}
             commit={baseline === "last_commit" && lastCommit ? lastCommit : null}
             viewedCount={viewedN > 0 ? { n: viewedN, m: changes.length } : null}
@@ -606,7 +623,6 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
             ) : null}
             <DiffFileHead
               selected={selected}
-              current={file.current}
               stats={diffPath === selected ? file.stats : null}
               changedAt={file.changedAt}
               slow={file.slow && file.diff != null}
@@ -617,7 +633,7 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
               wide={file.wide}
               wideBlocked={wideBlocked}
               onToggleViewed={toggleViewed}
-              onAsk={() => void askFile()}
+              onAsk={askFile}
               onMode={setMode}
               onIgnoreWhitespace={(next) => ignoreWhitespaceStore.set(next)}
               onToggleWide={toggleWide}
@@ -660,6 +676,15 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
           </div>
         </div>
       )}
+
+      {changes.length > 0 ? (
+        // 이 화면이 듣는 키만 — 왼쪽은 화면의 키(`useDiffKeys`), 오른쪽은 어느 화면에서나 듣는 둘(⌘E · ⌘K).
+        // 편집기(e) · 보내기(⌘↩)는 단추 · ⌘K 줄 끝의 키캡이 말한다. 좁은 창(≤640)에서는 접는다.
+        <footer className="chg-keys">
+          <KeyHints text={t("diff.keysHint")} />
+          <KeyHints className="chg-keys-end" text={t("diff.keysHintEnd")} />
+        </footer>
+      ) : null}
 
       {manual ? (
         <ManualEntryModalV2

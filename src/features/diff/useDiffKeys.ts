@@ -6,6 +6,7 @@
  *   j / k   파일        [ / ]   일지 묶음       n / p   파일 안 덩이
  *   ⌥n      다음 메모   e       편집기에서 그 줄  v       봤음
  *   c       맥락 펼치기 · 평소 보기 (12-12 #fold-context)
+ *   ⌘↩      이 파일을 Claude 에게 보내기 (12-13 — 파일 머리 단추의 키캡이 약속하는 키)
  *
  * 두벌식이면 한 글자 키가 ㅓ · ㅏ · ㅜ · ㅔ · ㄷ · ㅍ · ㅊ 로 온다(`e.key`) — 라틴 글자가 아니면 자리(`e.code`)로
  * 라틴 글자를 되찾는다. `readChord` 는 맥 · 비-mac 무수식 갈래 모두 `e.key` 를 그대로 돌려주므로 이 훅이
@@ -41,6 +42,8 @@ export interface DiffKeyDeps {
   toggleViewed: () => void;
   /** 고른 파일의 「맥락 펼치기」 — 막혀 있으면(새 파일 · 이진 파일) 부르는 쪽이 아무것도 안 한다. */
   toggleWide: () => void;
+  /** 고른 파일을 Claude 에게 보내기(⌘↩) — 파일 머리의 「Claude 에게 보내기」 와 같은 일. */
+  ask: () => void;
   openEditorAt: (line: number | null) => void;
   listRef: RefObject<HTMLDivElement | null>;
   bodyRef: RefObject<HTMLDivElement | null>;
@@ -97,7 +100,13 @@ export function useDiffKeys(d: DiffKeyDeps): (e: KeyboardEvent<HTMLElement>) => 
     const target = e.target as HTMLElement;
     if (isTyping(target)) return;
     const chord = readChord(e);
-    if (chord.mod) return;
+    if (chord.mod) {
+      // ⌘↩ — 줄 단추 위에서 눌러도 그 줄을 다시 고르지 않게 기본 동작(단추 누름)을 막는다.
+      if (chord.key !== "Enter" || chord.shift || chord.alt || !d.selected) return;
+      e.preventDefault();
+      d.ask();
+      return;
+    }
     const key = latinKey(chord.key, e.code);
     if (chord.alt) {
       if (e.code !== "KeyN" && key.toLowerCase() !== "n") return;

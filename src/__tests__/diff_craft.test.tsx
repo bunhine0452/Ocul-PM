@@ -50,7 +50,12 @@ describe("one verb per meaning", () => {
     seed([{ path: "src/a.ts", op: "M" }]);
     const { container } = renderDiffScreen();
     await waitFor(() => expect(container.querySelector(".chg-fh-act")?.textContent).toContain(t("diff.viewed")));
-    const labels = [...container.querySelectorAll(".chg-fh-act button")].map((b) => b.textContent);
+    // 단추 이름은 키캡(`KeyCaps`, 화면 읽기에 숨김)을 뺀 글자다.
+    const labels = [...container.querySelectorAll(".chg-fh-act button")].map((b) => {
+      const copy = b.cloneNode(true) as HTMLElement;
+      for (const k of copy.querySelectorAll("kbd")) k.remove();
+      return copy.textContent;
+    });
     expect(labels).toContain(t("send.title"));
     expect(labels).not.toContain(t("diff.unrecorded.ask"));
   });

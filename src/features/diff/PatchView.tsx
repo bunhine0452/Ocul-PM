@@ -1,5 +1,6 @@
 import { Fragment, memo, useMemo, useState, type CSSProperties, type MouseEvent } from "react";
 
+import { ChevronDown } from "@/components/Icons";
 import type { DiffMode } from "@/contexts/WorkspaceContext";
 import { useT } from "@/i18n";
 import { formatBytes } from "@/lib/format";
@@ -223,12 +224,19 @@ function FoldRow({ n, onOpen }: { n: number; onOpen: () => void }) {
   const { t } = useT();
   return (
     <button type="button" className="dl-fold" onClick={onOpen}>
+      <ChevronDown size={13} aria-hidden="true" />
       {t("diff.foldUnchanged", { n })}
     </button>
   );
 }
 
 const MARK = { addition: "+", deletion: "-", context: " ", meta: " " } as const;
+
+/**
+ * 한글이 든 줄 (12-13) — 한글 글꼴에는 기울임 꼴이 없어 주석의 `italic` 이 글자를 비스듬히 민 가짜 기울임으로 섰다.
+ * 그런 줄은 `ko` 표시를 달아 기울이지 않는다(screens.css `.dl-code.ko`). 자모 · 호환 자모 · 음절.
+ */
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/;
 
 /** 표식 칸 + 코드 칸. 꺾인 줄은 `--ind` 칸만큼 들어가 매달린다. */
 function Code({ line, html }: { line: ModelLine; html: string }) {
@@ -238,7 +246,11 @@ function Code({ line, html }: { line: ModelLine; html: string }) {
       <span className="dl-mark" aria-hidden="true">
         {MARK[line.kind]}
       </span>
-      <span className="dl-code" style={style} dangerouslySetInnerHTML={{ __html: html || " " }} />
+      <span
+        className={"dl-code" + (HANGUL.test(line.code) ? " ko" : "")}
+        style={style}
+        dangerouslySetInnerHTML={{ __html: html || " " }}
+      />
     </>
   );
 }

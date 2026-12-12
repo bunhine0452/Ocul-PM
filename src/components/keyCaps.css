@@ -1,0 +1,4 @@
+/* 단추 안의 키 조합 (`components/KeyCaps`, 12-13 시안 2판) — 낱 키마다 키캡(`.kbd`) 하나, 키 사이 3px. 바깥 <kbd> 는
+   묶음일 뿐 제 모양이 없다(글꼴 · 테는 안쪽 키캡의 것). 키캡 한 자의 폭은 고르게 — 「v」 와 「⌘」 가 같은 칸에 선다. */
+.kbd-keys { display: inline-flex; align-items: center; gap: 3px; font: inherit; }
+.kbd-keys > .kbd { min-width: 20px; text-align: center; }

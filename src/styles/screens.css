@@ -328,6 +328,9 @@ select.set-modal-input { font-family: var(--font); padding-right: calc(var(--spa
    transparent 였으므로 양쪽을 맞춘다. */
 .hljs { background: transparent; color: var(--code-fg); }
 .hljs-comment, .hljs-quote, .hljs-doctag, .hljs-code, .hljs-formula { color: var(--code-comment); font-style: italic; }
+/* 한글이 든 diff 줄은 기울이지 않는다 (12-13) — 한글 글꼴에는 기울임 꼴이 없어 브라우저가 글자를 비스듬히 민 가짜
+   기울임을 그렸다(주석의 한글 · 문자열 속 한글). 줄 표시는 `PatchView` 의 `.dl-code.ko`. 라틴만 든 줄은 그대로 기운다. */
+.dl-code.ko :is(.hljs-comment, .hljs-quote, .hljs-doctag, .hljs-code, .hljs-formula, .hljs-emphasis) { font-style: normal; }
 .hljs-meta { color: var(--code-comment); }
 /* `this`/`self` — 벤더는 키워드 빨강이었다. 키워드와 같은 색이 맞다. */
 .hljs-keyword, .hljs-selector-tag, .hljs-meta .hljs-keyword, .hljs-template-tag,

@@ -82,7 +82,7 @@ describe("generated files fold to one line at the end", () => {
     const { container } = renderDiffScreen();
     await waitFor(() => expect(container.querySelector(".chg-gen")).not.toBeNull());
     const loose = container.querySelector(".chg-list section")!;
-    expect(loose.querySelector(".chg-bh")?.textContent).toBe(t("diff.unrecorded.label") + t("diff.fileCount", { n: 3 }));
+    expect(loose.querySelector(".chg-bh")?.textContent).toBe(t("diff.unrecorded.head") + "3");
     expect([...loose.querySelectorAll(".chg-name")].map((n) => n.textContent)).toEqual(["src/a.ts"]);
     const gen = container.querySelector(".chg-gen")!;
     expect(gen.textContent).toBe(t("diff.generated") + "2");
@@ -103,7 +103,7 @@ describe("generated files fold to one line at the end", () => {
     fx.generatedGate = new Promise<void>((r) => (release = r));
     seed(["src/a.ts", "src/gen.ts"].map((path) => ({ path, op: "M" as const })));
     const { container } = renderDiffScreen();
-    await waitFor(() => expect(container.querySelector(".chg-bh")?.textContent).toContain(t("diff.unrecorded.label")));
+    await waitFor(() => expect(container.querySelector(".chg-bh")?.textContent).toContain(t("diff.unrecorded.head")));
     release();
     await waitFor(() => expect(activeName(container)).toBe("src/a.ts"));
   });

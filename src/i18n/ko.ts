@@ -1074,7 +1074,7 @@ export const ko = {
   "diff.notes.cleared": "메모 {n}개를 지웠어요",
   "diff.notes.undo": "되돌리기",
   "diff.handoffMissing": "이 일지의 파일은 지금 변경에 없어요",
-  "diff.keysHint": "j k 파일 · [ ] 묶음 · n p 바뀐 곳 · ⌥n 메모 · v 봤음 · c 맥락 · e 편집기",
+  "diff.keysHint": "j k 파일 · n p 바뀐 곳 · [ ] 묶음 · ⌥n 메모 · v 봤음 · c 맥락",
   "diff.copyVerify": "검증 줄 복사",
   "diff.copiedVerify": "검증 줄을 복사했어요",
   // 바닥줄의 읽음 단추 — 이름은 일지 상세와 같은 `entry.verify` 를 쓴다. 이 화면의 v 는 파일의 「봤음」 이라
@@ -1098,10 +1098,22 @@ export const ko = {
   "diff.pre.evidenceTitle": "돌린 명령도 읽음 표시도 없는 일지예요",
   "diff.pre.clearTitle": "누르면 무엇을 봤는지 펼쳐요",
   // 검토 순서 — 시험 · CI 가 맨 위 층, 검증 선 일지는 끝의 한 줄.
-  "diff.lead.label": "시험 · CI",
+  "diff.lead.label": "시험 · CI 설정",
   "diff.lead.title": "통과가 무엇인지 정하는 파일이라 먼저 봐요",
   "diff.provenHead": "검증 선 일지",
   "diff.provenTitle": "돌린 명령이나 읽음 표시가 있는 일지예요. 누르면 펼쳐요",
+  // 12-13 시안 2판 (#diff-terminal-settings) — 머리 오른쪽의 견주는 둘 · 목록 묶음 머리 · 파일 머리에서 ⌘K 로 옮긴 동작.
+  "diff.head.compareWorking": "HEAD ↔ 작업 트리",
+  "diff.head.compareCommit": "HEAD~1 ↔ HEAD",
+  "diff.unrecorded.head": "일지 없는 변경",
+  "diff.failedHead": "확인 명령이 실패한 일지",
+  "diff.missingHead": "검증 없는 일지",
+  "diff.groupFiles": "파일 {n}",
+  "diff.splitView": "나란히 보기",
+  "diff.wideOn": "맥락 펼침",
+  "diff.moreActs": "이 파일의 다른 동작",
+  "diff.stateTitle": "켜 둔 보기예요. ⌘K 에서 바꿔요",
+  "diff.keysHintEnd": "⌘E 다음 볼 것 · ⌘K 모든 동작",
 
   // ── 플래너 ──────────────────────────────────────────────────────────────
   "plan.status.todo": "할 일",
@@ -1346,6 +1358,7 @@ export const ko = {
   "keys.diffViewed": "봤음 표시",
   "keys.diffContext": "맥락 펼치기 · 평소 보기",
   "keys.diffEditor": "편집기에서 그 줄 열기",
+  "keys.diffSend": "이 파일을 Claude 에게 보내기",
   "keys.g.terminal": "터미널",
   "keys.termNew": "새 세션",
   "keys.termSplitRight": "오른쪽으로 나누기",
