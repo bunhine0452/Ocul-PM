@@ -31,6 +31,7 @@ Chrome 은 시스템 것을 쓴다(`CHROME_PATH` 로 지정). 한 바퀴 약 4�
 | `fixtures.mjs` | 픽스처 뽑기 — 일지 최근 8일 · 활성 계획 · 최근 커밋의 파일과 패치(「커밋 전 변경」 9개, 그중 일지에 안 적힌 2개). 키 모양 · 이메일 · 집 폴더 이름을 가린다. |
 | `plan.mjs` | 찍기 계획 — 화면 × 밝게/어둡게 × 1280/760 × 빈 상태 · 영어 · 예외 · ⌘K, 설정 한 쪽 통째(높이 1800). 열 일지 · 계획은 픽스처에서 고른다. |
 | `shots.mjs` | 위를 묶는 실행기 — 시스템 Chrome 하나 + Node 내장 WebSocket CDP. 장마다 새 탭, 결과와 IPC 누락 · 예외 · 콘솔 오류 · 못 찾은 단추를 `_report.json` 에. |
+| `report.mjs` | `_report.json` 한 장의 모양 — 브라우저에서 문자열로 건너온 `ipcMissing` · `ipcErrors` · `dump` 를 값으로 풀어 적는다. `ipcMissing` 은 **명령 이름의 배열**(비면 `[]`), `dump` 는 객체다. |
 | `audit.js` | 찍은 직후 DOM 측정 — 잘림(scrollWidth > clientWidth) · 가로 넘침 · 24px 미만 표적 · 채운 단추 · 대비(AA) · 글자 크기 분포. |
 
 ## URL 인자 (`harness.html?…`)

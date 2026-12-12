@@ -19,6 +19,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildPlan } from "./plan.mjs";
+import { problemsOf, tidy } from "./report.mjs";
 
 const here = import.meta.dirname;
 const root = path.resolve(here, "..", "..");
@@ -187,7 +188,7 @@ try {
     out.stepFailures = out.steps.filter((x) => x === "no-button" || (x && typeof x === "object" && x.error));
     const shot = await c.send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(outDir, `${s.name}.png`), Buffer.from(shot.result.data, "base64"));
-    report.push(out);
+    report.push(tidy(out));
     c.close();
     await fetch(`http://127.0.0.1:${chromePort}/json/close/${tab.id}`).catch(() => {});
   }
@@ -208,18 +209,9 @@ try {
 }
 
 // 한눈에 — 문제 있는 장만 적는다(예외만 보여 준다).
-const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 let problems = 0;
 for (const r of report) {
-  const missing = Object.keys(parse(r.ipcMissing) ?? {});
-  const errs = parse(r.ipcErrors) ?? [];
-  const bad = [
-    r.exceptions.length ? `예외 ${r.exceptions.length}` : "",
-    missing.length ? `핸들러 없음 ${missing.join(",")}` : "",
-    errs.length ? `IPC 오류 ${errs.length}` : "",
-    r.stepFailures.length ? "단추 못 찾음" : "",
-    r.mounted ? "" : "앱이 안 떴어요(뿌리가 비었어요)",
-  ].filter(Boolean);
+  const bad = problemsOf(r);
   if (bad.length) { problems += 1; console.log(`  ! ${r.name}: ${bad.join(" · ")}`); }
 }
 if (report.length === 0 && !failed) console.error(`찍을 장이 없어요 — --only "${only}" 에 맞는 이름이 없나요?`);
