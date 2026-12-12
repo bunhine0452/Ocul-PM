@@ -425,6 +425,35 @@ fn a_conversation_resumes_by_its_id_through_the_environment() {
     assert_eq!(typed_line(launch), typed);
 }
 
+/// nushell 에 쳐 넣는 줄은 환경 변수를 `$env.이름` 으로 읽는다 — nushell 은 큰따옴표 안의 `$이름` 을 풀지 않아,
+/// POSIX 꼴(`claude "$OCULPM_PROMPT"`)을 쳐 넣으면 claude 가 프롬프트 대신 그 글자를 받았다. 변수를 쓰지 않는 줄과
+/// 다른 셸(csh 계열 · xonsh)은 예전 그대로다.
+#[test]
+fn nushell_reads_the_environment_in_its_own_syntax() {
+    let run = Launch::of(Some("다음 항목"), false, false, None).unwrap();
+    assert_eq!(typed_for("nu", run), "claude $env.OCULPM_PROMPT\r");
+    assert_eq!(
+        typed_for("nu", Launch::Conversation),
+        "claude --resume $env.OCULPM_RESUME\r"
+    );
+    let empty = Launch::of(Some(""), false, false, None).unwrap();
+    assert_eq!(typed_for("nu", empty), "claude\r");
+    assert_eq!(typed_for("nu", Launch::Resume), "claude --continue\r");
+    assert_eq!(typed_for("nu", Launch::Check("pnpm test")), "pnpm test\r");
+    for shell in ["tcsh", "csh", "xonsh"] {
+        assert_eq!(typed_for(shell, run), typed_line(run), "{shell}");
+        assert_eq!(
+            typed_for(shell, Launch::Conversation),
+            typed_line(Launch::Conversation),
+            "{shell}"
+        );
+    }
+    // 세션을 여는 길(`attach_launch`)이 그 줄을 돌려준다 — 인자는 줄이 없을 때의 것만 붙는다.
+    let mut cmd = CommandBuilder::new("nu");
+    let typed = attach_launch(&mut cmd, "nu", Some(run), &["-l"]);
+    assert_eq!(typed.as_deref(), Some("claude $env.OCULPM_PROMPT\r"));
+}
+
 /// 꼴이 아닌 번호로는 세션을 열지 않는다 — 셸을 띄우기 전에 돌아온다.
 #[test]
 fn open_refuses_a_conversation_that_is_not_an_id() {

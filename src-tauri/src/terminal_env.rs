@@ -356,6 +356,23 @@ pub(super) fn typed_line(launch: Launch<'_>) -> String {
     format!("{}\r", launch.command(cfg!(windows)))
 }
 
+/// 쳐 넣는 줄을 그 셸의 문법으로 — nushell 은 큰따옴표 안의 `$이름` 을 풀지 않고(글자 그대로 둔다) 환경 변수를
+/// `$env.이름` 으로 읽는다. POSIX 꼴 그대로 쳐 넣으면 claude 가 프롬프트 대신 `$OCULPM_PROMPT` 라는 글자를, 잇기는
+/// 대화 번호 대신 `$OCULPM_RESUME` 을 받았다. 변수 하나는 인자 하나로 간다(줄바꿈 · 따옴표가 있어도). 변수를 쓰지
+/// 않는 줄(빈 `claude` · `claude --continue` · 확인 명령)과 다른 셸은 [`typed_line`] 그대로.
+pub(super) fn typed_for(shell: &str, launch: Launch<'_>) -> String {
+    match (shell, launch) {
+        (
+            "nu",
+            Launch::Run {
+                prompt_empty: false,
+            },
+        ) => format!("claude $env.{PROMPT_ENV}\r"),
+        ("nu", Launch::Conversation) => format!("claude --resume $env.{RESUME_ENV}\r"),
+        _ => typed_line(launch),
+    }
+}
+
 /// 셸 명령에 실행 줄을 붙인다 — 받는 셸이면 인자로, 아니면 `plain`(줄이 없을 때의 인자)만 붙이고 쳐 넣을
 /// 줄을 돌려준다.
 pub(super) fn attach_launch(
@@ -366,7 +383,7 @@ pub(super) fn attach_launch(
 ) -> Option<String> {
     let args = launch.and_then(|l| launch_args(shell, l));
     let typed = match (&args, launch) {
-        (None, Some(l)) => Some(typed_line(l)),
+        (None, Some(l)) => Some(typed_for(shell, l)),
         _ => None,
     };
     match args {
