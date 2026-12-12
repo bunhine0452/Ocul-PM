@@ -15,7 +15,7 @@ import { t } from "@/i18n";
 import { en } from "@/i18n/en";
 import { ko } from "@/i18n/ko";
 import { digest, entry, fx, plan, resetFx } from "./todayFixture";
-import { DATE_LABEL, renderToday } from "./todayRender";
+import { renderToday } from "./todayRender";
 
 const css = readFileSync(join(__dirname, "..", "features", "today", "today.css"), "utf8");
 const failed = (summary: string) => ({ passed: false, summary, ts: new Date().toISOString(), agent_id: "claude-code", item_id: "x" });
@@ -28,11 +28,11 @@ afterEach(() => {
 });
 
 describe("the empty day uses the busy day's frame", () => {
-  it("has the date line and the same body width class as a busy day", async () => {
+  it("has the head and the same body width class as a busy day", async () => {
     fx.total = 0;
     const empty = renderToday();
     await screen.findByRole("region", { name: t("today.first.title") });
-    expect(empty.container.querySelector(".tdy-day .tdy-date")?.textContent).toBe(DATE_LABEL);
+    expect(empty.container.querySelector(".tdy-hero h1")?.textContent).toBe(t("today.hero.title"));
     const emptyBody = (empty.container.querySelector(".tdy-body") as HTMLElement).className;
     expect(empty.container.querySelector(".tdy-side")).not.toBeNull();
     cleanup();

@@ -1,17 +1,18 @@
-// 날짜 줄의 수 (11-13 두 기기 → 11-15 한 줄) — 이 기기에만 · 받아 온 것을 수로만 말하고, 0 이면 그리지 않는다.
+// 머리 끝의 조용한 링크 (11-13 두 기기 → 11-15 날짜 줄의 수 → 12-13 숫자 말 끝 하나) — 이 기기에만 · 받아 온 것을 수로만
+// 말하고, 0 이면 그리지 않는다. 둘 다 있으면 이 기기에만 있는 것이 그 자리를 갖는다.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-import { TodayNumbers } from "@/features/today/TodaySide";
+import { TodaySync } from "@/features/today/TodaySide";
 import type { Arrived, LocalOnly } from "@/lib/bindings";
 
 afterEach(cleanup);
 
 const NOW = 1_800_000_000_000;
 const daysAgo = (n: number) => Math.floor(NOW / 1000) - n * 86_400;
-const fns = () => ({ onOpenPlan: vi.fn(), onOpenEntry: vi.fn(), onOpenDiff: vi.fn(), onHandOff: vi.fn() });
+const fns = () => ({ onOpenEntry: vi.fn(), onOpenDiff: vi.fn(), onHandOff: vi.fn() });
 const nums = (local: LocalOnly | null, arrived: Arrived | null, on = fns()) =>
-  render(<TodayNumbers mine={[]} plans={[]} arrived={arrived} local={local} now={NOW} opening={false} {...on} />);
+  render(<TodaySync arrived={arrived} local={local} now={NOW} opening={false} {...on} />);
 
 describe("다른 기기에 없는 것", () => {
   it("다른 기기에 없는 일지 · 계획 파일(커밋 안 한 것 + 안 올린 커밋 안의 것)을 세고, 누르면 변경 화면 · 곁의 「올리기 맡기기」 는 Claude 에게", () => {
@@ -58,7 +59,7 @@ describe("다른 기기에서 온 것", () => {
     const { container, rerender } = nums(null, { journals: [], synced_at: daysAgo(3) });
     expect(container.textContent).toBe("다른 기기와 주고받은 지 3일");
     expect(screen.queryByRole("button")).toBeNull();
-    rerender(<TodayNumbers mine={[]} plans={[]} arrived={{ journals: [], synced_at: daysAgo(0) - 3600 * 20 }} local={null} now={NOW} opening={false} {...fns()} />);
+    rerender(<TodaySync arrived={{ journals: [], synced_at: daysAgo(0) - 3600 * 20 }} local={null} now={NOW} opening={false} {...fns()} />);
     expect(container.textContent).toBe("");
   });
 
@@ -66,5 +67,13 @@ describe("다른 기기에서 온 것", () => {
     expect(nums(null, { journals: [], synced_at: null }).container.textContent).toBe("");
     cleanup();
     expect(nums(null, null).container.textContent).toBe("");
+  });
+});
+
+describe("한 자리", () => {
+  it("이 기기에만 있는 것과 받아 온 일지가 함께 있으면 이 기기에만 있는 것 하나만 선다", () => {
+    nums({ uncommitted: 1, records: 1, unpushed: 0, unpushed_records: 0 }, { journals: ["20261112/Bugs/b.md"], synced_at: daysAgo(0) });
+    expect(screen.getByRole("group").querySelectorAll("button")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "다른 기기에서 온 일지 1" })).toBeNull();
   });
 });

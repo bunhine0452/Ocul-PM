@@ -9,7 +9,7 @@ import { MachineText, machineParts, machinePlain, splitParts } from "@/component
 import { RadioSeg } from "@/components/RadioSeg";
 import { StaleNote } from "@/components/StaleNote";
 import { VerdictLine } from "@/components/VerdictLine";
-import { LiveCard, TodayNumbers } from "@/features/today/TodaySide";
+import { LiveCard, TodaySync } from "@/features/today/TodaySide";
 import { NoteSlot } from "@/features/diff/DiffNotes";
 import { setLangSetting, t } from "@/i18n";
 import { en } from "@/i18n/en";
@@ -146,9 +146,9 @@ describe("RC-21 — one text link", () => {
     expect(container.querySelector(".tdy-link, .jd-link")).toBeNull();
   });
 
-  it("Today's date-line numbers are the same link in a quiet ink — underlined before you hover", () => {
+  it("Today's numbers are the same link in a quiet ink — underlined before you hover", () => {
     const local = { records: 4, unpushed_records: 0, unpushed: 0, uncommitted: 4 } as never;
-    render(<TodayNumbers mine={[]} plans={[]} arrived={null} local={local} now={0} onOpenPlan={vi.fn()} onOpenEntry={vi.fn()} onOpenDiff={vi.fn()} onHandOff={vi.fn()} opening={false} />);
+    render(<TodaySync arrived={null} local={local} now={0} onOpenEntry={vi.fn()} onOpenDiff={vi.fn()} onHandOff={vi.fn()} opening={false} />);
     const num = screen.getByRole("button", { name: t("today.nums.local", { n: 4 }) });
     expect(num.className.split(" ")).toEqual(expect.arrayContaining(["text-link", "is-quiet"]));
     expect(rule("styles/screens-overflow.css", ".text-link.is-quiet")).toMatch(/color:\s*var\(--text-2\)/);

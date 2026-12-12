@@ -38,17 +38,31 @@
   .tdy-side:empty { display: none; }
 }
 
-/* ── 머리 (12-06) — 볼 것의 수 하나가 크게, 그 옆에 날씨 낱말과 한 문장 ───────────────
-   숫자는 얇고 크다(가는 굵기는 큰 글자에서만 읽힌다). 오른쪽 위 하늘과 겹치지 않게 왼쪽에만 선다. */
-.tdy-hero { display: flex; align-items: center; gap: var(--space-5); padding: 0 var(--card-pad-x); min-height: 64px; }
-.tdy-hero-n {
-  min-width: 0.6em;
-  font-family: var(--font); font-size: 64px; font-weight: var(--fw-thin); line-height: 1;
-  letter-spacing: var(--track-display); font-variant-numeric: tabular-nums; color: var(--text);
+/* ── 머리 (12-13 시안 2판) — 큰 수 하나 · 「볼 것」 · 숫자 말 한 줄, 오른쪽에 지난 7일 ───────────────
+   숫자는 얇고 크다(가는 굵기는 큰 글자에서만 읽힌다). 수와 글은 아래 선에 맞춰 선다. 숫자 말의 수는 굵고 같은 폭,
+   빨간 칩(실패 · 막힘)의 조각만 실패색이다(영수증 규칙 1). 조각은 줄에서 쪼개지지 않고, 가운뎃점은 앞 조각에 붙는다. */
+.tdy-hero {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: var(--space-6) var(--space-8); padding: var(--space-5) 0 0;
 }
-.tdy-hero-t { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.tdy-hero-t b { font-size: var(--fs-7); font-weight: var(--fw-bold); letter-spacing: var(--track-tight); color: var(--text); }
-.tdy-hero-t span { font-size: var(--fs-4); color: var(--text-2); }
+.tdy-now { display: flex; align-items: flex-end; gap: var(--space-6); flex: 1 1 320px; min-width: 0; }
+.tdy-hero-n {
+  min-width: 0.6em; margin-left: -5px;
+  font-family: var(--font); font-size: 84px; font-weight: var(--fw-thin); line-height: 66px;
+  letter-spacing: var(--track-display); font-variant-numeric: tabular-nums lining-nums; color: var(--text);
+}
+.tdy-now-t { min-width: 0; }
+.tdy-hero-t { margin: 0 0 var(--space-3); font-size: 22px; font-weight: var(--fw-bold); line-height: var(--lh-tight); letter-spacing: var(--track-tight); color: var(--text); }
+.tdy-tally { margin: 0; font-size: var(--fs-6); line-height: var(--lh-tight); color: var(--text-2); }
+.tdy-tally-it { white-space: nowrap; }
+.tdy-tally-it b { font-weight: var(--fw-strong); color: var(--text); font-variant-numeric: tabular-nums; }
+.tdy-tally-it.is-bad,
+.tdy-tally-it.is-bad b { color: var(--danger-text); font-weight: var(--fw-bold); }
+/* 숫자 말 끝의 조용한 링크 하나(다른 기기와 주고받은 것)와 「올리기 맡기기」 — 볼 것의 수 뒤에 한 칸 떨어져 선다. */
+.tdy-sync { margin-left: var(--space-3); white-space: nowrap; }
+.tdy-sync b { font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
+.tdy-handoff { margin-left: var(--space-2); vertical-align: baseline; }
+.tdy-hero-side { display: grid; justify-items: end; gap: var(--space-2); }
 
 /* 지난 7일 (12-06) — 머리 옆의 날짜 칸 일곱. 종이 한 장 위에 요일 · 날씨 그림 · 「확인된/필요한」 수. 오늘 칸만 면. */
 .tdy-hero { flex-wrap: wrap; row-gap: var(--space-4); }
@@ -72,26 +86,9 @@
 .tdy-rows.is-ex > .tdy-row:first-child:not(.tdy-next) { padding-block: var(--space-5); }
 .tdy-rows.is-ex > .tdy-row:first-child:not(.tdy-next) .tdy-row-title { font-size: var(--fs-6); }
 
-/* ── 날짜 줄 — 날짜 · 오른쪽에 수 한 줄 ─────────────────────── */
-.tdy-day {
-  display: flex; flex-wrap: wrap; align-items: baseline;
-  gap: var(--space-2) var(--space-6);
-  padding: 0 var(--card-pad-x);
-  font-size: var(--fs-4); color: var(--text-2);
-}
-/* 이 화면에서 눈이 처음 앉는 자리 하나 — 크롬(윗줄 · 단추)은 그대로 두고 내용의 첫 줄만 한 단 크다(12-05). */
-.tdy-date { color: var(--text); font-size: var(--fs-6); font-weight: var(--fw-bold); letter-spacing: var(--track-tight); }
-.tdy-day b { color: var(--text); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums; }
-/* 수 줄은 날짜 바로 뒤에 선다(12-06) — 오른쪽 끝으로 밀면 하늘 아랫단에 걸렸다. */
-.tdy-nums { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
-/* 수는 누르면 화면을 옮기는 집계 — 앱의 글자 링크 한 벌에 잉크만 회색인 `.text-link.is-quiet`(screens-overflow.css)다.
-   여기 따로 두던 「가리킬 때만 밑줄」 은 누르기 전에는 그냥 글자로 보였다(RC-21 검수). */
-.tdy-num-sep { color: var(--text-2); }
-/* 바깥 날씨 한 줄 (12-06) — 설정에서 켠 사람에게만. 수 줄 끝에 회색 글로 선다. */
-.tdy-weather { margin: 0 0 0 auto; font-size: var(--fs-3); color: var(--text-2); white-space: nowrap; }
+/* 바깥 날씨 한 줄 (12-06) — 설정에서 켠 사람에게만. 지난 7일 아래 회색 글로 선다. */
+.tdy-weather { margin: 0; font-size: var(--fs-4); color: var(--text-2); white-space: nowrap; }
 .tdy-weather b { font-weight: var(--fw-label); color: var(--text); }
-/* 「올리기 맡기기」 — 수 줄 밖의 보통 단추(터미널 아이콘, V-01). 수 뒤에 같은 글자로 붙어 한 문장처럼 읽혔다. */
-.tdy-handoff { flex: none; }
 
 /* ── 묶음 공통 — 원장 (12-05) ────────────────────────────────
    상자(바탕 · 테두리 · 둥근 모서리 · 그림자)를 걷었다. 묶음은 이름 한 줄과 그 아래 굵은 선으로 열리고, 줄은
@@ -300,7 +297,6 @@
 /* ── 좁은 창 (640) — 행은 두 줄(칩 · 제목 / 그 아래 동작), 좌우는 16px ─────────────── */
 @container screen (max-width: 640px) {
   .tdy-body { margin-inline: calc(var(--space-6) - var(--space-8)); }
-  .tdy-nums { margin-left: 0; }
   .tdy-rows.is-ex > .tdy-row:not(.tdy-unread) { row-gap: var(--space-3); }
   .tdy-rows.is-ex > .tdy-row:not(.tdy-unread) > :is(.btn, .tdy-acts) { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
   .tdy .kbd:not(.tdy-answer-hint) { display: none; }

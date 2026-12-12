@@ -10,21 +10,41 @@ import type { CSSProperties } from "react";
 import { useT } from "@/i18n";
 import type { DigestPlan } from "@/lib/bindings";
 import { planStops } from "./sky/weekModel";
+import { Num } from "./todayFormat";
+import type { TodaySplit } from "./todayModel";
 import "./today-plans.css";
 
 const SHOWN = 3;
 const LINE_ACCENT = [undefined, "blue", "purple", "orange"] as const;
 
-export function TodayPlans({ plans, onOpenPlan, onOpenAll }: { plans: readonly DigestPlan[]; onOpenPlan: (id: string) => void; onOpenAll: () => void }) {
+export function TodayPlans({
+  plans,
+  mine = [],
+  onOpenPlan,
+  onOpenAll,
+}: {
+  plans: readonly DigestPlan[];
+  /** 계획에 적힌 사람 몫 — 묶음 머리의 수 하나(「내 차례 3」), 누르면 그 계획으로. */
+  mine?: TodaySplit["mine"];
+  onOpenPlan: (id: string) => void;
+  onOpenAll: () => void;
+}) {
   const { t } = useT();
   const open = plans.filter((p) => p.item_count > 0);
   if (open.length === 0) return null;
+  const mineN = mine.reduce((sum, m) => sum + m.items.length, 0);
   return (
     <section className="card tdy-card tdy-plans" aria-labelledby="tdy-plans-h">
       <header className="tdy-ch">
         <h2 id="tdy-plans-h">{t("nav.planner")}</h2>
         <span className="tdy-cnt">{open.length}</span>
         <span className="tdy-sp" />
+        {/* 내 차례(12-13) — 날짜 줄의 수였다. 계획에 적힌 사람 몫이라 계획 묶음의 머리로 왔다. */}
+        {mineN > 0 ? (
+          <button type="button" className="text-link is-quiet tdy-num" title={t("today.mine.line", { p: mine.length, n: mineN })} onClick={() => onOpenPlan(mine[0].planId)}>
+            <Num k="today.nums.mine" n={mineN} />
+          </button>
+        ) : null}
         {open.length > SHOWN ? (
           <button type="button" className="text-link is-quiet" onClick={onOpenAll}>
             {t("today.plans.all")}
