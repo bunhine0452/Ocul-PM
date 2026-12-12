@@ -16,6 +16,7 @@ import type { Journal } from "./model/journal";
 import { livePlans, type Overview } from "./model/overview";
 import { arrivals } from "./model/panel";
 import { receiptMarkdown } from "./model/receipt";
+import { serial } from "./model/serial";
 import { pluginInstallText } from "./model/start";
 import { ago } from "./model/time";
 import { Project } from "./project";
@@ -51,7 +52,8 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     ring(reveal);
   };
 
-  const rebuild = async () => {
+  // 한 줄로 세운다 — 폴더 바뀜과 「새로 고침」 이 겹치면 먼저 만든 묶음이 안 치워진 채 덮였다(`serial`).
+  const rebuild = serial(async () => {
     for (const p of projects) p.dispose();
     seen.clear();
     projects = (await trackedFolders()).map((root) => new Project(root));
@@ -65,7 +67,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     gitSub?.dispose();
     gitSub = git?.onDidOpenRepository(() => projects.forEach((p) => p.attach(git.getRepository(p.root))));
     render();
-  };
+  });
 
   ctx.subscriptions.push(
     vscode.window.onDidChangeActiveTextEditor(render),
