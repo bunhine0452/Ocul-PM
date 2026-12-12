@@ -1,11 +1,28 @@
 /* ============================================================
    prefs.css — 설정 한 쪽 (4.0, 시안 Settings.dc.html). 11-15 부터는 상태표 (#settings-status).
-   칸 넷이 카드로 세로로 선다. 줄은 세 칸 격자 — 라벨(240px) · 값 · 동작(오른쪽 한 세로선).
-   좁은 화면에서는 한 칸으로 쌓인다.
+   12-13 시안 2판: 카드 넷(12px 모서리 흰 판)을 걷었다 — 묶음 머리(`.sec-head`, 이름 15 굵게 + 아랫선) 아래 원장 줄,
+   바탕은 화면 바탕 하나. 맨 위에 묶음 이름 한 줄(길잡이, 붙어 따라온다). 줄은 세 칸 격자 — 라벨(240px) · 값 ·
+   동작(오른쪽 한 세로선, 조용한 단추). 좁은 화면에서는 한 칸으로 쌓인다.
    ============================================================ */
 /* 아래 여백 — 마지막 칸(앱)으로 바로 가도 칸 머리가 위에 닿게. */
-.prefs { display: flex; flex-direction: column; gap: var(--space-6); max-width: var(--read-wide); margin: 0 auto; padding-bottom: 40vh; }
-.prefs-h { margin: 0; font-size: var(--fs-6); font-weight: var(--fw-strong); letter-spacing: var(--track-tight); }
+.prefs { display: flex; flex-direction: column; gap: var(--space-8); max-width: var(--read-wide); margin: 0 auto; padding-bottom: 40vh; }
+.prefs-h { margin: 0; font-size: var(--fs-7); font-weight: var(--fw-bold); letter-spacing: var(--track-tight); }
+/* 길잡이 한 줄 — 묶음 이름마다 조용한 단추, 누르면 그 묶음으로. 쪽을 내려가도 위에 붙어 있다(불투명 — 줄이 비치지
+   않게). 첫 글자는 쪽의 왼쪽 선에 선다. */
+.prefs-toc {
+  position: sticky; top: 0; z-index: var(--z-sticky);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2);
+  margin: calc(-1 * var(--space-4)) 0 calc(-1 * var(--space-2)); padding: var(--space-2) 0;
+  background: var(--bg-content);
+}
+.prefs-toc-item {
+  display: inline-flex; align-items: center; height: var(--ctl-3); padding: 0 var(--space-3);
+  border: 0; border-radius: var(--radius-s); background: transparent;
+  font: inherit; font-size: var(--fs-4); color: var(--text-2); cursor: pointer;
+}
+.prefs-toc-item:first-child { margin-left: calc(-1 * var(--space-3)); }
+.prefs-toc-item:hover { background: var(--bg-hover); color: var(--text); }
+.prefs-toc-item:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
 /* 맨 위 「고칠 것」 한 줄 — 칩 하나 + 항목마다 그 칸으로 가는 단추. 없으면 줄이 없다. */
 .prefs-fixes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; font-size: var(--fs-4); color: var(--text); }
 .prefs-fixes .chip .mono { font-variant-numeric: tabular-nums; }
@@ -16,16 +33,17 @@
 .prefs-fix::before { content: "·"; margin-right: var(--space-3); color: var(--text-2); display: inline-block; text-decoration: none; }
 .prefs-fix:hover { text-decoration-color: currentColor; }
 .prefs-fix:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 2px; border-radius: var(--radius-2xs); }
-.prefs-fix .mono { font-size: var(--fs-3); font-variant-numeric: tabular-nums; }
-.prefs-card { overflow: hidden; scroll-margin-top: var(--space-6); }
-/* 칸 제목은 줄 이름보다 한 단 크고 굵다 (14/600 > 13/550) — 같은 13/600 이라 제목과 줄이 구별되지 않았다. */
+.prefs-fix .mono { font-size: var(--fs-4); font-variant-numeric: tabular-nums; }
+/* 길잡이 줄(붙어 따라온다) 아래로 묶음 머리가 서게 — 그리로 가면 머리가 길잡이에 가리지 않는다. */
+.prefs-card { scroll-margin-top: 52px; }
+/* 묶음 머리 (`.sec-head`) — 이름은 줄 이름과 같은 15 지만 굵다(700 > 550), 아랫선 하나. 면도 테도 없다. */
 .prefs-head {
   position: relative;
   display: flex; align-items: center; gap: var(--space-3);
-  min-height: 44px; padding: 0 var(--space-6);
+  min-height: 36px; padding: var(--space-2) 0;
   border-bottom: 1px solid var(--sep);
 }
-.prefs-head h2 { position: relative; margin: 0; font-size: var(--fs-5); font-weight: var(--fw-strong); }
+.prefs-head h2 { position: relative; margin: 0; font-size: var(--fs-6); font-weight: var(--fw-bold); }
 .prefs-head-act { position: relative; margin-left: auto; display: flex; gap: var(--space-2); }
 /* 다른 화면에서 이 칸으로 바로 왔다 — 머리 면이 한 번 옅게 섰다 사라진다. 새로 그려질 때만(@starting-style)
    이라 무한 반복이 없고(영수증 규칙 6), 움직임을 줄이면 표시 없이 바로 선다. */
@@ -40,56 +58,60 @@
 @media (prefers-reduced-motion: reduce) {
   .prefs-arrive { transition: none; }
 }
+/* 원장 줄 — 줄마다 아랫선 하나(마지막 줄도 — 묶음의 끝이 선으로 닫힌다). */
 .prefs-row {
   display: grid; grid-template-columns: 240px minmax(0, 1fr) auto; align-items: center;
   column-gap: var(--space-6); row-gap: var(--space-2);
-  min-height: 50px; padding: var(--space-4) var(--space-6);
+  min-height: 48px; padding: var(--space-4) 0;
   border-bottom: 1px solid var(--sep);
 }
-.prefs-row:last-child { border-bottom: 0; }
+/* 값이 여러 줄로 긴 줄(기기를 떠나는 것 · 진단)은 이름이 위에 선다 — 긴 묶음 세로 가운데 뜨던 것. */
+.prefs-row.is-top { align-items: start; }
 .prefs-label { min-width: 0; }
-.prefs-name { font-size: var(--fs-4); font-weight: var(--fw-label); }
-.prefs-meta { margin-top: 2px; font-size: var(--fs-3); color: var(--text-2); text-wrap: pretty; }
+.prefs-name { font-size: var(--fs-6); font-weight: var(--fw-label); }
+.prefs-meta { margin-top: 2px; font-size: var(--fs-4); color: var(--text-2); text-wrap: pretty; }
 /* 두 줄을 넘는 설명은 줄 아래 전체 폭으로 — 라벨 칸에서 세 줄로 꺾이면 조사가 줄 머리로 갔다. */
 .prefs-meta-long { grid-column: 1 / -1; margin-top: 0; }
 .prefs-val { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
 /* 동작이 없는 줄은 값이 동작 칸까지 — 명령 상자의 「복사」 가 다른 줄의 동작과 같은 세로선에 닿는다. */
 .prefs-row.no-act .prefs-val { grid-column: 2 / -1; }
 .prefs-val > .copy-cmd { flex: 1 1 320px; }
-.prefs-val .mono { font-size: var(--fs-3); }
-/* 동작 단추 — 모든 줄에서 오른쪽 한 세로선. 테두리 단추만(ghost 는 윗줄 · 툴바 몫). */
+.prefs-val .mono { font-size: var(--fs-4); }
+/* 동작 단추 — 모든 줄에서 오른쪽 한 세로선. 조용한 단추(12-13 시안 2판 — 테두리 단추가 줄마다 서던 것). */
 .prefs-act { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); }
-.prefs-dim { font-size: var(--fs-3); color: var(--text-2); }
+/* 조용한 단추의 글자 끝이 줄의 오른쪽 선에 닿게 — 단추 안 여백만큼 밖으로. */
+.prefs-act, .prefs-head-act { margin-right: calc(-1 * var(--space-5)); }
+.prefs-dim { font-size: var(--fs-4); color: var(--text-2); }
 .prefs-ver { color: var(--text-2); font-variant-numeric: tabular-nums; }
 /* 「기기를 떠나는 것」(11-23 G2) — 문 하나가 한 줄: 이름 · 회색 한 문장. 색 없음(예외가 아니다). */
 .prefs-egress { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; list-style: none; }
 /* 이름 줄 · 설명 줄로 늘 쌓는다 — 옆으로 흘리면 설명이 짧은 문은 이름 옆에, 긴 문은 다음 줄에 서서 세 줄의 모양이 달랐다(최종 검수). */
 .prefs-egress > li { display: flex; flex-direction: column; row-gap: 2px; min-width: 0; }
-.prefs-egress b { font-size: var(--fs-3); font-weight: var(--fw-label); }
+.prefs-egress b { font-size: var(--fs-4); font-weight: var(--fw-label); }
 /* 「일지가 안 와요」(11-23) — 찾은 원인마다 칩 + 한 문장. */
-.prefs-diag { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; font-size: var(--fs-3); }
+.prefs-diag { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; font-size: var(--fs-4); }
 .prefs-diag > p { margin: 0; }
 /* 설명 안의 명령(`/theme`) — 기계 글씨(영수증 규칙 2). 크기는 설명 글자 그대로. */
 .prefs-meta code { font-size: inherit; font-variant-ligatures: none; }
 /* 등록 해제 — 가리킬 때만 붉다(위험한 동작이라는 표시는 응답일 때만). */
-.prefs-unreg:hover { color: var(--danger-text); border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: var(--danger-soft); }
+.btn.prefs-unreg:hover { color: var(--danger-text); background: var(--danger-soft); }
 .prefs-input {
   flex: 1 1 240px; min-width: 0; height: var(--ctl-4); padding: 0 var(--space-3);
   border: 1px solid var(--border-card); border-radius: var(--radius-s); background: var(--bg-inset);
-  font-family: var(--mono); font-size: var(--fs-3); color: var(--text); outline: none;
+  font-family: var(--mono); font-size: var(--fs-4); color: var(--text); outline: none;
 }
 .prefs-input:focus { border-color: var(--accent); box-shadow: var(--ring-soft); }
 /* 파일 열기 — 넓으면 세그먼트, 좁으면(≤420px) 고르기 칸. 둘 중 하나만 보인다. */
 .prefs-editor-select {
   display: none; height: var(--ctl-4); padding: 0 var(--space-3);
   border: 1px solid var(--border-card); border-radius: var(--radius-s); background: var(--bg-inset);
-  font-family: var(--font); font-size: var(--fs-3); color: var(--text);
+  font-family: var(--font); font-size: var(--fs-4); color: var(--text);
 }
 /* 바깥 날씨의 「볼 곳」 (12-06) — 편집기 고르기와 같은 모양, 늘 보인다. */
 .prefs-weather-select {
   height: var(--ctl-4); margin-left: var(--space-2); padding: 0 var(--space-3);
   border: 1px solid var(--border-card); border-radius: var(--radius-s); background: var(--bg-inset);
-  font-family: var(--font); font-size: var(--fs-3); color: var(--text);
+  font-family: var(--font); font-size: var(--fs-4); color: var(--text);
 }
 .prefs-weather-select:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
 .prefs-editor-select:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }

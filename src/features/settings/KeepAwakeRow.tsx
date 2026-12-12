@@ -45,7 +45,7 @@ export function KeepAwakeRow() {
       // 읽어 내기 전에는 단추가 없다 — 그때의 값은 기본값(꺼짐)이라 「켜기」 가 모르는 상태를 꺼짐이라 말한다.
       actions={
         ready ? (
-          <button type="button" className="btn sm" onClick={() => save("keepAwake", on ? "off" : "on")}>
+          <button type="button" className="btn ghost quiet" onClick={() => save("keepAwake", on ? "off" : "on")}>
             {on ? t("prefs.keepAwake.turnOff") : t("prefs.keepAwake.turnOn")}
           </button>
         ) : undefined

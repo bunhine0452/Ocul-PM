@@ -320,6 +320,7 @@ export const ko = {
   "prefs.data.noLogs": "로그 폴더가 없어 열지 못했어요",
   // 11-15 설정은 상태표 — 맨 위 「고칠 것」 한 줄 · 에이전트 다시 확인 · 줄어든 양을 모르는 정리.
   "prefs.fixes": "고칠 것",
+  "prefs.toc": "설정 묶음",
   "prefs.recheck": "다시 확인",
   "prefs.data.compactedPlain": "캐시를 정리했어요",
 

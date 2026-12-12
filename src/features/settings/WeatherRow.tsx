@@ -55,7 +55,7 @@ export function WeatherRow() {
       meta={t("prefs.weather.meta")}
       actions={
         ready ? (
-          <button type="button" className="btn sm" onClick={toggle}>
+          <button type="button" className="btn ghost quiet" onClick={toggle}>
             {on ? t("prefs.weather.turnOff") : t("prefs.weather.turnOn")}
           </button>
         ) : undefined

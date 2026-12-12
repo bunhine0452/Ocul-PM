@@ -1,10 +1,13 @@
 /**
- * 설정 한 쪽의 조각 — 칸(카드) · 줄(라벨 · 값 · 동작) · 고르기(라디오 묶음) · 「고칠 것」 보고.
- * 네 칸이 같은 모양으로 서도록 한 곳에 둔다.
+ * 설정 한 쪽의 조각 — 묶음(머리 + 줄들) · 줄(라벨 · 값 · 동작) · 고르기(라디오 묶음) · 「고칠 것」 보고.
+ * 네 묶음이 같은 모양으로 서도록 한 곳에 둔다.
  *
  * 11-15 (#settings-status): 줄은 세 칸 격자다 — 라벨 240px · 값 · 동작. 동작 단추는 모든 줄에서 오른쪽
  * 한 세로선에 선다(세 세로선이던 것). 설명이 두 줄을 넘으면 줄 아래 전체 폭으로 내려간다 — 200px 칸에서
  * 세 줄로 꺾여 조사가 줄 머리로 갔다.
+ *
+ * 12-13 시안 2판(#diff-terminal-settings): 카드(12px 모서리 흰 판 넷)를 걷었다 — 묶음은 머리 한 줄(`.sec-head`,
+ * 이름 + 아랫선)과 원장 줄들이고, 바탕은 화면 바탕 하나다. 줄의 동작은 조용한 단추.
  */
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 
@@ -28,8 +31,8 @@ export function PrefsCard({
 }) {
   const titleId = `${id}-title`;
   return (
-    <section id={id} className="card prefs-card" aria-labelledby={titleId}>
-      <div className="prefs-head">
+    <section id={id} className="prefs-card" aria-labelledby={titleId}>
+      <div className="sec-head prefs-head">
         {/* 도착 표시 — 새로 그려질 때만 옅은 면에서 사라진다(@starting-style). 움직임은 응답일 때만. */}
         {arrived > 0 ? <span key={arrived} className="prefs-arrive" aria-hidden="true" /> : null}
         {/* tabIndex -1 — 다른 곳에서 이 칸으로 바로 오면 포커스가 여기 선다(Tab 차례에는 들지 않는다). */}
@@ -69,17 +72,20 @@ export function PrefsRow({
   label,
   meta,
   actions,
+  top = false,
   children,
 }: {
   label: string;
   meta?: ReactNode;
-  /** 줄의 동작 단추 — 오른쪽 한 세로선. 테두리 단추(`btn sm`)만, ghost 는 윗줄 · 툴바 몫이다. */
+  /** 줄의 동작 단추 — 오른쪽 한 세로선. 조용한 단추(`btn ghost quiet`, 12-13)다 — 채운 단추는 쪽에 하나도 없다. */
   actions?: ReactNode;
+  /** 값이 여러 줄로 긴 줄(기기를 떠나는 것 · 진단) — 이름을 세로 가운데가 아니라 위에 세운다. */
+  top?: boolean;
   children?: ReactNode;
 }) {
   const long = typeof meta === "string" && isLongMeta(meta.replace(/`/g, ""));
   return (
-    <div className={"prefs-row" + (long ? " has-long-meta" : "") + (actions ? "" : " no-act")}>
+    <div className={"prefs-row" + (long ? " has-long-meta" : "") + (actions ? "" : " no-act") + (top ? " is-top" : "")}>
       <div className="prefs-label">
         <div className="prefs-name">{label}</div>
         {meta && !long ? <div className="prefs-meta">{metaText(meta)}</div> : null}

@@ -73,7 +73,7 @@ export function JournalHealthRows({ tick }: { tick: number }) {
   if (projectId == null) return null;
 
   return (
-    <PrefsRow label={label} meta={t("prefs.agents.diagMeta")}>
+    <PrefsRow label={label} meta={t("prefs.agents.diagMeta")} top={!!(watcherText || silent)}>
       {watcherText || silent ? (
         <div className="prefs-diag">
           {watcherText ? (

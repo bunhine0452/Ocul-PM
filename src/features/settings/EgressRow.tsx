@@ -15,7 +15,7 @@ export const EGRESS_DOOR_IDS: readonly string[] = doors.doors.map((d) => d.id);
 export function EgressRow() {
   const { t } = useT();
   return (
-    <PrefsRow label={t("prefs.egress.label")} meta={t("prefs.egress.meta")}>
+    <PrefsRow label={t("prefs.egress.label")} meta={t("prefs.egress.meta")} top>
       <ul className="prefs-egress" aria-label={t("prefs.egress.label")}>
         {EGRESS_DOOR_IDS.map((id) => (
           <li key={id} data-door={id}>

@@ -107,7 +107,7 @@ export function ClaudePluginRow({ tick }: { tick: number }) {
       </>
     );
     actions = (
-      <button type="button" className="btn sm" onClick={() => openSettings("data")}>
+      <button type="button" className="btn ghost quiet" onClick={() => openSettings("data")}>
         {t("prefs.agents.seeUpdate")}
       </button>
     );

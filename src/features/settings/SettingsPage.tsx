@@ -8,6 +8,9 @@
  *
  * 다른 화면의 안내 버튼은 `openSettings("agents" | …)` 로 이 쪽의 칸을 가리킨다 —
  * 마운트 때 대기 중인 칸이 있으면 그리로 스크롤하고, 도착한 칸의 머리를 한 번 표시한다.
+ *
+ * 12-13 시안 2판: 카드를 걷고 묶음 머리 + 원장 줄, 바탕 하나. 쪽이 길어(약 1,800px) 맨 위에 묶음 이름 한 줄이
+ * 길잡이로 선다 — 누르면 그 묶음으로 간다(다른 화면이 칸을 가리킬 때와 같은 `go`). 새 화면이 아니라 같은 쪽이다.
  */
 import { useCallback, useEffect, useState } from "react";
 
@@ -27,6 +30,14 @@ export const SECTION_ID: Record<SettingsSection, string> = {
   display: "prefs-display",
   data: "prefs-data",
 };
+
+/** 묶음 차례와 이름 — 쪽의 차례 그대로(맨 위 길잡이 줄이 이것을 따른다). */
+const SECTIONS = [
+  ["agents", "prefs.agents.title"],
+  ["project", "prefs.project.title"],
+  ["display", "prefs.display.title"],
+  ["data", "prefs.data.title"],
+] as const;
 
 function scrollTo(section: SettingsSection) {
   // 마운트 직후에는 아직 칸이 없다 — 한 프레임 뒤에 찾는다. 포커스도 도착 칸의 머리로 옮긴다: 스크롤만 하면
@@ -100,6 +111,13 @@ export function SettingsPage() {
               ))}
             </p>
           ) : null}
+          <nav className="prefs-toc" aria-label={t("prefs.toc")}>
+            {SECTIONS.map(([section, key]) => (
+              <button key={section} type="button" className="prefs-toc-item" onClick={() => go(section)}>
+                {t(key)}
+              </button>
+            ))}
+          </nav>
           <PrefsFixProvider value={report}>
             <AgentsSection id={SECTION_ID.agents} arrived={arrivedAt("agents")} />
             <ProjectSection id={SECTION_ID.project} arrived={arrivedAt("project")} />
