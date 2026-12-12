@@ -50,6 +50,8 @@ pub mod claims;
 pub mod cli;
 /// 명령 원장 — 대화마다 돌린 명령 · 종료 상태 · 시각만 `.oculpm/index/commands/` 에 (대화가 정리돼도 대조가 돈다).
 pub mod command_ledger;
+/// 빨강 → 초록 — 같은 확인 명령이 그 대화 안에서 실패한 뒤 통과했다는 사실 (판정 줄은 건드리지 않는다).
+pub mod red_green;
 mod collect;
 pub mod ledger;
 pub mod markers;

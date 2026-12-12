@@ -301,6 +301,7 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
     journal_missing_signals: () => [],
     claims_unseen: () => [],
     actions_unreported: () => [],
+    journal_red_green: () => null,
     weather_now: () => null,
     oculpm_group_changes: (a) => groupChanges(journals, unrecorded, (a.paths as string[]) ?? []),
 

@@ -201,6 +201,8 @@ use crate::commands::{
     install_kind,
     // H3b — 플러그인 SessionEnd 의 "일지 없이 끝난 세션" 신호 소비 (Today 카드)
     journal_missing_signals,
+    // 빨강 → 초록 — 명령 원장에서 일지 하나의 실패 뒤 통과 (12-12 #red-green)
+    journal_red_green,
     list_open_project_ids,
     list_projects,
     // Phase 2 — 참조·아웃라인·워크스페이스 심볼·시그니처·포맷팅
@@ -481,6 +483,7 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             journal_missing_signals,
             claims_unseen,
             actions_unreported,
+            journal_red_green,
             // first-record-loop — 첫 기록 원장 (Today 첫 기록 카드)
             // first-record-loop Phase 2 — 이어하기 자료
             // PR-CI2 — oculpm-mcp 서버 등록

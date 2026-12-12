@@ -860,6 +860,11 @@ export const commands = {
 	 *  가운데 아직 고쳐지지 않은 것 (`verdict::actions`, 읽기 전용 · 새것이 위). 원장이 없으면 빈 배열.
 	 */
 	actionsUnreported: (projectId: number, days: number) => typedError<UnreportedActionSignal[], string>(__TAURI_INVOKE("actions_unreported", { projectId, days })),
+	/**
+	 *  일지 하나의 빨강 → 초록 — 같은 확인 명령이 그 대화 안에서 실패한 뒤 통과했으면 그 명령과 두 시각
+	 *  (`verdict::red_green`, 명령 원장만 읽는다). 처음부터 통과했거나 원장이 없으면 `null`. 판정 줄과는 무관하다.
+	 */
+	journalRedGreen: (projectId: number, relativePath: string) => typedError<RedGreen | null, string>(__TAURI_INVOKE("journal_red_green", { projectId, relativePath })),
 	mcpStatus: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_status", { projectId })),
 	mcpRegister: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_register", { projectId })),
 	mcpUnregister: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_unregister", { projectId })),
@@ -2437,6 +2442,16 @@ export type ReceiptJournal = {
 	evidence: number,
 	/**  검증 칸의 끝 줄 — 결과가 보통 거기 있다. */
 	proof: string | null,
+};
+
+/**  실패한 뒤 통과한 확인 명령 하나. */
+export type RedGreen = {
+	/**  그 명령 — 원장의 글(가려지고 300자에서 잘렸을 수 있다), 공백은 하나로 접었다. */
+	command: string,
+	/**  그 통과 앞의 마지막 실패 시각 (원장이 시각을 모르면 `null`). */
+	failed_at: string | null,
+	/**  그 실패 뒤 첫 통과 시각. */
+	passed_at: string | null,
 };
 
 export type ReindexReport = {
