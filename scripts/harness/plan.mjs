@@ -27,7 +27,11 @@ const clickText = (t, optional = false) =>
 
 export function buildPlan({ fx, outDir, base, only }) {
   const latest = fx.workdays[fx.workdays.length - 1];
-  const withProof = fx.journals.find((j) => j.workday === latest && j.evidence === 2 && j.files_count > 0) ?? fx.journals[0];
+  // 마지막 날에 명령과 결과가 다 있는 일지가 없으면 다른 날에서 찾는다 — 첫 일지로 떨어지면 `03-` 과 `70-`(검증 없는 일지)이 같은 장이 된다.
+  const withProof =
+    fx.journals.find((j) => j.workday === latest && j.evidence === 2 && j.files_count > 0) ??
+    fx.journals.find((j) => j.evidence === 2) ??
+    fx.journals[0];
   const noEvidence = fx.journals.find((j) => j.evidence === 0) ?? fx.journals.find((j) => j.evidence < 2) ?? fx.journals[0];
   const plan = fx.plans[0];
   const JOURNAL = withProof?.relative_path;
@@ -46,7 +50,9 @@ export function buildPlan({ fx, outDir, base, only }) {
 
   let shots = [];
   const add = (name, q, screen, { w = 1280, h = 800, dark = false, steps, load = 3500 } = {}) => {
-    shots.push({ name, q, w, h, dark, load, steps: [...(steps ?? SCREENS[screen] ?? [])], dump: audit });
+    // 빈 상태(`empty=1`)에는 열 일지 · 계획이 없다 — 열라고 쏘면 「연결된 일지를 찾지 못했어요」 토스트가 빈 화면에 찍힌다(하네스 탓 소견).
+    const list = (steps ?? SCREENS[screen] ?? []).filter((st) => !(q.includes("empty=1") && typeof st === "string" && st.includes("oculpm:open-entity")));
+    shots.push({ name, q, w, h, dark, load, steps: list, dump: audit });
   };
 
   // 1280 × 밝게/어둡게
