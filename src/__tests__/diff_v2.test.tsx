@@ -221,7 +221,7 @@ function renderDiff(projectId = 1) {
   return render(
     <SettingsProvider>
       <WorkspaceProvider projectId={projectId}>
-        <DiffScreenV2 projectId={projectId} projectRoot="/tmp/proj" branch="feat/x" />
+        <DiffScreenV2 projectId={projectId} projectRoot="/tmp/proj" />
       </WorkspaceProvider>
     </SettingsProvider>,
   );
@@ -278,7 +278,7 @@ describe("PR-UI 4 — Diff screen", () => {
   it("empty recentChanges shows the no-change hint", async () => {
     seedRecentChanges([]);
     const { findByText } = renderDiff();
-    expect(await findByText(/이 브랜치엔 아직 변경이 없어요/)).toBeInTheDocument();
+    expect(await findByText(/볼 변경이 없어요/)).toBeInTheDocument();
   });
 
   /**
@@ -296,7 +296,7 @@ describe("PR-UI 4 — Diff screen", () => {
       const { findByText, findByRole, queryByText } = renderDiff();
 
       await findByText(/변경 목록을 불러오지 못했어요/);
-      expect(queryByText(/이 브랜치엔 아직 변경이 없어요/)).toBeNull();
+      expect(queryByText(/볼 변경이 없어요/)).toBeNull();
       await findByRole("button", { name: "다시 시도" });
     },
   );
@@ -307,7 +307,7 @@ describe("PR-UI 4 — Diff screen", () => {
   it("옆 탭(다른 프로젝트)의 변경은 이 화면에 새지 않는다", async () => {
     seedRecentChanges([{ path: "src/a.ts", op: "M" }], {}, 1);
     const { findByText, container } = renderDiff(2);
-    expect(await findByText(/이 브랜치엔 아직 변경이 없어요/)).toBeInTheDocument();
+    expect(await findByText(/볼 변경이 없어요/)).toBeInTheDocument();
     expect(container.querySelectorAll(".chg-item")).toHaveLength(0);
   });
 

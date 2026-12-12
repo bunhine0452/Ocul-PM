@@ -285,7 +285,6 @@ export default function ShellV2({
           <DiffScreenV2
             projectId={projectId}
             projectRoot={projectRoot}
-            branch={null}
             onOpenEntry={(path) => {
               setJournalFocus(path);
               setUiV2View("journal");

@@ -37,8 +37,15 @@ export interface DiffChanges {
   /** 사용자가 기준선을 고정한다 (자동 선택을 이긴다). */
   pinBaseline: (baseline: DiffBaseline) => void;
   lastCommit: LastCommit | null;
+  /** 직전 커밋을 한 번이라도 물었다 — 그 전의 `lastCommit: null` 을 「커밋 없음」 이라 말하지 않는다. */
+  lastCommitSettled: boolean;
   /** 작업트리를 보는 중인데 돌아갈 커밋이 있다 — 빈 상태의 탈출구. */
   hasLastCommit: boolean;
+  /**
+   * 지금 브랜치 (12-12 #branch-head) — `null` 이면 HEAD 가 떨어져 있다(분리). 아직 모르거나 저장소가 아니면
+   * `undefined` 다. 백엔드의 `git_status.head_branch` 를 쓰는 첫 자리다(윗줄이 `branch={null}` 을 넘기던 자리).
+   */
+  branch: string | null | undefined;
   /**
    * 저장소인가 — 빈 목록이 「변경 없음」 인지 「볼 수 없음」(저장소 아님 · git 없음)인지 가른다 (11-23). 모르면
    * `null` 이고 화면은 예전처럼 말한다(못 물었다고 「저장소 아님」 이라 단언하지 않는다).
@@ -87,8 +94,11 @@ export function useDiffChanges(projectId: number): DiffChanges {
   // change is real (the journal still shows it via its sidecar). So we also fetch
   // the most recent commit and fall back to it when the working tree is clean.
   const [lastCommit, setLastCommit] = useState<LastCommit | null>(null);
+  const [lastCommitSettled, setLastCommitSettled] = useState(false);
   // Auto-pick the baseline; the user can pin a choice.
   const [baselinePinned, setBaselinePinned] = useState<DiffBaseline | null>(null);
+  const [repo, setRepo] = useState<RepoState | null>(null);
+  const [branch, setBranch] = useState<string | null | undefined>(undefined);
 
   // 프로젝트 전환 시 화면-로컬 상태 리셋. 사이드바 인라인 전환은 이 화면을
   // 리마운트하지 않으므로, 이전 프로젝트의 baseline pin·직전 커밋 정보가 새
@@ -97,6 +107,9 @@ export function useDiffChanges(projectId: number): DiffChanges {
     setBaselinePinned(null);
     setGitChanges([]);
     setLastCommit(null);
+    setLastCommitSettled(false);
+    setRepo(null);
+    setBranch(undefined);
   }, [projectId]);
 
   const watcherPathKey = recentChanges.map((c) => c.path).join("\n");
@@ -136,24 +149,29 @@ export function useDiffChanges(projectId: number): DiffChanges {
         setLastCommit(null);
         // git status 가 이미 말한 실패를 덮지 않는다 — 먼저 온 사유가 더 가깝다.
         setListError((prev) => prev ?? tError(toAppError(e)));
-      });
+      })
+      .finally(() => !cancelled && setLastCommitSettled(true));
     return () => {
       cancelled = true;
     };
   }, [projectId, watcherPathKey, listNonce]);
 
-  const [repo, setRepo] = useState<RepoState | null>(null);
+  // 저장소 · 브랜치 — 워처가 새 경로를 알릴 때도 다시 묻는다(브랜치를 바꾸면 작업 파일도 바뀐다). 다시 묻는 동안은
+  // 앞 답을 둔다: 비우면 머리줄의 브랜치가 깜빡인다. 프로젝트가 바뀔 때만 위에서 비운다.
   useEffect(() => {
     let cancelled = false;
-    setRepo(null);
     Promise.resolve()
       .then(() => gitApi.status(projectId))
-      .then((s) => !cancelled && setRepo(s.is_git_repo ? "ok" : s.git_missing ? "git_missing" : "none"))
+      .then((s) => {
+        if (cancelled) return;
+        setRepo(s.is_git_repo ? "ok" : s.git_missing ? "git_missing" : "none");
+        setBranch(s.is_git_repo ? s.head_branch : undefined);
+      })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [projectId, listNonce]);
+  }, [projectId, watcherPathKey, listNonce]);
 
   // Working-tree changes: persistent git baseline + live edits.
   const workingChanges = useMemo(
@@ -264,7 +282,9 @@ export function useDiffChanges(projectId: number): DiffChanges {
     baseline,
     pinBaseline: setBaselinePinned,
     lastCommit,
+    lastCommitSettled,
     hasLastCommit,
+    branch,
     repo,
     listLoading,
     listError,

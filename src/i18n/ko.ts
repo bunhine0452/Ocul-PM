@@ -969,8 +969,8 @@ export const ko = {
   "diff.viewSplit": "나란히",
   // 왜 못 누르는지 ({#fix-disabled-reason}).
   "diff.blockedNoFile": "왼쪽에서 파일을 먼저 고르세요",
-  "diff.emptyWorking": "커밋되지 않은 변경이 없어요.",
-  "diff.emptyBranch": "이 브랜치엔 아직 변경이 없어요.",
+  "diff.emptyWorking": "커밋 전 변경이 없어요. 최근 커밋에서 바뀐 것을 볼 수 있어요.",
+  "diff.emptyBranch": "볼 변경이 없어요. 에이전트가 파일을 고치면 여기에 바로 서요.",
   "diff.noRepo": "이 폴더는 git 저장소가 아니라서 변경을 볼 수 없어요. 일지와 계획은 그대로 쌓여요.",
   "diff.noRepo.action": "git init 복사",
   "diff.noGit": "git 을 찾지 못해서 변경을 볼 수 없어요. git 을 설치하면 여기에 보여요.",
@@ -1031,6 +1031,16 @@ export const ko = {
   // 키 표기(v)가 없는 설명만 따로 둔다(알린 키 = 듣는 키).
   "diff.markReadTitle": "이 일지를 읽고 실제 변경과 맞는다고 표시해요",
   "diff.unmarkReadTitle": "읽음 표시를 지워요",
+  // 12-12 합쳐도 되나 (계획 dev-bench-20261212) — 머리의 브랜치 · HEAD · 기준 한 줄.
+  "diff.head.aria": "브랜치와 견주는 기준",
+  "diff.head.working": "커밋 전 {n}",
+  "diff.head.lastCommit": "최근 커밋을 앞 커밋과 견줌",
+  "diff.head.clean": "작업 트리 깨끗함",
+  "diff.head.detached": "HEAD 분리",
+  "diff.head.noCommit": "커밋 없음",
+  "diff.head.copyTitle": "누르면 이 커밋의 해시를 복사해요",
+  "diff.head.copied": "{sha} 해시 복사됨",
+  "diff.head.copyFailed": "해시를 복사하지 못했어요",
 
   // ── 플래너 ──────────────────────────────────────────────────────────────
   "plan.status.todo": "할 일",
