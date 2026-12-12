@@ -541,8 +541,9 @@ describe("상태색 배경 위의 글자 — {#hardcoded-white}", () => {
 // 액센트 팔레트(12값)를 다시 조율해야 한다 — 3.0 {#v3-surface} 몫이다.
 // 여기 적힌 수치보다 **나빠지면** 실패한다. 좋아졌으면 표를 낮춰 적을 것.
 const ON_ACCENT_FLOOR: Record<string, number> = {
-  light: 4.35,
-  dark: 7.98,
+  // 12-13 숲색(#0f5b43 · #45c193) — 기본 초록이 미달 목록에서 나갔다.
+  light: 8.08,
+  dark: 8.12,
   "accent:blue/light": 4.7,
   "accent:blue/dark": 5.71,
   "accent:purple/light": 4.76,
@@ -574,7 +575,8 @@ describe("--text-on-accent / --accent — 알려진 미달의 래칫", () => {
       if (r < 4.5) report.push(`${t.name} ${r}`);
     }
     // 미달 목록이 **늘면** 실패한다 — 줄면 이 숫자를 내려 적을 것.
-    expect(report.length, `AA 미달: ${report.join(" · ")}`).toBeLessThanOrEqual(6);
+    // 12-13: teal/light(3.42) 하나만 남았다 — 주황 · 분홍은 11-15 에, 기본 초록은 12-13 에 나갔다.
+    expect(report.length, `AA 미달: ${report.join(" · ")}`).toBeLessThanOrEqual(1);
   });
 });
 
