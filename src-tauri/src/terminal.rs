@@ -13,6 +13,9 @@
 //! 업데이트 재시작은 세션을 끝낸다(프로세스는 살리지 않는다). 대신 claude 가 돌던 세션의 자리를
 //! 창 스냅숏에 적어 두었다가, 다시 뜬 창이 같은 폴더에서 `claude --continue` 로 대화를 잇는다
 //! (`TermResume` · 10-31 사용자 결정).
+//!
+//! 일지의 「이 대화 이어서」(12-12)는 일지가 적어 둔 Claude 대화 번호를 환경 변수(`OCULPM_RESUME`)로 넘기고 셸이
+//! `claude --resume "$OCULPM_RESUME"` 를 돌린다 — 번호는 열기 전에 UUID 꼴인지 엄격히 본다(`terminal_env.rs`).
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -41,6 +44,8 @@ pub const PROMPT_ENV: &str = "OCULPM_PROMPT";
 /// 계획의 확인 명령 한 줄을 셸에 넘기는 환경 변수 — 셸은 `eval "$OCULPM_CHECK"` 로 그 글만 따로 읽는다
 /// (`terminal_env.rs` 머리말 — 앱이 붙인 줄과 한 문법으로 섞이지 않게).
 pub const CHECK_ENV: &str = "OCULPM_CHECK";
+/// 이을 Claude 대화 번호를 셸에 넘기는 환경 변수 — 셸은 `claude --resume "$OCULPM_RESUME"` 를 돌린다.
+pub const RESUME_ENV: &str = "OCULPM_RESUME";
 /// Windows PowerShell 5.1 에 `&&` · `||` 로 이은 확인 명령 — 열지 않는다(`terminal_env::ps51_chain`). 명령이 이
 /// 문구를 `check_ps51_chain` 코드로 바꿔 웹뷰가 고칠 길을 말한다.
 pub const CHECK_PS51_CHAIN: &str = "check: Windows PowerShell 5.1 does not understand && or ||";
@@ -58,6 +63,8 @@ pub struct OpenSpec {
     pub lane: Option<String>,
     /// 업데이트 전 대화를 잇는다 — `claude --continue`.
     pub resume: bool,
+    /// 있으면 그 Claude 대화를 잇는다 — `claude --resume <번호>`(일지의 「이 대화 이어서」). UUID 꼴만 연다.
+    pub conversation: Option<String>,
     /// 있으면 계획의 확인 명령 한 줄을 돌리고 셸로 남는다(사람이 확인 창에서 누른 뒤).
     pub check: Option<TermCheck>,
     /// 그 창이 앞에 있는가 — 출력 흐름 제어가 창이 뒤면 더 넉넉히 받는다(`pty_io::Flow`). 없으면 늘 앞.
@@ -334,7 +341,16 @@ impl TermSessions {
         if check.is_some_and(|line| !shell_env::is_one_line(line)) {
             return Err("check: not a single line".to_string());
         }
-        let launch = shell_env::Launch::of(spec.prompt.as_deref(), spec.resume, check);
+        let conversation = spec.conversation.as_deref();
+        if conversation.is_some_and(|id| !shell_env::is_conversation_id(id)) {
+            return Err("resume: not a conversation id".to_string());
+        }
+        let launch = shell_env::Launch::of(
+            spec.prompt.as_deref(),
+            spec.resume,
+            conversation.is_some(),
+            check,
+        );
         let (cmd, shell_name, typed) = shell_command(launch);
         if shell_name == "powershell" && check.is_some_and(shell_env::ps51_chain) {
             return Err(CHECK_PS51_CHAIN.to_string());
@@ -370,6 +386,9 @@ impl TermSessions {
         }
         if let Some(check) = spec.check.as_ref() {
             cmd.env(CHECK_ENV, &check.line);
+        }
+        if let Some(id) = spec.conversation.as_deref() {
+            cmd.env(RESUME_ENV, id);
         }
         let child = pair
             .slave

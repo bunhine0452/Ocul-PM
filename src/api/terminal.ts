@@ -22,6 +22,7 @@ export const terminalApi = {
    * 프로젝트 루트에서 로그인 셸을 연다. `prompt` 가 있으면 그것으로 `claude` 를 바로 실행.
    * `cwd` 는 이 프로젝트의 레인(worktree 여럿에서)일 때만 — 백엔드가 아니면 거절한다.
    * `check` 는 계획의 확인 명령 한 줄 — 사람이 확인 창에서 누른 뒤에만(`features/terminal/runCheck.ts`).
+   * `conversation` 은 이을 Claude 대화 번호 — 일지의 「이 대화 이어서」(`features/terminal/conversation.ts`).
    */
   open: (
     projectId: number,
@@ -32,10 +33,14 @@ export const terminalApi = {
     cwd: string | null = null,
     resume = false,
     check: TermCheck | null = null,
+    conversation: string | null = null,
   ) => {
     const channel = new Channel<TermEvent>();
     channel.onmessage = onEvent;
-    return call("term_open", commands.termOpen(projectId, cols, rows, prompt, cwd, resume, check, channel));
+    return call(
+      "term_open",
+      commands.termOpen(projectId, cols, rows, prompt, cwd, resume, check, conversation, channel),
+    );
   },
   write: (id: number, data: string) => call("term_write", commands.termWrite(id, data)),
   /** 클립보드에 복사해 둔 파일의 경로들(macOS · Windows) — 파일이 아니면 빈 목록(`terminal_clipboard.rs`). */

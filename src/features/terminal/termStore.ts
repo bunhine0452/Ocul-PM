@@ -225,7 +225,8 @@ function warnIfBusy(e: unknown) {
 /**
  * 새 세션 — 프로젝트 루트의 로그인 셸. `prompt` 가 있으면 그 프롬프트로 `claude` 를 바로 친다
  * (오늘·계획의 「다음」 실행). `check` 면 계획의 확인 명령 한 줄을 셸이 명령 인자로 받아 돌린다
- * (`runCheck.ts` — 사람이 확인 창에서 누른 뒤에만). 돌려주는 것은 세션 id.
+ * (`runCheck.ts` — 사람이 확인 창에서 누른 뒤에만). `conversation` 이면 그 Claude 대화를 잇는다(`claude --resume`,
+ * 일지의 「이 대화 이어서」 — `conversation.ts`). 돌려주는 것은 세션 id.
  */
 export async function openTerm(
   projectId: number,
@@ -233,6 +234,7 @@ export async function openTerm(
   cwd: string | null = null,
   resume = false,
   check: TermCheck | null = null,
+  conversation: string | null = null,
 ): Promise<number> {
   await Promise.all([sweepOrphans(), loadHangulFont()]);
   watchTheme();
@@ -292,7 +294,7 @@ export async function openTerm(
   let earlyExit: { code: number | null } | null = null;
   // 첫 출력이 open 이 돌아오기 전에 올 수 있다 — xterm 은 open() 전에도 버퍼에 쓴다.
   // 「다음」 실행이면 첫머리에서 claude 를 못 찾았는지 본다 — 찾았든 못 찾았든 한 번만.
-  let launchHead: string | null = prompt || resume ? "" : null;
+  let launchHead: string | null = prompt || resume || conversation ? "" : null;
   // 출력 흐름 — xterm 이 그린(콜백) 바이트를 모아 `ACK_BYTES` 마다 백엔드에 알린다. 세션 id 는 open 이
   // 돌아와야 알므로 그 전에 그린 것은 모아 두었다가 함께 알린다.
   const flow = { id: null as number | null, pending: 0, drawn: 0, skipped: 0 };
@@ -368,7 +370,7 @@ export async function openTerm(
   };
   let info: TermInfo;
   try {
-    info = await terminalApi.open(projectId, term.cols, term.rows, prompt, onEvent, cwd, resume, check);
+    info = await terminalApi.open(projectId, term.cols, term.rows, prompt, onEvent, cwd, resume, check, conversation);
   } catch (e) {
     term.dispose();
     throw e;

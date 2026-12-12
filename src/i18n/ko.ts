@@ -914,6 +914,8 @@ export const ko = {
   "journal.readOn": "읽음 · {date}",
   "journal.parseWarnCount": "읽지 못한 줄 {n}",
   "journal.openFile": "일지 파일 열기",
+  "journal.resumeConversation": "이 대화 이어서",
+  "journal.resumeConversationTitle": "이 일지를 쓴 Claude 대화를 터미널의 새 세션에서 이어서 열어요",
   "journal.related.missing": "찾지 못한 일지",
   "journal.manualMore": "자세히",
   "journal.manualFailed": "일지를 쓰지 못했어요 — {error}",

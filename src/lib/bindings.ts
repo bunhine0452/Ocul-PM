@@ -208,13 +208,14 @@ export const commands = {
 	 *  `resume` 이면 업데이트 전 대화를 잇는다(`claude --continue`, `term_take_resume`).
 	 *  `check` 이면 계획의 확인 명령 한 줄을 셸이 명령 인자로 받아 돌리고 셸로 남는다 — 사람이 확인 창에서 전문을
 	 *  보고 누른 뒤에만 온다(11-15). 한 줄이 아니면 열지 않는다.
+	 *  `conversation` 이면 그 Claude 대화를 잇는다(`claude --resume`, 일지의 「이 대화 이어서」) — UUID 꼴이 아니면 열지 않는다.
 	 */
 	termOpen: (projectId: number, cols: number, rows: number, prompt: string | null, cwd: string | null, resume: boolean, check: {
 	/**  웹뷰가 거른 한 줄 — 확인 창에 보인 그대로다. 한 줄이 아니면 열지 않는다(`terminal_env::is_one_line`). */
 	line: string,
 	/**  탭 이름(「확인 명령」) — 웹뷰가 제 언어로 정한다. `claude` 가 아니라 업데이트 뒤 잇기 대상이 아니다. */
 	label: string,
-} | null, onEvent: Channel<TermEvent>) => typedError<TermInfo, AppError>(__TAURI_INVOKE("term_open", { projectId, cols, rows, prompt, cwd, resume, check, onEvent })),
+} | null, conversation: string | null, onEvent: Channel<TermEvent>) => typedError<TermInfo, AppError>(__TAURI_INVOKE("term_open", { projectId, cols, rows, prompt, cwd, resume, check, conversation, onEvent })),
 	termWrite: (id: number, data: string) => typedError<null, AppError>(__TAURI_INVOKE("term_write", { id, data })),
 	/**
 	 *  클립보드에 복사해 둔 파일의 경로들 — Finder · 탐색기에서 복사한 파일을 터미널에 ⌘V 할 때(`terminal_clipboard.rs`).
