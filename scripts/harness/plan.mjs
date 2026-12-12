@@ -91,15 +91,16 @@ export function buildPlan({ fx, outDir, base, only }) {
   // ⌘K 팔레트
   add("60-palette-light", "theme=light", undefined, { steps: [{ key: "k", code: "KeyK", vk: 75, mod: 4 }, { wait: 800 }] });
 
-  // 증거 없는 일지 · 펼친 오늘 · 「검증 없는 것만」 · 시간순
+  // 증거 없는 일지 · 「검증 없는 것만」 · 시간순
+  // (「펼친 오늘」 `71-` 은 뺐다 — 오늘의 계획 제목을 누르면 이제 계획 화면으로 가서 `04-planner-light` 와 같은 장이었다.)
   add("70-journal-noevidence-light", "theme=light", undefined, {
     steps: [view("journal"), { wait: 900 }, ...(NOEVIDENCE ? [entity("journal", NOEVIDENCE), { wait: 1200 }] : [])],
   });
-  add("71-today-expanded-light", "theme=light", undefined, {
-    steps: [...(plan ? [clickText(plan.summary.title.slice(0, 8))] : []), { wait: 800 }],
-  });
   add("72-journal-unverified-only-light", "theme=light", undefined, { steps: [view("journal"), { wait: 900 }, clickText("검증 없음만"), { wait: 1000 }] });
-  add("73-today-bytime-dark", "theme=dark", undefined, { dark: true, steps: [clickText("시간순", true), { wait: 800 }] });
+  // 「시간순」 은 그날 일이 여럿일 때만 서는 단추다 — 마지막 날 일지가 하나뿐이면 누를 것이 없어 `02-today-dark` 와 같은 장이 된다.
+  if (fx.journals.filter((j) => j.workday === latest).length > 1) {
+    add("73-today-bytime-dark", "theme=dark", undefined, { dark: true, steps: [clickText("시간순", true), { wait: 800 }] });
+  }
 
   if (only) {
     const parts = only.split(",").filter(Boolean);
