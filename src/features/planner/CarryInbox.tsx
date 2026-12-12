@@ -53,8 +53,10 @@ export function CarryInbox({ projectId, selectedId, selectedLocked, onMoved }: C
       .then((rows) => {
         if (alive) setItems(rows);
       })
+      // 못 읽으면 보이던 목록을 그대로 둔다 — 디스크가 바뀌는 순간(에이전트가 계획을 쓰는 중)의 한 번 실패가
+      // 받은함을 통째로 걷어 「남은 것이 없다」 처럼 보였다. 처음부터 못 읽었을 때만 빈 목록이다.
       .catch(() => {
-        if (alive) setItems([]);
+        if (alive) setItems((prev) => prev ?? []);
       });
     return () => {
       alive = false;
