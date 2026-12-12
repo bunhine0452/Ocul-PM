@@ -31,3 +31,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## JetBrains Mono — 기계 글씨의 라틴 글꼴
+
+- 실은 곳: `src/assets/fonts/JetBrainsMono-latin.woff2` (앱 번들, `src/App.css` 의 'JetBrains Mono Latin')
+- 원본: <https://github.com/JetBrains/JetBrainsMono> — 파일은 fontsource `@fontsource-variable/jetbrains-mono` 5.2.8 의
+  `files/jetbrains-mono-latin-wght-normal.woff2` 를 고치지 않고 옮겼다 (Google Fonts 배포본의 라틴 조각, wght 100~800)
+- 사용 허락: SIL Open Font License 1.1 — 전문은 같은 폴더의 `src/assets/fonts/JetBrainsMono-OFL.txt`
+- Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
