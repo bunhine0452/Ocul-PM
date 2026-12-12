@@ -1,8 +1,8 @@
 /**
  * 오늘 화면의 계획 — 계획마다 역이 있는 선 하나 (12-06 사용자 결정으로 11-15 의 「오늘에 계획 카드 없음」 을 뒤집었다).
- * 닫은 항목은 지나온 역, 굵은 고리가 다음 할 일이다. 마지막 확인 명령이 실패한 계획은 수 앞에 「실패」 가 붙는다.
- * 맨 위 셋만 세우고 나머지는 계획 화면에 있다. 색은 계획마다 — 첫 계획은 이 프로젝트의 색, 다음부터는 앱의
- * 강조색 팔레트를 차례로 빌린다(`data-accent`).
+ * 닫은 항목은 지나온 역(회색으로 찬 점), 테 굵은 점이 다음 할 일이다. 마지막 확인 명령이 실패한 계획은 수 앞에
+ * 「실패」 가 붙고 그 자리의 역이 빨간 점이다. 맨 위 셋만 세우고 나머지는 계획 화면에 있다.
+ * 12-13 시안 2판: 계획마다 다른 색(초록 · 파랑 · 보라 · 주황)을 걷었다 — 진행은 회색 한 가지, 색은 실패에만(영수증 규칙 1).
  */
 
 import type { CSSProperties } from "react";
@@ -15,7 +15,6 @@ import type { TodaySplit } from "./todayModel";
 import "./today-plans.css";
 
 const SHOWN = 3;
-const LINE_ACCENT = [undefined, "blue", "purple", "orange"] as const;
 
 export function TodayPlans({
   plans,
@@ -52,24 +51,24 @@ export function TodayPlans({
         ) : null}
       </header>
       <ul className="tdy-list">
-        {open.slice(0, SHOWN).map((p, i) => {
+        {open.slice(0, SHOWN).map((p) => {
           const stops = planStops(p.done_count, p.item_count);
           const failed = p.last_verdict?.passed === false;
           const here = p.done_count < p.item_count;
           const reached = stops.total > 1 ? (Math.max(here ? stops.done : stops.done - 1, 0) / (stops.total - 1)) * 100 : 0;
           return (
             <li key={p.plan_id}>
-              <button type="button" className="tdy-plan" data-accent={LINE_ACCENT[i % LINE_ACCENT.length]} onClick={() => onOpenPlan(p.plan_id)}>
+              <button type="button" className="tdy-plan" onClick={() => onOpenPlan(p.plan_id)}>
                 <span className="tdy-plan-h">
                   <b title={p.title}>{p.title}</b>
                   <span className="tdy-plan-n">
-                    {failed ? <span className="tdy-plan-bad">{t("today.plans.failed")} · </span> : null}
+                    {failed ? <span className="tdy-plan-bad">{t("today.plans.failed")}</span> : null}
                     {p.done_count}/{p.item_count}
                   </span>
                 </span>
                 <span className="tdy-track" style={{ "--p": `${reached}%` } as CSSProperties} aria-hidden="true">
                   {Array.from({ length: stops.total }, (_, k) => (
-                    <i key={k} className={k < stops.done ? "is-done" : k === stops.done && here ? "is-here" : ""} />
+                    <i key={k} className={k < stops.done ? "is-done" : k === stops.done && here ? (failed ? "is-fail" : "is-here") : ""} />
                   ))}
                 </span>
                 {p.next ? <span className="tdy-plan-next">{t("today.plans.next", { title: p.next.title })}</span> : null}

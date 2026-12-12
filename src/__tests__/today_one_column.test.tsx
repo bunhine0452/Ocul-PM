@@ -88,6 +88,20 @@ describe("numbers that are not exceptions live where they belong (12-13)", () =>
     expect(container.querySelector(".tdy-week svg.lucide-cloud, .tdy-week svg.lucide-sun")).toBeNull();
   });
 
+  it("draws plan lines in one grey — no colour per plan; only a failed plan's stop is red, the next stop a thick ring", async () => {
+    const failed = { passed: false, summary: "1 failed", ts: new Date().toISOString(), agent_id: "claude-code", item_id: "x" };
+    fx.digest = digest({ plans: [plan("a", { title: "plan a", last_verdict: failed }), plan("b", { title: "plan b" }), plan("c", { title: "plan c" })] });
+    const { container } = renderToday();
+    await waitFor(() => expect(container.querySelectorAll(".tdy-plan")).toHaveLength(3));
+    expect(container.querySelector(".tdy-plan[data-accent]")).toBeNull();
+    const [a, b] = [...container.querySelectorAll<HTMLElement>(".tdy-plan")];
+    expect(a.querySelectorAll(".tdy-track .is-fail")).toHaveLength(1);
+    expect(a.querySelector(".tdy-track .is-here")).toBeNull();
+    expect(a.querySelector(".tdy-plan-bad")?.textContent).toBe(t("today.plans.failed"));
+    expect(b.querySelectorAll(".tdy-track .is-here")).toHaveLength(1);
+    expect(b.querySelector(".is-fail, .tdy-plan-bad")).toBeNull();
+  });
+
   it("has no date line — the head is the count, its name and the tally", async () => {
     fx.entries = [entry(1), entry(2), entry(3)];
     const { container } = renderToday();
