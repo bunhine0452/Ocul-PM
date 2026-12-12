@@ -37,12 +37,13 @@ function RailRow({ plan, selected, onSelect }: { plan: PlanSummary; selected: bo
           <span className="plv-li-title" title={plan.title}>
             {plan.title}
           </span>
-          <span className="plv-meta mono">
+          <span className="plv-li-n mono">
             {plan.done_count}/{plan.item_count}
           </span>
         </span>
         {v && state ? (
-          <VerdictLine compact state={state} summary={railSummary(v.summary)} when={whenLabel(v.ts)} />
+          // 줄인 끝 줄 — 전문은 툴팁에(12-13: 「release run 45186615967 s…」 처럼 번호만 남던 것).
+          <VerdictLine compact state={state} summary={railSummary(v.summary)} summaryTitle={v.summary} when={whenLabel(v.ts)} />
         ) : (
           <span className="plv-meta">{t("plan.list.noVerdict")}</span>
         )}
@@ -98,7 +99,7 @@ export function PlanRail({
   );
   return (
     <nav className="plv-rail" aria-label={t("plan.list.aria")}>
-      <div className="plv-rail-h">{t("plan.list.active", { n: active.length })}</div>
+      <div className="plv-rail-h sec-head">{t("plan.list.active", { n: active.length })}</div>
       {groups.length > 1 ? (
         groups.map((g) => (
           <div key={g.key} className="plv-rail-g" data-group={g.key}>

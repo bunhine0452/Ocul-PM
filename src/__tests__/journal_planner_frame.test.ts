@@ -25,9 +25,12 @@ describe("journal · planner — one frame", () => {
     expect(src("styles/tokens.css")).toMatch(/--panel-w:\s*clamp\(232px, 30vw, 320px\);/);
   });
 
-  it("both documents are padded 24 and the selected row changes its surface, never its weight", () => {
-    expect(journalCss).toMatch(/\.jd\s*\{[^}]*padding:\s*var\(--space-8\)/);
-    expect(plannerCss).toMatch(/\.plv-main\s*\{[^}]*padding:\s*var\(--space-8\) var\(--space-8\)/);
+  it("both documents are padded the same (24 top · 48 sides, 12-13) on one ground, and the selected row changes its surface, never its weight", () => {
+    expect(journalCss).toMatch(/\.jd\s*\{[^}]*padding:\s*var\(--space-8\) calc\(2 \* var\(--space-8\)\)/);
+    expect(plannerCss).toMatch(/\.plv-main\s*\{[^}]*padding:\s*var\(--space-8\) calc\(2 \* var\(--space-8\)\)/);
+    // 바탕은 화면 바탕 하나 — 문서 · 목록 칸이 흰 종이(--bg-card)로 뒤집히지 않는다(시안 2판).
+    for (const sel of [/\.jd\s*\{([^}]*)\}/, /\.jl-col\s*\{([^}]*)\}/]) expect(sel.exec(journalCss)?.[1]).toMatch(/background:\s*var\(--bg-content\)/);
+    for (const sel of [/\.plv-main\s*\{([^}]*)\}/, /\.plv-rail\s*\{([^}]*)\}/]) expect(sel.exec(plannerCss)?.[1]).toMatch(/background:\s*var\(--bg-content\)/);
     expect(plannerCss).not.toMatch(/\.plv-li\[aria-current="true"\][^{]*\{[^}]*font-weight/);
     expect(journalCss).not.toMatch(/\.jl-item\[aria-selected="true"\][^{]*\{[^}]*font-weight/);
     // 문서 안 상자는 테두리만 — 단계 상자 · 판정 카드에 그림자가 없다.

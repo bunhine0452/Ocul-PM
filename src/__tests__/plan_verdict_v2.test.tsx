@@ -96,7 +96,7 @@ describe("verdict states — the same four as Today", () => {
     expect(railSummary("ok")).toBe("ok");
   });
 
-  it("the rail picks 'N passed / failed' from real last lines, and otherwise keeps the whole line", () => {
+  it("the rail picks 'N passed / failed' from real last lines, and otherwise the first piece without run ids", () => {
     // 이 저장소 계획들의 실제 끝 줄 — 예전 「첫 숫자 + 다음 낱말」 은 77 files · 0 (1146 · 116 CI 를 세웠다.
     const cases: Array<[string, string]> = [
       ["pnpm test 77 files / 940 passed", "940 passed"],
@@ -104,7 +104,11 @@ describe("verdict states — the same four as Today", () => {
       ["cargo test exit=0 (1146 passed)", "1146 passed"],
       ["pnpm test 1109 passed · cargo test 1157 passed 0 failed", "1109 passed"],
       ["2 failed", "2 failed"],
-      ["release run 40818745181 completed", "release run 40818745181 completed"],
+      // 160px 칸에서 번호가 결과를 밀어내던 줄(12-13) — 번호를 걷고 결과 낱말이 남는다. 전부는 툴팁에.
+      ["release run 40818745181 completed", "release run completed"],
+      ["release run 45186615967 success · Latest v4.14.0 · mac", "release run success"],
+      ["merged f277a03b (run 40818745181) · E2E", "merged"],
+      ["PR #183 rebase merge(main 515134e6) · E2E", "PR #183 rebase merge(main)"],
       ["PR #116 CI", "PR #116 CI"],
     ];
     for (const [summary, want] of cases) expect(railSummary(summary), summary).toBe(want);

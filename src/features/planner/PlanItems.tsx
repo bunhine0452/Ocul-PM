@@ -202,11 +202,11 @@ export function PlanItems({
         const name = nameOf(g.phase);
         return (
           <section key={g.phase} className="plv-phase" aria-label={name}>
-            {/* 단계 = 상자 한 장(10-30): 머리 띠에 이름 · 수. 진행 막대는 걷었다 — 접힌 것은 숫자로
-                말한다(영수증 규칙 5, 11-04). */}
-            <h3 className="plv-sec-h">
+            {/* 단계 머리는 묶음 머리 한 모양(12-13 `.sec-head` — 이름 15/700 · 수는 고정폭 · 선 하나). 진행 막대는
+                걷었다 — 접힌 것은 숫자로 말한다(영수증 규칙 5, 11-04). */}
+            <h3 className="plv-sec-h sec-head">
               <span className="plv-sec-name">{name}</span>
-              <span className="plv-sec-n">
+              <span className="plv-sec-n mono">
                 {g.done}/{g.total}
               </span>
             </h3>
