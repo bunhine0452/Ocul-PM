@@ -15,19 +15,19 @@ owner: claude-code
 
 ## 오늘 화면 {#today}
 - [x] 오른쪽 구석 하늘과 볼 것 수 머리 {#sky-hero}
-- [ ] 볼 것 하나를 근거와 함께 크게 편다 {#focus-one}
+- [x] 볼 것 하나를 근거와 함께 크게 편다 {#focus-one}
 - [x] 지난 7일을 날짜 칸으로 세운다 {#week-strip}
 - [x] 오늘 화면에 계획을 역이 있는 선으로 {#plan-lines}
 
 ## 글자 · 색 · 간격 {#system}
 - [x] 바탕 · 글자색 · 본문 15px 을 시안 값으로 {#tokens}
-- [ ] 기계 글씨 글꼴을 앱에 싣는다 {#mono-face}
+- [x] 기계 글씨 글꼴을 앱에 싣는다 {#mono-face}
 - [x] 실제 날씨: 설정에서 켤 때만 (기본 꺼짐) {#weather-opt-in}
 
 ## 나머지 화면 {#screens}
 - [x] 계획: 단계별로 끊긴 선과 색 {#plan-screen}
-- [ ] 일지: 검증 칸을 화면의 중심으로 {#journal-screen}
-- [ ] 변경 · 터미널 · 설정을 시안대로 {#diff-terminal-settings}
+- [x] 일지: 검증 칸을 화면의 중심으로 {#journal-screen}
+- [x] 변경 · 터미널 · 설정을 시안대로 {#diff-terminal-settings}
 
 ## 사람 몫 {#human}
 - [ ] 설치본에서 하늘과 머리 눈 확인 {#eyes-sky}
@@ -35,6 +35,7 @@ owner: claude-code
 - [x] 오늘에 계획 선을 둘지 결정 (11-15 「계획 카드 없음」 뒤집기) {#decide-plan-lines-on-today}
 - [x] 채운 단추를 편 볼 것으로 옮길지 결정 {#decide-filled-button}
 - [ ] 설치본에서 날씨를 켜고 한 줄 확인 {#eyes-weather}
+- [ ] [사용자] 설치본에서 새 화면 다섯 눈 확인 {#eyes-design-v2}
 
 ## 결정
 
@@ -53,6 +54,14 @@ owner: claude-code
 사용자 말(12-06): 「1번 넣고 날씨는 설정에서 끈 상태로 있고 유저가 키면 활성화 되게 해줘.」 1번 = 「오늘 화면에 계획 카드 없음」(11-15)과 「채운 단추는 터미널에서 실행 하나」(11-15 TD-04)를 시안대로 뒤집는 것. 채운 단추는 여전히 화면에 하나다 — 볼 것이 있으면 맨 위 볼 것의 첫 동작, 없으면 「터미널에서 실행」. 실제 날씨는 앱이 인터넷에 닿는 첫 예외라는 것을 알리고 받은 답이다: 기본 꺼짐, 켜야 나간다. 범위 동결의 예외로 적는다.
 
 영향: #decide-plan-lines-on-today #decide-filled-button #decide-weather #plan-lines #focus-one
+
+### Decision 3 — 시안 2판 — 날씨 말 대신 숫자 말 · 키캡 · 바탕 하나 {#numbers-keycaps-one-ground}
+
+잠금 2026-12-13 · claude-code
+
+사용자 12-12 「개발자들이 쓰기 좋은 디자인」 조사(dev-bench-20261212) 뒤 추천안을 고르고, 12-13 시안 claude.ai/artifact/VRv6Uk6qVwLbUszbwA9ngQ 에 「맘에들어 진행해」. 「예보」 의 구조(현재값 하나 · 지난 7일 · 실패가 있을 때만 서는 특보 한 줄)는 다섯 화면에 한 벌로, 하늘은 오늘 구석 장식만(밝은 테마에서 대비를 낮춤), 상태는 「볼 것 · 구름」 같은 날씨 말 대신 숫자 말(실패 1 · 질문 1 …). .kbd 를 키캡으로, 툴바 테두리 단추는 ⌘K 동작으로, 바탕 하나(일지 · 계획 문서가 흰 종이로 뒤집히지 않음) · 묶음 머리 하나 · 상자는 예외에만, 본문 15 · 쓰는 단 13 · 15 · 17 · 22, 계획 선의 진행은 회색(실패 · 막힘만 색), 기계 글씨는 JetBrains Mono + 한글은 Pretendard. 버린 안: 날씨 말을 일지 날짜 머리까지 넓히는 방향 1 원안, 키캡 전면, 실험 노트.
+
+영향: #focus-one #mono-face #journal-screen #diff-terminal-settings
 
 <!-- oculpm:plan-log begin v1 -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
@@ -73,4 +82,10 @@ owner: claude-code
 | 2026-12-06T02:50:34+09:00 | #decide-weather | claude-code | ☐→x |  | 사용자 12-06: 설정에서 꺼진 채로 두고 켜면 활성화 — 결정 #reverse-two-and-weather-opt-in |
 | 2026-12-06T02:50:40+09:00 | #decide-plan-lines-on-today | claude-code | ☐→x |  | 사용자 12-06 「1번 넣고」 — 뒤집음 |
 | 2026-12-06T02:50:47+09:00 | #decide-filled-button | claude-code | ☐→x |  | 판정 ✓ Test Files 248 passed (248) · Tests 2301 passed (2301) · typecheck · lint · build exit 0 · cargo test plugin_manifest 11 passed — 사용자 12-06 「1번 넣고」 — 뒤집음 (PR #186). 남은 것: 편 볼 것의 근거 칸 · 일지 화면 · 변경 · 터미널 · 설정 · 기계 글씨 글꼴 · mac |
+| 2026-12-13T00:21:31+09:00 | #numbers-keycaps-one-ground | claude-code |  |  | 결정: 시안 2판 — 날씨 말 대신 숫자 말 · 키캡 · 바탕 하나 |
+| 2026-12-13T03:26:34+09:00 | #focus-one | claude-code | ☐→x | .oculpm/journal/20261213/Features_to_add/0311_feature_design-v2-numbers-keycaps-one-ground.md | PR #194 — 맨 위 볼 것 하나를 종이 위에, 첫 동작이 채운 단추 |
+| 2026-12-13T03:26:38+09:00 | #mono-face | claude-code | ☐→x | .oculpm/journal/20261213/Features_to_add/0311_feature_design-v2-numbers-keycaps-one-ground.md | 번들 JetBrains Mono 라틴 40KB(OFL) + 한글은 Pretendard, 터미널은 D2Coding 그대로 |
+| 2026-12-13T03:26:41+09:00 | #journal-screen | claude-code | ☐→x | .oculpm/journal/20261213/Features_to_add/0311_feature_design-v2-numbers-keycaps-one-ground.md | 검증 판을 제목 아래 중심으로 — 명령마다 한 줄, 머리 동작 둘, 나머지는 ⌘K |
+| 2026-12-13T03:26:48+09:00 | #diff-terminal-settings | claude-code | ☐→x | .oculpm/journal/20261213/Features_to_add/0311_feature_design-v2-numbers-keycaps-one-ground.md | 판정 ✓ PR #194 rebase 머지(main e33f6333) — CI 961daa75: 프런트(typecheck · test · lint · build) · Rust · cargo-deny success, 로컬 Test Files 273 passed · Tests 2514 passed — 변경 머리 두 줄 · 단추 여섯→둘, 터미널 크롬, 설정은 원장 줄 + 길잡이 · mac |
+| 2026-12-13T03:26:48+09:00 | #eyes-design-v2 | claude-code | →☐ |  | 추가 |
 <!-- oculpm:plan-log end -->

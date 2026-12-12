@@ -74,21 +74,23 @@ How to use a coding agent well is close to settled. [Anthropic's Claude Code gui
 
 What it doesn't give is written down too. Ambition itself is the human's job — Ocul doesn't write the done condition for you and doesn't decide pass or fail for you. It asks and points; it never blocks.
 
-## 🚀 v4.14 — Words checked against deeds, and a new Today
+## 🚀 v4.15 — Flags weakened checks, and a keyboard-first new look
 
-The commands an agent writes in a journal are compared with what the conversation actually ran, a receipt shows up on the pull request without the app, and Today now opens with one number: how many things need your eyes.
+A passing check is no longer the end of the story if the check itself got weaker; one key takes you to the next thing that needs your eyes; and all five screens share the same type, ground and key hints.
 
-- **Written commands vs. commands that ran** — if a journal's verification section names a command the conversation never ran, the agent is told once per conversation, and a journal it let through unfolds in Today as "a written command is not in the run log".
-- **PR receipt Action** — one comment per pull request: changes no journal mentions, journals without command evidence, the last check result. Each push updates that one comment. See [`action/README.md`](action/README.md).
-- **A heads-up when a sibling conversation touched the file** — with several Claude conversations in one project, editing a file another conversation changed in the last two hours gets one note before the edit.
-- **A new Today** — the count of things to check up top, the last 7 days beside it (confirmed journals / journals that need confirming), and plans as lines with stops in the side column. The small sky in the top-right corner is the project's state: rain when something failed, clouds when something waits, clear when nothing does.
-- **Outside weather (off by default)** — one line of current weather, only if you turn it on in settings. It is the app's second self-initiated network reach, so only the latitude and longitude of the place you pick go to a weather server.
-- **A cooler ground, rows instead of boxes** — the light theme moves from warm ivory to a cool green-tinted ground. Today is ruled rows with a total line, Plan is a single-column outline with a per-phase line, Diff uses a faint line tint. Key hints look like keys, and small controls have a 24px hit area.
+- **Changes that weaken the checks** — a skipped test (`.skip` · `#[ignore]`), fewer test lines, a swallowed failure (`|| true` · `continue-on-error`) or a lowered coverage threshold shows up as a "Weakened" row in Today, at the top of Diff, and in the PR receipt.
+- **Unreported actions · a command ledger** — a `git push`, `rm -rf` or deploy that no journal mentions is pointed out. So the comparison survives after Claude deletes old conversations, only the commands run, whether they succeeded and when are kept under `.oculpm/index/commands/` (never the conversation or the output). A check that failed and then passed is marked "Failed, then passed".
+- **An `Unverified:` line and a commit trailer** — what the agent could not check goes on an `Unverified:` line in the verification section (rules template v22). "No command" and "Says not checked" are now told apart, and an `Ocul-Journal:` trailer lets the PR receipt tie commits to journals.
+- **⌘E, next to look at** — from any screen. ⌘K opens with the waiting terminal sessions first.
+- **Diff answers "can this merge?"** — a branch · commit line, one pre-merge line, a review order that puts tests and CI first, and `c` to widen the context.
+- **Picking things back up** — "Continue this conversation" from a journal (`claude --resume`), "Quiet 12 min" · "Usage limit · resets 15:00" on tabs, resuming every cut-off session after a restart, lane sizes before cleanup.
+- **A new look** — 15px body, one ground, numbers instead of weather words (`Failed 1 · Question 1`), one unfolded item, a verification panel with a line per command, keycap hints along the bottom of the window, JetBrains Mono for machine text.
 
 ## Earlier releases at a glance
 
 The per-release narrative is in the [web changelog](https://oculpm.com/changelog) and [CHANGELOG](CHANGELOG.md). Below, one line per theme — many of these screens were removed on 2026-10-28 and in 4.0; the reasons are in [PROMISE.md](docs/PROMISE.md).
 
+- **Words checked against deeds, and a new Today** (4.14) — written commands compared with what the conversation ran, a PR receipt GitHub Action, a heads-up when a sibling conversation touched the file, a Today that opens with the count · the last 7 days · a corner sky, outside weather (off by default), a cooler light theme.
 - **Something developers and AI users can love** (4.13) — "connected" only when this project has an enabled install, `plan_update` for items · decisions · check results, MCP registration for Cursor · Gemini CLI, "since I last looked", keep-awake, five screens that show exceptions first. 4.13.1 cleans up on ⌘Q; 4.13.2 stops the terminal image preview from stuttering.
 - **Keeping up when agents run ahead** (4.12) — the plugin's MCP tools on Windows too, one nudge when an item closes without running the check, actions auto mode denied · new kinds of waiting, files you only pulled are not "changed since the pass", screens that stay quiet at volume. 4.12.1 keeps Windows updates from stopping at "couldn't close Ocul-PM".
 - **More exact, quieter, faster** (4.11) — a terminal built for Claude Code (Shift+Enter newline · sessions named after their conversation · no freeze on big output · cleaned pastes), ⌘J to the waiting session, Today in one column, an exact diff with "viewed", "Run in shell" for the check command, a Claude Code theme file
