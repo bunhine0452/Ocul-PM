@@ -21,6 +21,7 @@ import type {
   ClaudePluginStatus,
   ClaudeTheme,
   ClaudeThemeOutcome,
+  UnreportedActionSignal,
   UnseenClaimSignal,
 } from "@/lib/bindings";
 
@@ -45,6 +46,19 @@ export const hooksApi = {
   claimsUnseen: async (projectId: number, days: number): Promise<UnseenClaimSignal[]> => {
     try {
       const list = await unwrap<UnseenClaimSignal[]>("claims_unseen", commands.claimsUnseen(projectId, days));
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  },
+
+  /**
+   * 대화가 한 큰 행동(밀어 올림 · 지움 · 배포 · 머지 …)을 그 대화의 일지 어디에도 적지 않은 일지 — Stop 훅이 짚었고 아직
+   * 고쳐지지 않은 것(`verdict::actions`). 증거 대조의 반대 방향이다. 못 읽으면 빈 목록.
+   */
+  actionsUnreported: async (projectId: number, days: number): Promise<UnreportedActionSignal[]> => {
+    try {
+      const list = await unwrap<UnreportedActionSignal[]>("actions_unreported", commands.actionsUnreported(projectId, days));
       return Array.isArray(list) ? list : [];
     } catch {
       return [];

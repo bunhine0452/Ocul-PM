@@ -48,6 +48,7 @@ const PILL: Record<ChipKind, { key: I18nKey; tone: string }> = {
   stale: { key: "today.check.kind.stale", tone: "warn" },
   elsewhere: { key: "today.check.kind.elsewhere", tone: "warn" },
   autoBlocked: { key: "today.check.kind.autoBlocked", tone: "warn" },
+  actions: { key: "today.check.kind.actions", tone: "warn" },
   unrecorded: { key: "today.chip.noJournal", tone: "warn" },
   silent: { key: "today.chip.noJournal", tone: "warn" },
   blocked: { key: "today.check.kind.blocked", tone: "danger" },
@@ -205,6 +206,18 @@ function useRowText(ex: TodayException): RowText {
         title: t("today.check.autoBlockedTitle", { n: ex.items.length }),
         meta: metaLine([first.what ? first.tool : null, monoPart(shown, machine), mono(when)]),
         metaTitle: ex.items.map((b) => metaText([b.tool, b.what, b.reason, whenLabel(b.at)])).join("\n"),
+      };
+    }
+    case "actions": {
+      // 행동 이름만 고정폭(기계 글씨) · 그 뒤에 쓴 일지 제목은 본문 서체 · 가장 최근에 짚인 시각. 전문은 툴팁.
+      const names = ex.signals.flatMap((s) => s.actions);
+      const [first] = ex.signals;
+      const shown = names.length > 1 ? t("today.check.actionsMore", { first: names[0], n: names.length - 1 }) : names[0];
+      const when = whenLabel(first.ts);
+      return {
+        title: t("today.check.actionsTitle", { n: names.length }),
+        meta: metaLine([monoPart(shown, names[0]), first.title, mono(when)]),
+        metaTitle: ex.signals.map((s) => metaText([s.actions.join(", "), s.title, whenLabel(s.ts)])).join("\n"),
       };
     }
     case "unrecorded": {

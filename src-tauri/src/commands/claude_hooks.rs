@@ -46,6 +46,24 @@ pub async fn claims_unseen(
     super::blocking(move || Ok(crate::oculpm::verdict::claims::unseen_signals(&root, days))).await
 }
 
+/// 대화가 한 큰 행동(밀어 올림 · 지움 · 배포 · 머지 …)을 그 대화의 일지 어디에도 적지 않은 일지 — Stop 훅이 짚은 것
+/// 가운데 아직 고쳐지지 않은 것 (`verdict::actions`, 읽기 전용 · 새것이 위). 원장이 없으면 빈 배열.
+#[tauri::command]
+#[specta::specta]
+pub async fn actions_unreported(
+    db: State<'_, Db>,
+    project_id: u32,
+    days: u32,
+) -> Result<Vec<crate::oculpm::verdict::actions::UnreportedActionSignal>, String> {
+    let root = project_root(&db, project_id).await?;
+    super::blocking(move || {
+        Ok(crate::oculpm::verdict::actions::unreported_signals(
+            &root, days,
+        ))
+    })
+    .await
+}
+
 /// 에이전트와 이어졌는가 — 이 기기의 Claude Code 흔적과 이 프로젝트의 마지막 훅 신호 시각 (11-23).
 /// 시작 창은 프로젝트 없이(`None`), 설정의 「일지가 안 와요」 진단은 프로젝트와 함께 묻는다. 파일만 본다.
 #[tauri::command]

@@ -855,6 +855,11 @@ export const commands = {
 	 *  아직 고쳐지지 않은 것 (`verdict::claims`, 읽기 전용 · 새것이 위). 원장이 없으면 빈 배열.
 	 */
 	claimsUnseen: (projectId: number, days: number) => typedError<UnseenClaimSignal[], string>(__TAURI_INVOKE("claims_unseen", { projectId, days })),
+	/**
+	 *  대화가 한 큰 행동(밀어 올림 · 지움 · 배포 · 머지 …)을 그 대화의 일지 어디에도 적지 않은 일지 — Stop 훅이 짚은 것
+	 *  가운데 아직 고쳐지지 않은 것 (`verdict::actions`, 읽기 전용 · 새것이 위). 원장이 없으면 빈 배열.
+	 */
+	actionsUnreported: (projectId: number, days: number) => typedError<UnreportedActionSignal[], string>(__TAURI_INVOKE("actions_unreported", { projectId, days })),
 	mcpStatus: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_status", { projectId })),
 	mcpRegister: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_register", { projectId })),
 	mcpUnregister: (projectId: number) => typedError<McpRegistrationStatus, string>(__TAURI_INVOKE("mcp_unregister", { projectId })),
@@ -2705,6 +2710,19 @@ export type TypeCounts = {
 	error: number,
 	refactor: number,
 	chore: number,
+};
+
+/**  원장의 한 줄이자 화면에 넘기는 한 건 — 그 앞에서 한 큰 행동을 대화의 어느 일지도 말하지 않은 일지. */
+export type UnreportedActionSignal = {
+	/**  게이트가 짚은 시각 (UTC ISO). */
+	ts: string,
+	/**  그 행동을 한 대화 id. */
+	session_id: string,
+	/**  행동 뒤에 쓴 일지 — 일지 폴더 기준 경로 (`20261212/Features_to_add/2200_feature_x.md`). */
+	journal: string,
+	title: string,
+	/**  일지에 없는 행동의 이름 (`git push --force` · `deploy` …). */
+	actions: string[],
 };
 
 /**  원장의 한 줄이자 화면에 넘기는 한 건 — 검증 칸에 적힌 명령을 실행 기록에서 못 찾은 일지. */

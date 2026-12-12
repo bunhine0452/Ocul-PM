@@ -92,7 +92,8 @@ pub const EXIT_BOTH_OBJECTIONS: i32 = 13;
 ///                 [--skip-journal] [--skip-check]
 ///   exit 0   이의 없음
 ///   exit 10  배달 이의 (일지가 없다)            — stdout 에 전문
-///   exit 12  확인 이의 (판정이 없다 · 일지에 적은 명령이 실행 기록에 없다) — stdout 에 전문
+///   exit 12  확인 이의 (판정이 없다 · 일지에 적은 명령이 실행 기록에 없다 ·
+///            한 큰 행동이 일지에 없다)                — stdout 에 전문
 ///   exit 13  둘 다                              — stdout 에 두 전문 (빈 줄로 가른다)
 ///   exit 11  배달 판정 불가 · 확인 이의 없음
 ///   exit 2   사용법 오류
@@ -158,9 +159,20 @@ pub fn run_gate(args: &[String]) -> i32 {
         _ => None,
     };
 
-    // 짚은 일지는 원장에도 적는다 — 사람이 오늘 화면에서 본다 (`claims::unseen_signals`).
+    // 그 반대 방향 — 한 큰 행동을 이 대화의 일지 어디에도 적지 않았다 (12-12 {#unreported-actions}).
+    // 같은 사유 칸 · 같은 대화당 한 번이다.
+    let actions = match (&read, skip_check) {
+        (Some(read), false) => super::actions::objection(read),
+        _ => None,
+    };
+
+    // 짚은 일지는 원장에도 적는다 — 사람이 오늘 화면에서 본다 (`claims::unseen_signals` ·
+    // `actions::unreported_signals`).
     if let Some(c) = &claims {
         super::claims::append_unseen(&root, conversation, c, now);
+    }
+    if let Some(a) = &actions {
+        super::actions::append_unreported(&root, conversation, a, now);
     }
 
     let mut blocks: Vec<String> = Vec::new();
@@ -173,10 +185,14 @@ pub fn run_gate(args: &[String]) -> i32 {
     if let Some(c) = &claims {
         blocks.push(c.message());
     }
+    if let Some(a) = &actions {
+        blocks.push(a.message());
+    }
     if !blocks.is_empty() {
         println!("{}", blocks.join("\n\n"));
     }
-    match (&journal, check.is_some() || claims.is_some()) {
+    let checked = check.is_some() || claims.is_some() || actions.is_some();
+    match (&journal, checked) {
         (Some(Verdict::Objection(_)), true) => EXIT_BOTH_OBJECTIONS,
         (_, true) => EXIT_CHECK_OBJECTION,
         (Some(verdict), false) => verdict.exit_code(),
@@ -278,5 +294,26 @@ mod tests {
         ]
         .concat();
         assert_eq!(gate(&delegated, &[]), 0);
+    }
+
+    /// 일지 앞에서 한 큰 행동을 일지가 말하지 않으면 같은 확인 게이트로 짚는다 — 대화당 한 번, 고친 것이 없어도.
+    #[test]
+    fn an_unreported_action_raises_the_check_gate_once() {
+        let lines = [
+            line(
+                "b1",
+                "Bash",
+                serde_json::json!({"command":"git push --force"}),
+            ),
+            ok("b1"),
+            line(
+                "j1",
+                "mcp__plugin_oculpm_oculpm__journal_write",
+                serde_json::json!({"type":"chore","title":"레인: 정리한다","body_markdown":"브랜치를 정리했다"}),
+            ),
+            ok("j1"),
+        ];
+        assert_eq!(gate(&lines, &[]), EXIT_CHECK_OBJECTION);
+        assert_eq!(gate(&lines, &["--skip-check"]), 0);
     }
 }

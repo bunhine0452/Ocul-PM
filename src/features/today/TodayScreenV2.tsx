@@ -380,6 +380,9 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
           },
         ];
       }
+      case "actions":
+        // 그 행동 뒤에 쓴 일지로 — 무엇을 왜 했는지 한 줄 더할 자리다.
+        return [{ id: "open", label: t("today.check.openJournal"), run: () => openEntry({ relative_path: ex.signals[0].journal }) }];
       case "unrecorded":
         return [{ id: "diff", label: t("today.check.viewChanges"), run: () => onNavigate("diff") }];
       case "weakened":

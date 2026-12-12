@@ -150,6 +150,8 @@ fn setup_logging() {
 }
 
 use crate::commands::{
+    // 일지에 안 적은 행동 (Stop 훅, 12-12 #unreported-actions)
+    actions_unreported,
     // Claude 흔적 · 훅 신호 시각 — 시작 창 · 설정 「일지가 안 와요」 (11-23)
     agent_link_health,
     // Cursor · Gemini CLI 프로젝트 MCP 등록 (love-round L7, 11-23)
@@ -478,6 +480,7 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             // H3b — "일지 없이 끝난 세션" 신호 (Today 카드)
             journal_missing_signals,
             claims_unseen,
+            actions_unreported,
             // first-record-loop — 첫 기록 원장 (Today 첫 기록 카드)
             // first-record-loop Phase 2 — 이어하기 자료
             // PR-CI2 — oculpm-mcp 서버 등록
