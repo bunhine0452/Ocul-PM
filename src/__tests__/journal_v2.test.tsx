@@ -296,7 +296,7 @@ describe("작업 일지 — 목록", () => {
       summary({ relative_path: "b", title: "버그 작업", type: "bug" }),
       summary({ relative_path: "c", title: "에러 작업", type: "error" }),
     ];
-    const { findByText, getByRole, container } = renderJournal();
+    const { findByText, container } = renderJournal();
     await findByText("기능 작업");
     pick("type", "버그·에러");
     await waitFor(() => expect(rowTitles(container)).toEqual(["버그 작업", "에러 작업"]));
@@ -358,7 +358,7 @@ describe("작업 일지 — 목록", () => {
       summary({ relative_path: `old-${i}`, workday: "20260401", title: `예전 일지 ${i}` }),
     );
     fixtures.allPeriodTotal = 250;
-    const { findByText, getByText, queryByText, getByRole } = renderJournal();
+    const { findByText, getByText, queryByText } = renderJournal();
     await findByText("최근");
     pick("period", "전체 기간");
     expect(await findByText("조건에 맞는 250 · 표시 150")).toBeInTheDocument();
@@ -447,7 +447,7 @@ describe("작업 일지 — 검색 (이 화면이 일지 검색의 집이다)", 
     fixtures.allPeriod = [hit];
     fixtures.byWorkday["20260531"] = [summary({ relative_path: "recent", title: "최근" })];
     fixtures.hits = [{ relative_path: hit.relative_path, workday: "20260401" }];
-    const { findByText, getByLabelText, getByRole, container } = renderJournal();
+    const { findByText, getByLabelText, container } = renderJournal();
     await findByText("최근");
     pick("type", "버그·에러");
     fireEvent.change(getByLabelText("일지 검색"), { target: { value: "watcher.rs" } });

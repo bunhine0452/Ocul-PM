@@ -103,7 +103,7 @@ describe("journal — unverified only from the keyboard", () => {
   it("with a type filter on, an empty list still says no entries match", async () => {
     seed();
     jfx.allPeriod = jfx.allPeriod.filter((e) => e.evidence === 2);
-    const { container, getByRole } = renderJournal();
+    const { container } = renderJournal();
     await waitFor(() => expect(titles(container)).toHaveLength(30));
     fireEvent.keyDown(split(container), { key: "u" });
     await waitFor(() => expect(container.querySelector(".jl-empty")?.textContent).toBe(t("journal.noneMissing")));
