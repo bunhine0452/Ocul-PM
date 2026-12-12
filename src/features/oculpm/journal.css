@@ -164,7 +164,7 @@
 .jd-vh-fail { color: var(--danger-text); font-weight: var(--fw-strong); }
 .jd-vh .chip { align-self: center; }
 .jd-vh-files {
-  margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin-left: auto; padding-left: var(--space-7); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: var(--fs-4); font-weight: var(--fw-body); color: var(--text-2);
 }
 .jd-verify-note { margin: 0; font-size: var(--fs-4); line-height: var(--lh-body); color: var(--text-2); }
