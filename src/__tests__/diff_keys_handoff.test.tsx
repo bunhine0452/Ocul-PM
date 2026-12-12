@@ -12,6 +12,7 @@ import { WIDE_CONTEXT } from "@/features/diff/contextFold";
 import { saveNote, startNote } from "@/features/diff/diffNoteStore";
 import { t } from "@/i18n";
 import { buildShortcutGroups } from "@/lib/shortcutRegistry";
+import { collectScreenActions } from "@/lib/screenActions";
 import { getToasts } from "@/lib/toast";
 import { recentChangesStore } from "@/lib/recentChangesStore";
 import { activeName, entryGroup, fx, looseGroup, renderDiffScreen, resetFx, seed, summaryOf } from "./helpers/diffScreenFx";
@@ -248,5 +249,30 @@ describe("baseline segment and the view toggle", () => {
     await waitFor(() => expect(container.querySelector(".dl.split")).not.toBeNull());
     // 켜 둔 보기는 경로 옆 작은 낱말로 선다.
     expect(container.querySelector(".chg-fh-state")?.textContent).toBe(t("diff.viewSplit"));
+  });
+});
+
+// 12-13 시안 2판: 파일 머리의 단추 여섯 → 둘. 나머지가 ⌘K 「지금 화면」 에 그대로 서야 잃은 동작이 없다.
+describe("no action lost when the file head went from six buttons to two", () => {
+  it("⌘K lists every file and line action of the screen, with its key", async () => {
+    seedMixed();
+    const { container } = renderDiffScreen();
+    await waitFor(() => expect(activeName(container)).toBe("src/loose.ts"));
+    // 본문(git diff)이 서야 공백 무시 · 맥락 펼치기가 막히지 않는다.
+    await waitFor(() => expect(container.querySelector(".diff-code .dl")).not.toBeNull());
+    const actions = collectScreenActions(container);
+    const byLabel = Object.fromEntries(actions.map((a) => [a.label, a.shortcut ?? null]));
+    expect(byLabel).toMatchObject({
+      [t("diff.viewed")]: "v",
+      [t("send.title")]: "⌘↩",
+      [t("diff.splitView")]: null,
+      [t("diff.ignoreWhitespace")]: null,
+      [t("diff.wide")]: "c",
+      [t("diff.openEditor")]: "e",
+      [t("diff.unrecorded.manual")]: null,
+      [t("diff.unrecorded.ask")]: null,
+    });
+    // 보이는 단추는 둘뿐이다.
+    expect(container.querySelectorAll(".chg-fh-act button")).toHaveLength(2);
   });
 });
