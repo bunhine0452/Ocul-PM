@@ -26,12 +26,22 @@ const PROOF_MAX = 120;
 
 const code = (s: string) => "`" + s.replace(/`/g, "'") + "`";
 
+/**
+ * 일지 · 계획에서 온 글(제목 · 끝 줄)의 `<` 를 글자로 — PR 설명에 그대로 넣으면 `<Toolbar>` 는 태그로 걸러져 사라지고
+ * `<!--` · `<details>` 는 그 뒤 영수증을 통째로 가렸다. 코드 구간(짝 맞는 백틱) 안은 마크다운이 이미 글자로 읽으니
+ * 그대로 두고, 밖의 `<` 만 `\<` 로 적는다. HTML 로 저장할 때는 `receiptHtml` 이 이 역슬래시를 걷는다.
+ */
+export function plainText(s: string): string {
+  return s.replace(/`[^`]*`|</g, (m) => (m === "<" ? "\\<" : m));
+}
+
 /** 계획의 마지막 확인 명령 결과 한 줄. */
 function planLine(p: DigestPlan, t: typeof tFn): string {
   const v = p.last_verdict;
-  if (!v) return `- · ${t("diff.receipt.plan", { plan: p.title })} — ${t("diff.receipt.noRun")}`;
-  const parts = [p.check ? code(p.check) : "", v.summary || t("today.check.noSummary"), whenLabel(v.ts)].filter(Boolean);
-  let line = `- ${v.passed ? "✓" : "✗"} ${t("diff.receipt.plan", { plan: p.title })} — ${parts.join(" → ")}`;
+  const title = t("diff.receipt.plan", { plan: plainText(p.title) });
+  if (!v) return `- · ${title} — ${t("diff.receipt.noRun")}`;
+  const parts = [p.check ? code(p.check) : "", plainText(v.summary) || t("today.check.noSummary"), whenLabel(v.ts)].filter(Boolean);
+  let line = `- ${v.passed ? "✓" : "✗"} ${title} — ${parts.join(" → ")}`;
   if (v.passed && p.stale_files.length > 0) line += ` · ⚠ ${t("diff.receipt.stale", { n: p.stale_files.length })}`;
   return line;
 }
@@ -60,8 +70,8 @@ function journalSection(out: string[], journals: readonly JournalLine[], t: type
   out.push("", `**${t("diff.receipt.journals", { n: journals.length, m: ran })}**`);
   if (journals.length === 0) out.push(`- ${t("diff.receipt.noJournals")}`);
   for (const j of journals) {
-    const proof = j.evidence >= COMMAND && j.proof ? j.proof : t("diff.receipt.noProof");
-    out.push(`- ${j.evidence >= COMMAND ? "✓" : "·"} ${j.title || j.path} — ${proof}`);
+    const proof = j.evidence >= COMMAND && j.proof ? plainText(j.proof) : t("diff.receipt.noProof");
+    out.push(`- ${j.evidence >= COMMAND ? "✓" : "·"} ${plainText(j.title || j.path)} — ${proof}`);
   }
 }
 
@@ -122,7 +132,7 @@ export function journalReceiptMarkdown(input: JournalReceiptInput, digest: Today
   const { entry, body, files } = input;
   const kind = TRIGGER_META[entry.type] ?? TRIGGER_META.chore;
   const out: string[] = [];
-  out.push(`### ${t("diff.receipt.title")} · ${entry.title || entry.relative_path}`);
+  out.push(`### ${t("diff.receipt.title")} · ${plainText(entry.title || entry.relative_path)}`);
   out.push(t("diff.receipt.entryMeta", { kind: t(kind.labelKey), agent: agentLabel(entry.agent_id), when: stampOf(entry.created_at) }));
   planSection(out, new Set([normalizeJournalRef(entry.relative_path)]), digest, t);
   journalSection(

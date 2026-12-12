@@ -14,9 +14,12 @@ export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ESC[c]);
 }
 
-/** 줄 안 표식 둘만 — `코드`(기계 글씨) · **굵게**. 이스케이프한 뒤에 바꾼다. */
+/**
+ * 줄 안 표식 둘만 — `코드`(기계 글씨) · **굵게**. 이스케이프한 뒤에 바꾼다. 마크다운이 `<` 를 글자로 읽게 붙인
+ * 역슬래시(`receipt.ts` 의 `plainText` — 코드 구간 밖의 `\<`)는 먼저 걷는다: HTML 에서는 이스케이프가 그 일을 한다.
+ */
 function inline(s: string): string {
-  return escapeHtml(s)
+  return escapeHtml(s.replace(/`[^`]*`|\\</g, (m) => (m === "\\<" ? "<" : m)))
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
 }
