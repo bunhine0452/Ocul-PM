@@ -47,6 +47,21 @@ describe("fileRefs", () => {
     ]);
   });
 
+  it("finds refs whose folders or file names are not ASCII — Korean, decomposed jamo, accents", () => {
+    const nfd = "한글".normalize("NFD");
+    const refs = scanFileRefs(`error at docs/설계/메모.md:12:3 and ./${nfd}/café.ts, not /절대/x.ts ../위/up.ts`);
+    expect(refs.map((r) => [r.path, r.line])).toEqual([
+      ["docs/설계/메모.md", 12],
+      [`${nfd}/café.ts`, null],
+    ]);
+    // 눌리는 범위는 줄 번호까지 — 자리는 UTF-16 기준이라 한글 뒤에서도 어긋나지 않는다.
+    const text = "가 src/한글.ts:7 끝";
+    const [ref] = scanFileRefs(text);
+    expect(text.slice(ref.start, ref.end)).toBe("src/한글.ts:7");
+    // 확장자는 ASCII 로 남는다 — 한글 문장의 마침표를 경로로 읽지 않는다.
+    expect(scanFileRefs("고쳤어요.다음은 v4.16.0 이에요.")).toEqual([]);
+  });
+
   it("makes absolute paths relative to the project root, and refuses ones outside it", () => {
     expect(relativeToRoot("/repo/src/a.ts", "/repo")).toBe("src/a.ts");
     expect(relativeToRoot("/repo/src/a.ts", "/repo/")).toBe("src/a.ts");
