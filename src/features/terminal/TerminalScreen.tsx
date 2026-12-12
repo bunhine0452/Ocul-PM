@@ -279,9 +279,12 @@ export function TerminalScreen({
   // 세션 닫기 — 안에서 무언가 돌고 있으면(Claude 가 일하는 중 등) 먼저 묻는다. 빈 셸은 바로.
   const closeSession = useCallback(
     async (id: number) => {
-      const live = await terminalApi.list().catch(() => []);
-      const s = live.find((x) => x.id === id);
-      if (s?.busy) {
+      // 목록을 못 읽으면 도는지 모른다 — 「안 돈다」 로 치고 말없이 닫던 때는 일하는 Claude 가 묻지 않고 끝났다.
+      // 그때는 이 창이 아는 세션이 살아 있으면 묻는다.
+      const live = await terminalApi.list().catch(() => null);
+      const read = Array.isArray(live);
+      const s = (read ? live : termsSnapshot()).find((x) => x.id === id);
+      if (s && (read ? s.busy : s.alive)) {
         const ok = await confirm({
           title: t("terminal.closeOneAsk.title", { name: sessionLabel(t, s) }),
           message: t("terminal.closeOneAsk.body"),
