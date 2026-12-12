@@ -85,3 +85,40 @@ fn heartbeat_does_not_cry_eviction_on_a_missing_or_broken_file() {
         Ownership::Held
     );
 }
+
+/// 믿을 수 없는 하트비트 하나 더 — **미래 시각**(시계가 뒤로 갔다). 5분 넘게 미래면
+/// pid 가 살아 있어도(여기선 이 프로세스) 죽은 락이고, 조금 앞선 것(시계 흔들림)은
+/// 여전히 살아 있는 소유자다.
+#[tokio::test]
+async fn acquire_treats_a_far_future_heartbeat_as_stale_but_tolerates_small_skew() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join(".lock");
+    let write_ahead = |secs: i64| {
+        let at = crate::clock::rfc3339(
+            crate::clock::now() + crate::clock::SignedDuration::from_secs(secs),
+        );
+        let lock = LockFile {
+            schema_version: SCHEMA_VERSION,
+            pid: std::process::id(),
+            hostname: "test".into(),
+            started_at: at.clone(),
+            heartbeat_at: at,
+        };
+        std::fs::write(&path, serde_json::to_string_pretty(&lock).unwrap()).unwrap();
+    };
+
+    write_ahead(30);
+    match LockGuard::acquire(&path).await.unwrap() {
+        LockAcquisition::Held { by_pid, .. } => assert_eq!(by_pid, std::process::id()),
+        other => panic!("expected Held, got {other:?}"),
+    }
+
+    write_ahead(STALE_THRESHOLD_SECS + 60);
+    match LockGuard::acquire(&path).await.unwrap() {
+        LockAcquisition::Recovered { info, guard } => {
+            assert!(info.heartbeat_age_seconds < -STALE_THRESHOLD_SECS);
+            guard.release().await.unwrap();
+        }
+        other => panic!("expected Recovered, got {other:?}"),
+    }
+}

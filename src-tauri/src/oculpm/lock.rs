@@ -212,7 +212,12 @@ impl LockGuard {
                 // 판정 불가(`pid::State::Unknown`)나 PID 재사용으로 "살아있음" 이면
                 // 종전대로 하트비트 기준 폴백 — 회수를 미루는 쪽이 안전.
                 let holder_dead = pid_alive(existing.pid) == Some(false);
-                if !holder_dead && age <= STALE_THRESHOLD_SECS {
+                // 나이는 **양쪽으로** 잰다. 시계가 뒤로 가면 하트비트가 미래가 되어 나이가
+                // 음수인데, `age <= 5분` 만 보면 그 락은 시계가 따라잡을 때까지 살아 있는
+                // 것으로 읽힌다(pid 가 재사용돼 있으면 내내 읽기 전용). 진짜 소유자는
+                // 30초마다 새 시각으로 다시 쓰므로 5분 넘게 미래인 하트비트는 죽은 락이다.
+                let fresh = (-STALE_THRESHOLD_SECS..=STALE_THRESHOLD_SECS).contains(&age);
+                if !holder_dead && fresh {
                     match policy {
                         AcquirePolicy::Polite => {
                             return Ok(LockAcquisition::Held {
