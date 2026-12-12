@@ -356,6 +356,16 @@ fi
 
 nl='
 '
+# 짧은 꼬리 줄 둘은 자르기에 먹히면 안 된다 — 예전엔 1,600자 컷이 먼저 먹어 「활성 플랜이 몇 개인가」 가
+# 전해지지 않았다 (11-23). 그래서 먼저 지어 두고, **그 길이만큼 본문 예산을 줄인 뒤** 본문 뒤에 붙인다 —
+# 컷 뒤에 그냥 붙이면 전체가 1,600 을 꼬리만큼 넘는다. 길이는 본문을 세는 것과 같은 awk 로 잰다
+# (gawk 는 글자 · macOS awk 는 바이트 — 한 자로 재야 합이 맞는다).
+tail_lines=""
+[ -n "$human" ] && tail_lines="사람 몫만 남은 계획: $human — 에이전트가 집을 항목이 없다 (오늘 화면에서 사람이 본다)"
+[ "$total" -gt 3 ] && tail_lines="${tail_lines:+$tail_lines$nl}(에이전트 몫이 남은 활성 플랜 ${total}개 중 최근 갱신 3개만 실었다 — 나머지는 plan_status 로)"
+tail_len=0
+[ -n "$tail_lines" ] && tail_len=$(printf '%s\n' "$tail_lines" | awk '{ n += length($0) + 1 } END { print n + 0 }' 2>/dev/null)
+case $tail_len in '' | *[!0-9]*) tail_len=0 ;; esac
 body=$(
   {
     plan_blocks open "$@"
@@ -369,12 +379,9 @@ body=$(
 $closed
 EOF
     plan_blocks closed "$@"
-  } 2>/dev/null | head -n 24 | awk '{ n += length($0) + 1; if (n > 1600) { print "…(생략 — 전체는 plan_status 도구)"; exit } print }'
+  } 2>/dev/null | head -n 24 | awk -v n="$tail_len" '{ n += length($0) + 1; if (n > 1600) { print "…(생략 — 전체는 plan_status 도구)"; exit } print }'
 )
-# 짧은 꼬리 줄 둘은 자르기 **뒤에** 붙인다 — 예전엔 1,600자 컷이 먼저 먹어 「활성 플랜이 몇 개인가」 가
-# 전해지지 않았다 (11-23).
-[ -n "$human" ] && body="${body:+$body$nl}사람 몫만 남은 계획: $human — 에이전트가 집을 항목이 없다 (오늘 화면에서 사람이 본다)"
-[ "$total" -gt 3 ] && body="${body:+$body$nl}(에이전트 몫이 남은 활성 플랜 ${total}개 중 최근 갱신 3개만 실었다 — 나머지는 plan_status 로)"
+[ -n "$tail_lines" ] && body="${body:+$body$nl}$tail_lines"
 
 # ── 마지막 작업 일지 3건 ────────────────────────────────────────────────────
 JDIR="$ROOT/.oculpm/journal"
