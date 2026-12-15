@@ -44,6 +44,7 @@ pub mod session;
 pub mod session_id;
 pub mod shim;
 pub mod spec;
+pub mod supersede; // 뒤집힌 결정 표시 — related 의 supersedes ↔ superseded_by (12-16)
 pub mod supervisor;
 pub mod tags;
 pub mod verdict;

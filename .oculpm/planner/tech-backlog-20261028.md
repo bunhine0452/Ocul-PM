@@ -78,14 +78,16 @@ owner: claude-code
 - [ ] 화면 재측정: 오늘 좁은 창 · 빈 오늘 머리 · 빈 상태 셋 {#up-visual-measure}
 - [ ] Rust 의존성 올림(wry 0.58 · webkit2gtk 3 — 눈 확인과) {#up-rust-deps}
 
+
+## 옛 기록 가드 이월 (12-16)
+- [ ] 일지 목록에도 「뒤집힘」 표시(지금은 상세 바닥 줄뿐) {#stale-list-mark}
+- [ ] 설치본에서 뒤집힌 일지의 연결 줄 눈 확인 {#stale-eyes}
+- [ ] 앱 「잇기」 에서도 supersedes 를 고를 수 있게 {#stale-link-ui}
+
 <!-- oculpm:plan-log begin v1 -->
-<!-- oculpm:plan-log archived: 21 rows → tech-backlog-20261028.log.md -->
+<!-- oculpm:plan-log archived: 25 rows → tech-backlog-20261028.log.md -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
 |---|---|---|---|---|---|
-| 2026-11-23T21:29:11+09:00 | #love-hook-tail | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
-| 2026-11-23T21:29:11+09:00 | #love-shots | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
-| 2026-11-23T21:29:11+09:00 | #love-ext-release | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
-| 2026-11-23T21:29:11+09:00 | #love-plugin-readme | claude-code | →☐ | .oculpm/journal/20261123/Chores/2126_chore_love-round-merge-final-review.md | ← love-round-20261123 최종 검수 이월 |
 | 2026-11-23T21:29:50+09:00 | #ps51-and-and | claude-code | ☐→x | .oculpm/journal/20261123/Features_to_add/2123_feature_terminal-input-fixes.md | love-round-20261123 L5 에서 끝남 — 돌리기 전에 까닭과 PowerShell 7 안내 |
 | 2026-11-23T21:29:55+09:00 | #palette-cross-window-focus | claude-code | ☐→x | .oculpm/journal/20261123/Features_to_add/2126_feature_palette-screen-keys.md | love-round-20261123 P1 에서 끝남 — term_focus_session · TermFocusAsked (설치본 확인 몫) |
 | 2026-11-23T21:29:59+09:00 | #today-crashed-claude | claude-code | ☐→x | .oculpm/journal/20261123/Features_to_add/2124_feature_keep-awake-sessions.md | love-round-20261123 L6 에서 끝남 — 셸만 남은 칸은 기다림 줄에서 거른다 |
@@ -122,5 +124,9 @@ owner: claude-code
 | 2026-12-13T04:58:08+09:00 | #love-hook-tail | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0457_bug_upgrade-round-15-lanes-78-fixes.md | 꼬리 길이를 본문 예산에서 뺀다(1,664 → 1,434) + 24줄 컷에도 절단 표식. Codex 판 동일 |
 | 2026-12-13T04:58:11+09:00 | #love-plugin-readme | claude-code | ☐→x | .oculpm/journal/20261213/Bugs/0457_bug_upgrade-round-15-lanes-78-fixes.md | statusline 단락을 「터미널에서 실행」 으로 · 걷어낸 훅 토글 · claude_hooks_status 언급 삭제 |
 | 2026-12-13T05:06:12+09:00 | — | claude-code |  |  | 판정 ✓ PR #197 rebase 머지(main 0fa7c22a) — CI 91119a73: 프런트 Test Files 286 passed · Tests 2579 passed, Rust cargo test 1450 passed · 0 failed(묶음 40), cargo-deny success. 로컬 프런트 게이트 넷 exit 0, Rust 는 CI 로만 · mac |
-<!-- oculpm:plan-log archived: 21 rows → tech-backlog-20261028.log.md -->
+| 2026-12-16T05:29:52+09:00 | #stale-list-mark | claude-code | →☐ | .oculpm/journal/20261216/Features_to_add/0529_feature_journal-stale-guards.md | 추가 |
+| 2026-12-16T05:29:52+09:00 | #stale-eyes | claude-code | →☐ |  | 추가 |
+| 2026-12-16T05:29:52+09:00 | #stale-link-ui | claude-code | →☐ |  | 추가 |
+| 2026-12-16T05:29:52+09:00 | — | claude-code |  |  | 옛 기록 가드(.ignore · supersedes · 템플릿 v23) 구현의 남은 것 셋 |
+<!-- oculpm:plan-log archived: 25 rows → tech-backlog-20261028.log.md -->
 <!-- oculpm:plan-log end -->

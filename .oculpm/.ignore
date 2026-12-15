@@ -1,0 +1,5 @@
+# Ocul keeps past work journals out of code search (ripgrep, fd, editor search).
+# 지난 작업 일지가 코드 검색에 섞이지 않게 한다 - 일지는 기록이고, 지금의 구조는 코드에 있다.
+# Search them on purpose with the journal_search tool, or by path: rg <words> .oculpm/journal
+# Empty this file to turn it off; Ocul never rewrites it once it exists.
+journal/

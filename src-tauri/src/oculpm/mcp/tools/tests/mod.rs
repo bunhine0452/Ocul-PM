@@ -19,6 +19,7 @@ mod plan_update_safety;
 mod search;
 mod search_alive;
 mod search_lang;
+mod supersede;
 mod tags;
 mod title;
 

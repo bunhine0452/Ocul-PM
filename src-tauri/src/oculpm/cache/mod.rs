@@ -291,6 +291,8 @@ struct CacheRowSnapshot {
     evidence: i64,
     /// 046 — 등급 1 의 이유 (`evidence::gap_code`, 0 이유 없음).
     evidence_gap: i64,
+    /// 047 — 이 일지를 뒤집은 새 일지 (`related` 의 `kind: superseded_by`, 가장 나중 것).
+    superseded_by: Option<String>,
     created_at: String,
     updated_at: Option<String>,
     body_markdown: String,
@@ -392,6 +394,7 @@ impl CacheRowSnapshot {
                     verified_stale: verified_stale(fm, disk_body_hash),
                     evidence: i64::from(crate::oculpm::evidence::evidence_level(&body.raw)),
                     evidence_gap: crate::oculpm::evidence::gap_code(&body.raw),
+                    superseded_by: crate::oculpm::supersede::superseded_by(&fm.related),
                     created_at,
                     updated_at,
                     body_markdown: body.raw.clone(),
@@ -437,6 +440,7 @@ impl CacheRowSnapshot {
                     verified_stale: false,
                     evidence: 0,
                     evidence_gap: 0,
+                    superseded_by: None,
                     created_at: String::new(),
                     updated_at: None,
                     body_markdown: body.raw.clone(),

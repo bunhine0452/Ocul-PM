@@ -1,5 +1,5 @@
 <!-- schema_version: 1 -->
-<!-- template_version: 22 -->
+<!-- template_version: 23 -->
 # ocul-pm work-journal rules
 
 You are working in a project tracked by ocul-pm. Every time you finish **one logical unit of work** (bug fix / feature / refactor / error cycle / chore), record it immediately — do not ask the user first.
@@ -15,6 +15,8 @@ The cause, an earlier decision or an approach that already failed is in the jour
 - Expand only what's worth reading: `journal_read(path: …)`. Plan context: `plan_status`.
 
 Link what you find from the new entry's `related`. Without the tools, grep `.oculpm/journal/**`.
+
+**An entry is a record of that day** — where it disagrees with the code, the code is right (a `.oculpm/journal/` hit in a code search too). A result whose `files` is `0/N` or whose `st` is `superseded` (a later entry reversed it) is history only. When you reverse a past entry's decision, link it from `related` with `kind: supersedes`.
 
 ## 1. Working discipline (plan or no plan)
 

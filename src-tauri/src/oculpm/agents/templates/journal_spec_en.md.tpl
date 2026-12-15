@@ -1,4 +1,4 @@
-<!-- template_version: 5 -->
+<!-- template_version: 6 -->
 # Journal and plan file spec (ocul-pm)
 
 > Managed by ocul-pm (do not edit — refreshed on app upgrade).
@@ -8,7 +8,9 @@
 
 Path `.oculpm/journal/{YYYYMMDD}/{TypeFolder}/{HHMM}_{type}_{slug}.md` — workday/time from the local OS clock (don't ask) · TypeFolder = `Bugs`|`Features_to_add`|`Errors`|`Refactors`|`Chores` · type = bug|feature|error|refactor|chore (⚠ **not** the commit types `fix`/`feat` — and the folder is `Bugs/`, never `Fix/`) · slug = ASCII kebab ≤40 chars.
 
-Required frontmatter: `schema_version: 1` · `type` · `slug` · `status` (planned|in_progress|done|abandoned) · `created_at` (⚠ tz offset like `+09:00` — never `Z`/`+0900`) · `session_id` (fallback `"manual-<workday>-HHMMSS"`) · `agent` (⚠ a **mapping** with id/version keys, never a string — id = your agent id (claude-code/cursor/…), version = your model) · `language` (ko|en) · `verified_by_user: false` · `files_touched` (⚠ `[{path, op}]` — op is the enum create|update|delete|rename|correct · **quote the path** when it contains `[` `]` `{` `}` `:` `#`) · `related: []` · `tags: []`. Optional: `difficulty` (verylow~superhigh), `updated_at`.
+Required frontmatter: `schema_version: 1` · `type` · `slug` · `status` (planned|in_progress|done|abandoned) · `created_at` (⚠ tz offset like `+09:00` — never `Z`/`+0900`) · `session_id` (fallback `"manual-<workday>-HHMMSS"`) · `agent` (⚠ a **mapping** with id/version keys, never a string — id = your agent id (claude-code/cursor/…), version = your model) · `language` (ko|en) · `verified_by_user: false` · `files_touched` (⚠ `[{path, op}]` — op is the enum create|update|delete|rename|correct · **quote the path** when it contains `[` `]` `{` `}` `:` `#`) · `related: []` (when linking: `[{ref, kind}]` — ref is a path under `.oculpm/journal/`, kind is blocks|blocked_by|followup|duplicate|supersedes) · `tags: []`. Optional: `difficulty` (verylow~superhigh), `updated_at`.
+
+When you reverse a decision from a past entry, put `{ref: <old entry>, kind: supersedes}` in the new entry and **also add** `{ref: <new entry>, kind: superseded_by}` to that old entry's `related` — the one exception to "never edit an existing entry", and that one item is all you touch (the tools do this for you). Search uses the mark to send the old decision to the back.
 
 Body: first line is a `[x] area: what changed` checkbox — one sentence, area included, within 40 characters (e.g. `terminal: show Claude's status`). Reuse an area this project already uses (1–12 characters) and put it first in `tags` too. Don't join two phrases with a dash (details go in the body). `journal_write` refuses any other shape. Mandatory headers in order — bug/error `## Root cause`→`## Fix` · refactor `## Motivation`→`## Summary of changes` · feature `## What was added`→`## How it works` · chore free-form. Common tail: `## Verification` (required, 1–3 lines — let **something other than you** speak: commands with their **last result line** (N passed · exit 0), numbers. Neither a command name nor "Checked" is evidence. Inside it, an optional `Unverified: <what was not checked>` line, one per item — never hide what you could not check inside a sentence; the app lists these lines as "for a person to check") · `## Notes` (optional).
 

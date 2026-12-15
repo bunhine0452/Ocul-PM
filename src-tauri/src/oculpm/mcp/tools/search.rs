@@ -166,22 +166,34 @@ pub(crate) fn journal_search_with(
 
     let patterns = compile_redact_patterns(&cfg.git.auto_redact_patterns);
 
-    // 건드린 파일이 하나도 남지 않은 일지는 뒤로 ({#search-alive}).
-    let (scored, gone) = gone_last(root, rank(rows, &parsed.tokens));
+    // 건드린 파일이 하나도 남지 않은 일지 · 뒤의 일지가 결정을 뒤집은 일지는 뒤로
+    // ({#search-alive} · `oculpm::supersede`).
+    let (scored, demoted) = gone_last(root, rank(rows, &parsed.tokens));
+    let gone = demoted.gone;
     let total = scored.len();
     let shown = scored.len().min(parsed.limit);
 
     let mut tsv = String::from("path\tdate\ttype\tst\tfiles\ttitle\twhy");
+    // 실린 히트 가운데 뒤집힌 것 — `{path, by}`. 칸을 하나 더 두지 않는 이유는 거의 늘 비어서다.
+    let mut superseded: Vec<Value> = Vec::new();
     for (hit, alive) in scored.iter().take(parsed.limit) {
         let (title, _) = redact_text(&hit.row.title, &patterns);
         let (why, _) = redact_text(&hit.why(), &patterns);
+        // 뒤집힌 일지는 상태 칸이 말한다 — `done` 으로 두면 지금도 유효한 결정으로 읽힌다.
+        let status = match &hit.row.superseded_by {
+            Some(by) => {
+                superseded.push(json!({ "path": hit.row.relative_path, "by": by }));
+                "superseded"
+            }
+            None => hit.row.status_token.as_str(),
+        };
         tsv.push('\n');
         tsv.push_str(&format!(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}",
             tsv_cell(&hit.row.relative_path),
             hit.row.workday,
             hit.row.type_token,
-            hit.row.status_token,
+            status,
             alive.cell(),
             tsv_cell(&title),
             tsv_cell(&why)
@@ -230,6 +242,20 @@ pub(crate) fn journal_search_with(
             )
         } else {
             format!("건드린 파일이 하나도 남지 않은 일지 {gone}건은 뒤로 보냈습니다 (files 칸 0/N).")
+        });
+    }
+    if !superseded.is_empty() {
+        // 순서를 바꿨든 아니든(전부 뒤집힌 것일 때) 실린 것은 반드시 말한다.
+        let n = superseded.len();
+        out["superseded"] = json!(superseded);
+        notes.push(if en {
+            format!(
+                "{n} listed entr{} (st = superseded) had {} decision reversed by a later entry — read the `by` entry in `superseded` first; the old one is history, not the current rule.",
+                if n == 1 { "y" } else { "ies" },
+                if n == 1 { "its" } else { "their" }
+            )
+        } else {
+            format!("실린 일지 {n}건(st 칸 superseded)은 뒤의 일지가 결정을 뒤집었습니다 — `superseded` 의 `by` 일지를 먼저 읽으세요. 옛 일지는 지금의 규칙이 아니라 경위입니다.")
         });
     }
     if !notes.is_empty() {
@@ -387,6 +413,10 @@ fn collect_from_disk(root: &Path, args: &Args) -> Vec<SearchRow> {
             files_dropped,
             body,
             file_hit,
+            superseded_by: fm
+                .parsed
+                .as_ref()
+                .and_then(|f| crate::oculpm::supersede::superseded_by(&f.related)),
         });
     }
     rows
@@ -442,6 +472,15 @@ pub(crate) fn journal_read(root: &Path, args: &Value) -> Result<Value, String> {
             .map(|ft| ft.path.clone())
             .collect::<Vec<_>>());
         out["related"] = json!(f.related);
+        if let Some(by) = crate::oculpm::supersede::superseded_by(&f.related) {
+            // 본문보다 먼저 읽히도록 따로 싣는다 — `related` 속 한 줄로는 지나친다.
+            out["superseded_by"] = json!(by);
+            out["note"] = json!(if cfg.agents.template_language == "en" {
+                format!("A later entry reversed this decision — read {by} before acting on this one. This entry is history, not the current rule.")
+            } else {
+                format!("이 일지의 결정은 뒤의 일지가 뒤집었습니다 — 이 내용을 따르기 전에 {by} 를 읽으세요. 이 일지는 지금의 규칙이 아니라 경위입니다.")
+            });
+        }
     }
     if !fm.parse_warnings.is_empty() {
         // 망가진 frontmatter 를 숨기지 않는다 — plan_status 의 warnings 와 같은 원칙.

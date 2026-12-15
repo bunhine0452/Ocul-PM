@@ -14,6 +14,7 @@
 //! * `--root` 에 해당하는 프로젝트 행이 없다 (앱에 추가된 적 없음) → 디스크
 //! * 그 프로젝트의 일지가 하나도 색인돼 있지 않다 → 디스크
 //! * 디스크의 (파일 수, 최신 mtime) 이 캐시의 그것과 다르다 → 디스크
+//! * 캐시에 `superseded_by` 칸(047)이 없다 (옛 앱이 만든 DB) → 디스크
 //!
 //! 마지막 조건이 핵심이다. 캐시는 **앱이 돌 때만** mtime 게이트로 최신이고,
 //! 앱이 꺼진 동안 손으로 쓴 일지는 캐시에 없다. 디렉터리 걷기(파일을 열지
@@ -66,7 +67,7 @@ pub fn app_db_path() -> Option<PathBuf> {
 /// 이 프로젝트 root 에 대해 캐시를 열 수 있으면 연다.
 ///
 /// 하나라도 어긋나면 `None` — 호출자는 디스크 스캔으로 내려간다. 모듈 문서의
-/// 네 조건이 그대로 이 함수의 이른 반환들이다.
+/// 조건들이 그대로 이 함수의 이른 반환들이다.
 pub fn open_for_root(root: &Path) -> Option<CacheHandle> {
     let conn = open_readonly(&app_db_path()?)?;
     let project_id = lookup_project_id(&conn, root)?;
@@ -78,6 +79,10 @@ pub fn open_for_root(root: &Path) -> Option<CacheHandle> {
     if rows != disk_rows || newest != disk_newest {
         return None; // 앱이 꺼진 동안 디스크가 앞서 나갔다.
     }
+    // 047 `superseded_by` 칸이 없는 DB — 이 바이너리보다 옛 앱이 만든 것(새 판을 깔고 아직 한
+    // 번도 안 띄웠다). 칸을 모르는 캐시로는 뒤집힌 결정을 못 가리므로 디스크로 내려간다.
+    conn.prepare("SELECT superseded_by FROM oculpm_journal LIMIT 0")
+        .ok()?;
     Some(CacheHandle { conn, project_id })
 }
 
@@ -146,8 +151,8 @@ pub fn fetch_rows(
     filters: &SqlFilters,
 ) -> rusqlite::Result<Vec<SearchRow>> {
     let mut sql = String::from(
-        "SELECT relative_path, workday, type, status, title, slug, body_markdown, parse_ok \
-         FROM oculpm_journal WHERE project_id = ?1",
+        "SELECT relative_path, workday, type, status, title, slug, body_markdown, parse_ok, \
+         superseded_by FROM oculpm_journal WHERE project_id = ?1",
     );
     let mut bound: Vec<rusqlite::types::Value> = vec![project_id.into()];
     if let Some(since) = &filters.since {
@@ -211,6 +216,7 @@ pub fn fetch_rows(
             files_dropped: Vec::new(),
             body: r.get(6)?,
             file_hit: None,
+            superseded_by: r.get(8)?,
         })
     })?;
     let mut out: Vec<SearchRow> = rows.collect::<rusqlite::Result<_>>()?;

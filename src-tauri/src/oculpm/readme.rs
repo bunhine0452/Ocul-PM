@@ -40,14 +40,46 @@ journal for AI coding agents. Everything here is plain Markdown — readable
 without the app.*
 ";
 
+/// `.oculpm/.ignore` — 코드 검색이 지난 일지를 코드와 섞어 내지 않게 한다 (12-16).
+///
+/// 일지는 git 에 올라가고 수백 건씩 쌓인다. 숨김 폴더까지 뒤지는 검색(`rg --hidden` 을 쓰는
+/// 에이전트 도구 · 편집기의 전체 검색)에 함수 이름을 넣으면 그 이름을 적은 옛 일지가 코드와
+/// 나란히 나오고, 이미 지운 코드를 설명하는 일지가 지금의 구조로 읽힌다. `.ignore` 는 ripgrep
+/// 계열(rg · fd · ag · VS Code 검색)이 읽는 파일이고, **경로를 직접 주면**
+/// (`rg … .oculpm/journal`) 그대로 찾는다 — 도구가 없을 때 일지를 grep 하라는 규칙(§0)과
+/// 부딪히지 않는다. 계획(`planner/`)은 지금의 사실이라 빼지 않는다.
+///
+/// 사용자 설정이 아니라 `.oculpm/` 안의 파일 하나다. 한 번 만든 뒤에는 사용자 소유 — 내용을
+/// 비우거나 고치면 그대로 둔다 (끄는 법이 곧 「비워 두기」).
+const SEARCH_IGNORE_BODY: &str = "\
+# Ocul keeps past work journals out of code search (ripgrep, fd, editor search).
+# 지난 작업 일지가 코드 검색에 섞이지 않게 한다 - 일지는 기록이고, 지금의 구조는 코드에 있다.
+# Search them on purpose with the journal_search tool, or by path: rg <words> .oculpm/journal
+# Empty this file to turn it off; Ocul never rewrites it once it exists.
+journal/
+";
+
+/// `.oculpm/.ignore` 가 없으면 만든다. 있으면 불변, 실패는 삼킨다 (README 와 같은 약속).
+fn ensure_search_ignore(dir: &Path) {
+    let path = dir.join(".ignore");
+    if path.exists() {
+        return;
+    }
+    let _ = write_atomic(&path, SEARCH_IGNORE_BODY.as_bytes());
+}
+
 /// `.oculpm/README.md` 가 없으면 만든다. 있으면 무조건 불변 (내용 비교조차
 /// 하지 않는다). 실패는 삼킨다 — README 는 최선 노력이지 기록 경로의 일부가
 /// 아니며, 호출측(init/journal_write)의 본 작업을 막으면 안 된다.
+///
+/// 같은 자리(앱의 프로젝트 초기화 · `project_init` · `journal_write`)에서 `.oculpm/.ignore` 도
+/// 챙긴다 — 이미 추적 중인 프로젝트에도 다음 기록 때 생긴다.
 pub fn ensure_oculpm_readme(root: &Path) {
     let dir = root.join(".oculpm");
     if !dir.is_dir() {
         return;
     }
+    ensure_search_ignore(&dir);
     let path = dir.join("README.md");
     if path.exists() {
         return;
@@ -82,6 +114,37 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(root.join(".oculpm/README.md")).unwrap(),
             "사용자 수정본"
+        );
+    }
+
+    #[test]
+    fn search_ignore_hides_journals_only_and_is_never_rewritten() {
+        let dir = tempdir().unwrap();
+        let root = dir.path();
+        ensure_oculpm_readme(root);
+        assert!(
+            !root.join(".oculpm/.ignore").exists(),
+            "비추적 폴더에 만들지 않는다"
+        );
+
+        std::fs::create_dir_all(root.join(".oculpm")).unwrap();
+        // README 가 이미 있는 (= 이미 추적 중인) 프로젝트에도 생긴다.
+        std::fs::write(root.join(".oculpm/README.md"), "기존").unwrap();
+        ensure_oculpm_readme(root);
+        let text = std::fs::read_to_string(root.join(".oculpm/.ignore")).unwrap();
+        let rules: Vec<&str> = text
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+            .collect();
+        // 계획은 지금의 사실이다 — 일지만 뺀다.
+        assert_eq!(rules, ["journal/"]);
+
+        // 비워 두면 꺼진 것이다 — 다시 채우지 않는다.
+        std::fs::write(root.join(".oculpm/.ignore"), "").unwrap();
+        ensure_oculpm_readme(root);
+        assert_eq!(
+            std::fs::read_to_string(root.join(".oculpm/.ignore")).unwrap(),
+            ""
         );
     }
 }

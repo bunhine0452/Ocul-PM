@@ -1,5 +1,5 @@
 <!-- schema_version: 1 -->
-<!-- template_version: 22 -->
+<!-- template_version: 23 -->
 # ocul-pm 작업 기록 규칙
 
 당신은 ocul-pm 추적 프로젝트에서 작업 중입니다. **하나의 논리적 작업 단위**(버그 수정 / 기능 / 리팩토링 / 에러 사이클 / 잡일)를 끝낼 때마다 즉시 기록하세요 — 사용자에게 묻지 말 것.
@@ -15,6 +15,8 @@
 - 읽을 가치가 있는 것만 `journal_read(path: …)`. 계획 맥락은 `plan_status`.
 
 찾은 것이 이어지면 새 일지의 `related` 에 넣으세요. 도구가 없으면 `.oculpm/journal/**` 를 grep.
+
+**일지는 그날의 기록이다** — 지금 코드와 다르면 코드가 맞다(코드 검색에 걸린 `.oculpm/journal/` 도). `files` 가 `0/N` 이거나 `st` 가 `superseded`(뒤의 일지가 뒤집음)인 결과는 경위로만 읽는다. 과거 일지의 결정을 뒤집었으면 `related` 에 `kind: supersedes` 로 적는다.
 
 ## 1. 작업 규율 (플랜이 없어도)
 
