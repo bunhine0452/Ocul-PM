@@ -56,11 +56,15 @@ pub(super) fn parse_related_arg(
                     if ref_path.is_empty() {
                         return None;
                     }
+                    // `superseded_by` 는 받지 않는다 — 옛 일지에 **서버가** 적는 쪽이다
+                    // ([`mark_superseded`]).
                     let kind = match r.get("kind").and_then(Value::as_str).unwrap_or("followup") {
-                        k @ ("blocks" | "blocked_by" | "followup" | "duplicate") => k.to_string(),
+                        k @ ("blocks" | "blocked_by" | "followup" | "duplicate" | "supersedes") => {
+                            k.to_string()
+                        }
                         other => {
                             warnings.push(format!(
-                                "related.kind {other:?} 는 blocks|blocked_by|followup|duplicate 중 하나여야 한다 — followup 으로 기록"
+                                "related.kind {other:?} 는 blocks|blocked_by|followup|duplicate|supersedes 중 하나여야 한다 — followup 으로 기록"
                             ));
                             "followup".to_string()
                         }
@@ -73,6 +77,65 @@ pub(super) fn parse_related_arg(
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// 새 일지가 `supersedes` 로 가리킨 옛 일지마다 frontmatter 에 `superseded_by` 를 적는다
+/// ([`crate::oculpm::supersede`]). 돌려주는 것은 표시한 옛 일지의 경로 — 응답이 그대로 싣는다
+/// (도구가 다른 파일을 건드렸으면 에이전트가 알아야 한다).
+///
+/// `new_rel` 은 방금 쓴 일지의 `.oculpm/journal/` 기준 경로. 못 적은 것은 경고로 남기고 넘어간다 —
+/// 새 일지는 이미 디스크에 있고, 그 `supersedes` 줄만으로도 방향은 남는다.
+pub(super) fn mark_superseded(
+    root: &Path,
+    new_rel: &str,
+    related: &[RelatedRef],
+    warnings: &mut Vec<String>,
+) -> Vec<String> {
+    use crate::oculpm::supersede::{insert_superseded_by, KIND_SUPERSEDES};
+
+    let journal_root = root.join(".oculpm").join("journal");
+    let mut marked = Vec::new();
+    for r in related.iter().filter(|r| r.kind == KIND_SUPERSEDES) {
+        let old = r.ref_path.as_str();
+        if old == new_rel || marked.iter().any(|m| m == old) {
+            continue;
+        }
+        let abs = journal_root.join(old);
+        // 에이전트가 준 문자열이 곧 쓰는 경로다 — `journal_read` 와 같은 문지기를 태운다.
+        let is_entry = super::is_safe_entry_rel(old)
+            && std::fs::symlink_metadata(&abs)
+                .map(|m| m.file_type().is_file())
+                .unwrap_or(false)
+            && crate::oculpm::paths::resolves_within(&journal_root, &abs);
+        if !is_entry {
+            continue; // 없는 참조는 `parse_related_arg` 가 이미 경고했다.
+        }
+        // 앱의 「잇기」 · 확인 토글과 같은 문서 잠금 — 같은 일지를 두 쪽이 동시에 고쳐 쓰지 않는다.
+        let _guard = match crate::oculpm::cas::acquire_doc_guard(&abs) {
+            Ok(g) => g,
+            Err(e) => {
+                warnings.push(format!("{old} 에 대체 표시를 못 적었다 (잠금: {e})"));
+                continue;
+            }
+        };
+        let Ok(text) = std::fs::read_to_string(&abs) else {
+            continue;
+        };
+        match insert_superseded_by(&text, new_rel) {
+            Some(new_text) => {
+                match crate::oculpm::atomic_io::write_atomic(&abs, new_text.as_bytes()) {
+                    Ok(()) => marked.push(old.to_string()),
+                    Err(e) => warnings.push(format!("{old} 에 대체 표시를 못 적었다: {e}")),
+                }
+            }
+            // 이미 표시돼 있으면 조용히 — 그 밖(깨진 frontmatter · 못 알아볼 related 모양)은 알린다.
+            None if text.contains(&format!("\"{new_rel}\"")) => {}
+            None => warnings.push(format!(
+                "{old} 의 frontmatter 를 알아보지 못해 대체 표시를 못 적었다 — 새 일지의 supersedes 줄은 남았다"
+            )),
+        }
+    }
+    marked
 }
 
 /// 조건이 맞으면 `related` 에 followup 한 건을 **더하고**, 응답에 실을 근거를

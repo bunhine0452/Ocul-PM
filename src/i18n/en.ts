@@ -1240,6 +1240,8 @@ export const en: Record<keyof typeof ko, string> = {
   "entry.relatedKind.blocked_by": "blocked by",
   "entry.relatedKind.followup": "follow-up",
   "entry.relatedKind.duplicate": "duplicate",
+  "entry.relatedKind.supersedes": "the decision this reversed",
+  "entry.relatedKind.superseded_by": "reversed this decision",
 
   // ── AI output defaults (tc() — follows the **writing** language, not UI) ─
   // Values written into planner files and the DB. Using these for on-screen

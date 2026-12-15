@@ -60,7 +60,11 @@ export function JournalRelated({
 }) {
   const { t } = useT();
   const [links, setLinks] = useState<Link[]>([]);
-  const refKey = explicit.map((r) => r.ref).join("\n");
+  // 이 일지의 결정을 뒤집은 일지를 맨 앞에 — 링크가 넷을 넘어도 그 하나는 잘리지 않는다.
+  const refKey = [...explicit]
+    .sort((a, b) => Number(b.kind === "superseded_by") - Number(a.kind === "superseded_by"))
+    .map((r) => r.ref)
+    .join("\n");
 
   useEffect(() => {
     let cancelled = false;

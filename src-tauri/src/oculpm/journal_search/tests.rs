@@ -21,6 +21,7 @@ fn row(path: &str, workday: &str, title: &str, body: &str) -> SearchRow {
         files_dropped: Vec::new(),
         body: body.to_string(),
         file_hit: None,
+        superseded_by: None,
     }
 }
 
@@ -223,6 +224,10 @@ fn seeded_db() -> Connection {
     let conn = Connection::open_in_memory().unwrap();
     conn.execute_batch(include_str!("../../../migrations/012_oculpm_journal.sql"))
         .unwrap();
+    conn.execute_batch(include_str!(
+        "../../../migrations/047_oculpm_journal_superseded_by.sql"
+    ))
+    .unwrap();
     conn
 }
 

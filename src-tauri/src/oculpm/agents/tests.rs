@@ -241,17 +241,20 @@ fn adapter_agents_imports_resolve_to_the_root_agents_md() {
 ///   {#unverified-line}). 도구가 있는 세션은 journal-spec 을 안 읽으므로 이 줄이 마스터에 있어야 닿는다.
 ///   ② §2 에 커밋 트레일러 `Ocul-Journal:` 한 문단 — 앱은 커밋하지 않으니, 커밋을 맡은 에이전트가 적지 않으면
 ///   PR 영수증이 커밋과 일지를 이을 길이 파일 diff 하나뿐이다({#journal-trailer}). 이 역시 도구가 대신 못 한다.
+/// - v23 (2026-12-16): ko 3,050 → 3,250 · en 5,100 → 5,450 (실측 ko 3,211 · en 5,401). §0 에 한 문단 — 「일지는 그날의 기록, 코드와
+///   다르면 코드가 맞다 · 0/N 과 superseded 는 경위 · 뒤집었으면 supersedes」. §0 은 과거를 믿으라고만 했고, 잘 따르는
+///   에이전트일수록 번복된 결정을 따랐다. `supersedes` 는 에이전트가 적어야만 생기는 표시라 마스터에 있어야 닿는다.
 #[test]
 fn master_templates_stay_lean_and_in_parity() {
     let ko = MASTER_KO.chars().count();
     let en = MASTER_EN.chars().count();
     assert!(
-        ko <= 3_050,
-        "ko 마스터 {ko} chars — 토큰 다이어트 회귀 (상한 3,050 — v20 에서 4,100 → 2,900 으로 내렸고 v22 에 150, 근거는 위 이력)"
+        ko <= 3_250,
+        "ko 마스터 {ko} chars — 토큰 다이어트 회귀 (상한 3,250 — v20 에서 4,100 → 2,900 으로 내렸고 v22 에 150 · v23 에 200, 근거는 위 이력)"
     );
     assert!(
-        en <= 5_100,
-        "en 마스터 {en} chars — 상한 5,100 (v20 에서 6,100 → 4,700 으로 내렸고 v22 에 400, 근거는 위 이력. 다음 인상은 같은 급의 근거를 요구할 것)"
+        en <= 5_450,
+        "en 마스터 {en} chars — 상한 5,450 (v20 에서 6,100 → 4,700 으로 내렸고 v22 에 400 · v23 에 350, 근거는 위 이력. 다음 인상은 같은 급의 근거를 요구할 것)"
     );
     assert_eq!(
         template_version(MASTER_KO),
@@ -774,9 +777,9 @@ async fn a_newer_journal_spec_is_left_alone_and_reported() {
 #[test]
 fn journal_spec_pins() {
     const PIN: (u32, &str, &str) = (
-        5,
-        "9bf7bcb769cd98350eb45615bbea7fe76f15f33fb94c113c7847a03271f1bbe9",
-        "2e99cf254a3d2f75de98c2c1f9c8a5a51d7d35d40366ff881ec5d259dd4fa9c6",
+        6,
+        "08a9b369da8797899d776d5452c617a771a8964b9393b146e43b6198732e3027",
+        "57bafd36f0c1ed276f4a765d12373a0e74d4804f9367a80f59c9f1ee6829d4d8",
     );
     let hash = |t: &str| blake3::hash(t.as_bytes()).to_hex().to_string();
     assert_eq!(

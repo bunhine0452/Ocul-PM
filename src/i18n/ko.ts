@@ -1263,6 +1263,8 @@ export const ko = {
   "entry.relatedKind.blocked_by": "막힘",
   "entry.relatedKind.followup": "후속",
   "entry.relatedKind.duplicate": "중복",
+  "entry.relatedKind.supersedes": "뒤집힌 옛 결정",
+  "entry.relatedKind.superseded_by": "이 결정을 뒤집은 일지",
 
   // ── AI 산출물 기본값 (tc() — UI 언어가 아니라 **작성 언어**를 따른다) ────
   // 플래너 파일·DB 에 기록되는 값. 화면 문구에 쓰면 두 설정이 갈릴 때 섞인다.

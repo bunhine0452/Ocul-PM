@@ -135,6 +135,10 @@ pub(super) const MIGRATIONS: &[(i64, &str)] = &[
         46,
         include_str!("../../migrations/046_oculpm_journal_evidence_gap.sql"),
     ),
+    (
+        47,
+        include_str!("../../migrations/047_oculpm_journal_superseded_by.sql"),
+    ),
 ];
 
 /// `ALTER TABLE … ADD COLUMN` 으로 더해진 **가산 컬럼**의 전수 목록 —
@@ -181,6 +185,7 @@ pub(super) const ADDITIVE_COLUMNS: &[(&str, &str, &str)] = &[
         "evidence_gap",
         "INTEGER NOT NULL DEFAULT 0",
     ),
+    ("oculpm_journal", "superseded_by", "TEXT"),
     ("projects", "icon", "TEXT"),
     ("projects", "color", "TEXT"),
     ("oculpm_journal_files", "lines_added", "INTEGER"),

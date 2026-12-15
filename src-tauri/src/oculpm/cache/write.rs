@@ -183,8 +183,8 @@ impl<'a> JournalCache<'a> {
                       title, checkbox, session_id, agent_id, agent_version, agent_session,
                       language, verified_by_user, created_at, updated_at, file_mtime,
                       body_markdown, body_md_hash, parse_ok, parse_warnings, coercion_version,
-                      verified_stale, evidence, evidence_gap)
-                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26)
+                      verified_stale, evidence, evidence_gap, superseded_by)
+                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27)
                      ON CONFLICT(project_id, relative_path) DO UPDATE SET
                        workday = excluded.workday,
                        type = excluded.type,
@@ -209,7 +209,8 @@ impl<'a> JournalCache<'a> {
                        coercion_version = excluded.coercion_version,
                        verified_stale = excluded.verified_stale,
                        evidence = excluded.evidence,
-                       evidence_gap = excluded.evidence_gap",
+                       evidence_gap = excluded.evidence_gap,
+                       superseded_by = excluded.superseded_by",
                     params![
                         pid,
                         &rp,
@@ -237,6 +238,7 @@ impl<'a> JournalCache<'a> {
                         snap.verified_stale as i64,
                         snap.evidence,
                         snap.evidence_gap,
+                        &snap.superseded_by,
                     ],
                 )?;
 

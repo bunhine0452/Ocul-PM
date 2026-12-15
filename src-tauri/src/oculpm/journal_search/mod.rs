@@ -102,6 +102,8 @@ pub struct SearchRow {
     /// `file` 필터가 걸렸다면 **어느 경로로** 걸렸는지 — query 매치가 없을 때
     /// `why` 가 된다.
     pub file_hit: Option<String>,
+    /// 이 일지의 결정을 뒤집은 새 일지 ([`crate::oculpm::supersede`]) — 있으면 검색이 뒤로 보낸다.
+    pub superseded_by: Option<String>,
 }
 
 /// 점수가 매겨진 히트.

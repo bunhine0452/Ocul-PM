@@ -1,0 +1,11 @@
+-- 뒤집힌 결정 — 일지 캐시에 `superseded_by` (이 일지를 뒤집은 새 일지의 경로, 없으면 NULL).
+--
+-- 왜: 일지는 지우지 않으니 번복된 결정도 그대로 남는다. 건드린 파일이 남아 있으면 「남은 파일」
+-- 셈(`journal_search::alive`)은 그 일지를 살아 있다고 하고, 검색은 옛 결정을 지금 사실과 같은
+-- 얼굴로 내놓았다 (12-16 진단). 새 일지가 `related: [{ref, kind: supersedes}]` 로 옛 일지를
+-- 가리키면 `journal_write` 가 옛 일지의 frontmatter 에 `kind: superseded_by` 를 적는다 — 이 칸은
+-- 그 한 줄의 사본이고, 검색의 캐시 경로가 파일을 열지 않고 읽는다.
+--
+-- **손실 가능한 파생 칸** — SSOT 는 디스크 frontmatter 의 `related` 다. 캐시의 해시는 파일 전문이라
+-- frontmatter 만 바뀌어도 행을 통째로 다시 쓰므로 재투영 판(COERCION_VERSION)은 올리지 않는다.
+ALTER TABLE oculpm_journal ADD COLUMN superseded_by TEXT;

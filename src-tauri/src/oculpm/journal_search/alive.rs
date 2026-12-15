@@ -93,13 +93,23 @@ impl<'a> AliveCheck<'a> {
     }
 }
 
-/// 랭킹 결과에 「남은 파일」을 붙이고, 하나도 안 남은 일지를 뒤로 보낸다. 두 무리 안의
-/// 순서는 [`super::rank`] 가 정한 그대로다. 전부가 그런 일지면(걷어낸 기능을 찾는 중)
-/// 순서를 건드리지 않는다. 돌려주는 수는 뒤로 간 건수.
+/// 뒤로 보낸 일지의 수 — 이유별. 순서를 건드리지 않았으면 둘 다 0 이다.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Demoted {
+    /// 건드린 파일이 하나도 남지 않았다 (뒤집힌 것은 [`Self::superseded`] 로만 센다).
+    pub gone: usize,
+    /// 뒤의 일지가 결정을 뒤집었다 ([`crate::oculpm::supersede`]).
+    pub superseded: usize,
+}
+
+/// 랭킹 결과에 「남은 파일」을 붙이고, 지금의 사실이 아닌 일지를 뒤로 보낸다 — 건드린 파일이
+/// 하나도 안 남은 것과, 뒤의 일지가 결정을 뒤집은 것(12-16). 두 무리 안의 순서는
+/// [`super::rank`] 가 정한 그대로다. 전부가 그런 일지면(걷어낸 기능 · 번복된 결정의 사정을 찾는
+/// 중) 순서를 건드리지 않는다.
 ///
 /// 화면(`commands::journal_search`)과 에이전트(`mcp::tools::search`)가 이 한 함수를 부른다 —
 /// 같은 질의에 다른 순서를 주지 않으려는 것이다.
-pub fn gone_last(root: &Path, scored: Vec<Scored>) -> (Vec<(Scored, Alive)>, usize) {
+pub fn gone_last(root: &Path, scored: Vec<Scored>) -> (Vec<(Scored, Alive)>, Demoted) {
     let mut check = AliveCheck::new(root);
     let mut hits: Vec<(Scored, Alive)> = scored
         .into_iter()
@@ -108,13 +118,21 @@ pub fn gone_last(root: &Path, scored: Vec<Scored>) -> (Vec<(Scored, Alive)>, usi
             (s, a)
         })
         .collect();
-    let gone = hits.iter().filter(|(_, a)| a.gone()).count();
-    if gone == 0 || gone == hits.len() {
-        return (hits, 0);
+    let superseded = hits
+        .iter()
+        .filter(|(s, _)| s.row.superseded_by.is_some())
+        .count();
+    let gone = hits
+        .iter()
+        .filter(|(s, a)| a.gone() && s.row.superseded_by.is_none())
+        .count();
+    let back = gone + superseded;
+    if back == 0 || back == hits.len() {
+        return (hits, Demoted::default());
     }
-    // 안정 정렬 — false(남음) 가 앞, 무리 안의 순서는 그대로.
-    hits.sort_by_key(|(_, a)| a.gone());
-    (hits, gone)
+    // 안정 정렬 — false(지금의 사실) 가 앞, 무리 안의 순서는 그대로.
+    hits.sort_by_key(|(s, a)| a.gone() || s.row.superseded_by.is_some());
+    (hits, Demoted { gone, superseded })
 }
 
 /// 건드린 파일이 하나도 남지 않은 일지의 경로 (정렬) — 일지 화면이 접는 것.

@@ -140,12 +140,12 @@ pub fn tool_definitions() -> Value {
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "**이 프로젝트가 이미 쓰는 태그를 먼저 쓸 것** (journal_search 결과의 태그가 그 목록이다) — 매번 새 말을 지으면 태그 필터가 죽는다. 표기(대소문자·공백·밑줄)는 서버가 정규화하고, 기존 태그와 닮았으면 응답 `tag_hints` 로 알려주니 **다음 호출에 반영할 것**." },
                     "related": {
                         "type": "array",
-                        "description": "이어지는 과거 일지 링크 (journal_search 결과의 path 를 그대로). kind 는 blocks|blocked_by|followup|duplicate, 기본 followup",
+                        "description": "이어지는 과거 일지 링크 (journal_search 결과의 path 를 그대로). kind 는 blocks|blocked_by|followup|duplicate|supersedes, 기본 followup. **과거 일지의 결정을 뒤집었으면 supersedes** — 서버가 그 옛 일지에 superseded_by 를 적어, 다음 검색이 옛 결정을 뒤로 보내고 「뒤집혔다」고 말한다",
                         "items": {
                             "type": "object",
                             "properties": {
                                 "ref": { "type": "string", "description": ".oculpm/journal/ 기준 상대경로 (예: 20260522/Bugs/2050_bug_x.md). 앞의 `.oculpm/journal/` 은 붙여도 된다" },
-                                "kind": { "type": "string", "enum": ["blocks", "blocked_by", "followup", "duplicate"] }
+                                "kind": { "type": "string", "enum": ["blocks", "blocked_by", "followup", "duplicate", "supersedes"] }
                             },
                             "required": ["ref"]
                         }
@@ -671,6 +671,13 @@ fn journal_write(root: &Path, raw_args: &Value) -> Result<Value, String> {
     // A2 활성화 배선 — 앱 없이 플러그인만으로 기록이 시작된 저장소에도
     // `.oculpm/` 정체를 설명하는 README 가 생기게 한다 (있으면 불변, 실패 무해).
     crate::oculpm::readme::ensure_oculpm_readme(root);
+    // 뒤집은 옛 일지에 표시를 남긴다 — `warnings` 를 응답에 싣기 전에.
+    let superseded = self::related::mark_superseded(
+        root,
+        &format!("{workday}/{}/{file_name}", category_subdir(entry_type)),
+        &fm.related,
+        &mut warnings,
+    );
     let mut out = json!({
         "path": rel,
         "slug": slug,
@@ -684,6 +691,9 @@ fn journal_write(root: &Path, raw_args: &Value) -> Result<Value, String> {
     });
     if !received.is_empty() {
         out["received"] = json!(received);
+    }
+    if !superseded.is_empty() {
+        out["superseded"] = json!(superseded);
     }
     Ok(out)
 }
