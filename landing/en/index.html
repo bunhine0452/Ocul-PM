@@ -48,11 +48,12 @@
   "operatingSystem": "macOS, Windows, Linux",
   "url": "https://oculpm.com/en",
   "image": "https://oculpm.com/og-en.png",
-  "softwareVersion": "4.16.1",
+  "softwareVersion": "4.17.0",
   "inLanguage": "en",
   "description": "Not “all done” — a receipt. Every time a coding agent (Claude Code, Codex, Cursor, Gemini CLI) finishes, what it changed and the command that checked it are kept in your project folder as a Markdown receipt. Ocul unfolds only what isn't proven — failed check commands, entries without command evidence, changes no entry mentions. With Claude Code, turn recording on in the desktop app and add two plugin lines. The app calls no LLM, and there is no account, server or telemetry.",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "featureList": [
+    "Stale-record guards — hundreds of journal entries no longer read as today's truth to an agent. A .oculpm/.ignore file keeps past journals out of code search (ripgrep-based tools and VS Code search; give the path and they are still found), an entry that reverses an old decision (supersedes in related) makes journal_search send the old entry to the back and say what reversed it, and the rules file says the code wins where an entry and the code disagree",
     "Exceptions for the auto-mode era — actions Claude Code's auto mode denied show up as one row in Today's \"Needs your eyes\" (tool · first line of the command · reason, one row however many), and a background agent's question or an MCP input request count as waiting. A conversation that closes a plan item without running the plan's check command gets one nudge from the Stop hook, and files you only pulled no longer read as \"changed since the pass\". The plugin's MCP tools connect on Windows too.",
     "A terminal built for Claude Code — in Claude · Codex input Shift+Enter is a newline (still Enter in a shell or vim), a session is named after the conversation title Claude Code sends, and big output never freezes the window because it is read only as fast as the screen can draw it. Pastes and drops go in with control characters stripped, an image-only clipboard reaches Claude as a picture, and ⌘L sends the selected output to Claude. The app keeps a Claude Code theme file (~/.claude/themes/ocul.json) that matches Claude Code's colours to the Ocul terminal; you pick it with /theme inside Claude",
     "⌘J to the waiting session — longest-waiting first, press again for the next. If none is in this window it brings forward another project window that has one, and a notification that arrived while the window was in the background lands on that session. ⌘K now reaches terminal sessions (waiting first) · actions · Hangul initial-consonant search (ㅇㅈ → 작업 일지), and one-letter keys like j · k · v work on a Korean keyboard layout",
@@ -242,7 +243,7 @@
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="/en"><img src="/icon.svg" alt="" width="24" height="24" />Ocul</a>
-    <span class="nav-ver" data-version>v4.16.1</span>
+    <span class="nav-ver" data-version>v4.17.0</span>
     <nav class="nav-links" aria-label="Site">
       <a href="#screens">Screens</a>
       <a href="/wiki/en">Wiki</a>
@@ -265,7 +266,7 @@
       <button class="cmd two is-primary" type="button" data-copy="/plugin marketplace add bunhine0452/Ocul-PM&#10;/plugin install oculpm@oculpm" aria-label="Copy the two Claude Code plugin install lines"><code><span>/plugin marketplace add bunhine0452/Ocul-PM</span><span>/plugin install oculpm@oculpm</span></code><span class="copy">Copy both</span></button>
       <a class="btn" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-        <span class="lg">Get v4.16.1</span><span class="sub">macOS · free</span>
+        <span class="lg">Get v4.17.0</span><span class="sub">macOS · free</span>
       </a>
     </div>
     <div class="subrow">
@@ -274,7 +275,7 @@
         <a data-asset="_amd64.AppImage" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">Linux AppImage</a>
         <a data-asset="_amd64.deb" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">Linux .deb</a>
       </p>
-      <a class="whatsnew" href="#updates"><span class="ap-new">New</span>&nbsp; v4.16.1 — 78 fixes across the terminal, locks and agent tools</a>
+      <a class="whatsnew" href="#updates"><span class="ap-new">New</span>&nbsp; v4.17.0 — Old journal entries no longer read as today's truth</a>
     </div>
 
     <div class="stage" id="screens" data-app>
@@ -436,10 +437,10 @@ AGENTS.md     <span class="dim">the one rules file agents read</span></pre>
     <h2 id="updates-h">This app is built with this app.</h2>
     <p class="intro">This repository's <b>1,083 entries, 99 plans and 154 releases</b> were recorded with Ocul. The history below comes from those entries.</p>
     <ul class="releases">
+      <li class="rel"><span class="ver">v4.17.0</span><div><h3>Old journal entries no longer read as today's truth</h3><p>Three places where a pile of journals could mislead an agent are closed. Ocul writes a <code>.oculpm/.ignore</code> so code search stops mixing past journals in with the code (give the path and it still finds them), and when a new entry says it reversed an old decision, <code>journal_search</code> sends the old entry to the back and says what reversed it. The rules file gains one paragraph: an entry is a record of that day, and where it disagrees with the code, the code is right.</p></div></li>
       <li class="rel"><span class="ver">v4.16.1</span><div><h3>78 fixes across the terminal, locks and agent tools</h3><p>No new features — defects confirmed by re-reading the code area by area. "Run in terminal" now reaches Claude under nushell and csh, and a working session is closed only after asking. A broken lock file no longer keeps a project from opening, and links inside a journal no longer navigate the app away. Diff says so when only a file's permissions changed, and the agent's <code>journal_search</code> and <code>plan_status</code> get dates and paging right.</p></div></li>
       <li class="rel"><span class="ver">v4.16.0</span><div><h3>Four small fixes: non-repo folders and a doubled line</h3><p>No new features — four deferred defects fixed. Today no longer shows a "Copy receipt" button that could only fail in folders that are not git repositories. The "To fix" line at the top of Settings lists only the cause when the plugin is off. The agent's <code>plan_update</code> no longer writes to the side log file when it backs out, and reaching the same repository through two spellings of its path launches git once.</p></div></li>
       <li class="rel"><span class="ver">v4.15.0</span><div><h3>Flags weakened checks, and a keyboard-first new look</h3><p>A change that adds <code>.skip</code> to a test or <code>|| true</code> to CI shows up as "Weakened" in Today and in the PR receipt, even when the check passes. A <code>git push</code> or deploy that no journal mentions is pointed out too. ⌘E takes you to the next thing to look at, and Diff opens with the branch and one pre-merge line. A journal can reopen the conversation that wrote it, and all five screens share larger type, one ground and keycap hints along the bottom of the window.</p></div></li>
-      <li class="rel"><span class="ver">v4.14.0</span><div><h3>Words checked against deeds, and a new Today</h3><p>When a journal says a command passed but the conversation never ran it, Ocul points it out, and a GitHub Action leaves one receipt comment on each pull request. Today opens with the count of things to check and the last 7 days, and a small sky in the top-right corner shows the project's state: rain when something failed, clear when nothing waits. A line of real outside weather appears only if you turn it on in settings (off by default); then only the coordinates of the place you pick go to a weather server.</p></div></li>
     <p class="more"><a href="/changelog">Full changelog</a><a href="https://github.com/bunhine0452/Ocul-PM/releases" target="_blank" rel="noreferrer">GitHub releases</a></p>
   </div>
 </section>
@@ -488,7 +489,7 @@ AGENTS.md     <span class="dim">the one rules file agents read</span></pre>
       <button class="cmd two is-primary" type="button" data-copy="/plugin marketplace add bunhine0452/Ocul-PM&#10;/plugin install oculpm@oculpm" aria-label="Copy the two Claude Code plugin install lines"><code><span>/plugin marketplace add bunhine0452/Ocul-PM</span><span>/plugin install oculpm@oculpm</span></code><span class="copy">Copy both</span></button>
       <a class="btn" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-        <span class="lg">Get v4.16.1</span><span class="sub">free · auto-updates</span>
+        <span class="lg">Get v4.17.0</span><span class="sub">free · auto-updates</span>
       </a>
       <a class="btn" href="mailto:bunhine0452@gmail.com?subject=%5BOcul-PM%5D%20Enterprise%20%2F%20Partnership">Teams &amp; partnerships</a>
     </div>
@@ -497,7 +498,7 @@ AGENTS.md     <span class="dim">the one rules file agents read</span></pre>
       <a data-asset="_amd64.AppImage" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">Linux AppImage</a>
       <a data-asset="_amd64.deb" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">Linux .deb</a>
     </p>
-    <p class="cta-ver">v4.16.1 — macOS · Windows · Linux (beta)</p>
+    <p class="cta-ver">v4.17.0 — macOS · Windows · Linux (beta)</p>
   </div>
 </section>
 </main>
