@@ -15,8 +15,10 @@ import { useT, type I18nKey } from "@/i18n";
 import { relativeTime } from "@/lib/format";
 import type { Arrived, LocalOnly } from "@/lib/bindings";
 import { Num } from "./todayFormat";
+import type { TodaySplit } from "./todayModel";
 import type { LiveSession } from "./useLiveSessions";
 import { QUIET_MINUTES } from "./useLiveSessions";
+import { Pin } from "@/features/map/Pin";
 import { rowProps, type RowNav } from "./todayRowText";
 
 /**
@@ -79,7 +81,7 @@ export function QuietRow({
     .join(" · ");
   return (
     <li {...rowProps(nav)} className="tdy-row tdy-live" data-kind="live" aria-label={`${t("today.live.chip")}: ${agentOf(first)} · ${quiet}`}>
-      <span className="chip hairline">{t("today.live.chip")}</span>
+      <Pin tone="plain" />
       <div className="tdy-row-t">
         <div className="tdy-row-title" title={sessions.map((s) => `${agentOf(s)} · ${quietWords(t, s, now)}`).join("\n")}>
           {agentOf(first)} · <span className="tdy-warn">{quiet}</span>
@@ -88,14 +90,14 @@ export function QuietRow({
         <div className="tdy-meta" title={meta}>
           {meta}
         </div>
+        {term ? (
+          <div className="tdy-acts">
+            <button type="button" className="btn ghost quiet sm" onClick={() => onShowTerminal(term.id)}>
+              {t("today.check.openTerminal")}
+            </button>
+          </div>
+        ) : null}
       </div>
-      {term ? (
-        <div className="tdy-acts">
-          <button type="button" className="btn ghost quiet sm" onClick={() => onShowTerminal(term.id)}>
-            {t("today.check.openTerminal")}
-          </button>
-        </div>
-      ) : null}
     </li>
   );
 }
@@ -112,10 +114,22 @@ function NumLink({ k, n, title, onClick }: { k: I18nKey; n: number; title: strin
   );
 }
 
+/** 내 차례 — 계획에 적힌 사람 몫. 날마다 바뀌는 예외가 아니라 머리의 수 하나로만 서고, 누르면 그 계획으로 간다. */
+export function TodayMine({ mine, onOpenPlan }: { mine: TodaySplit["mine"]; onOpenPlan: (planId: string) => void }) {
+  const { t } = useT();
+  const n = mine.reduce((sum, m) => sum + m.items.length, 0);
+  if (n === 0) return null;
+  return (
+    <span className="tdy-sync tdy-mine">
+      <NumLink k="today.nums.mine" n={n} title={t("today.mine.line", { p: mine.length, n })} onClick={() => onOpenPlan(mine[0].planId)} />
+    </span>
+  );
+}
+
 /**
  * 머리의 숫자 말 끝에 붙는 조용한 링크 하나 (12-13) — 다른 기기와 주고받은 것.
  *
- * 예전 날짜 줄의 수 넷(11-15) 가운데 다른 자리에서 닿지 않는 것만 남았다: 「내 차례」 는 계획 묶음의 머리로,
+ * 예전 날짜 줄의 수 넷(11-15) 가운데 다른 자리에서 닿지 않는 것만 남았다: 「내 차례」 는 바로 앞의 수로(`TodayMine`),
  * 「닫을 계획」 은 계획 화면 목록의 「닫을 계획」 무리로 갔다. 남은 셋은 한 자리를 나눠 쓴다 — 이 기기에만 있는
  * 기록(커밋 안 한 것과 안 올린 커밋에 든 것, 백엔드가 겹치는 파일은 한 번만 센다)이 앞이고, 없으면 오늘 받아 온
  * 일지, 그것도 없으면 주고받은 지 하루가 넘었을 때 그 날수. 기록은 없고 안 올린 커밋만 있으면 그 커밋 수를 말한다.

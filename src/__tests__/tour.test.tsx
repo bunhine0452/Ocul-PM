@@ -35,8 +35,9 @@ describe("처음 쓰는 법", () => {
     expect(screen.getByText(t("tour.page", { n: 1, total: 4 }))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: t("tour.next") }));
     expect(screen.getByText(t("tour.p2.title"))).toBeInTheDocument();
-    // 다섯 화면이 단축키와 함께.
-    for (const key of ["⌘1", "⌘5"]) expect(screen.getByText(key)).toBeInTheDocument();
+    // 화면 셋이 단축키와 함께, 동네를 바꾸는 자리도.
+    expect(screen.getByText(t("tour.p2.place"))).toBeInTheDocument();
+    for (const key of ["⌘1", "⌘3"]) expect(screen.getByText(key)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: t("tour.prev") }));
     expect(screen.getByText(t("tour.p1.title"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: t("tour.next") }));

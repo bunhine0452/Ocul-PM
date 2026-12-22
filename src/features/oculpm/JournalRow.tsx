@@ -118,10 +118,10 @@ function exceptionWords(entry: JournalEntrySummary, t: ReturnType<typeof useT>["
   return out;
 }
 
-/** 영수증 줄의 낱말 — 실패한 채 끝난 확인(호박) · 이 줄이 일지가 아니라는 「자동」(회색). */
-function receiptWords(receipt: ConversationReceipt, t: ReturnType<typeof useT>["t"]): Array<{ text: string; warn: boolean; title?: string }> {
+/** 영수증 줄의 낱말 — 실패한 채 끝난 확인(빨강, 오늘 판과 같은 색) · 이 줄이 일지가 아니라는 「자동」(회색). */
+function receiptWords(receipt: ConversationReceipt, t: ReturnType<typeof useT>["t"]): Array<{ text: string; warn: boolean; bad?: boolean; title?: string }> {
   const auto = { text: t("receipt.auto"), warn: false, title: t("receipt.autoTitle") };
-  return checksState(receipt) === "fail" ? [{ text: t("receipt.fail"), warn: true }, auto] : [auto];
+  return checksState(receipt) === "fail" ? [{ text: t("receipt.fail"), warn: false, bad: true }, auto] : [auto];
 }
 
 export const JournalRow = memo(function JournalRow({
@@ -146,7 +146,7 @@ export const JournalRow = memo(function JournalRow({
       .filter(Boolean)
       .join(" · "),
   ].join("\n");
-  const words = receipt ? receiptWords(receipt, t) : exceptionWords(entry, t);
+  const words: ReturnType<typeof receiptWords> = receipt ? receiptWords(receipt, t) : exceptionWords(entry, t);
   return (
     <div
       role="option"
@@ -162,7 +162,7 @@ export const JournalRow = memo(function JournalRow({
       </span>
       <span className="jl-mk">
         {words.map((w) => (
-          <span key={w.text} className={w.warn ? "is-warn" : undefined} title={w.title}>
+          <span key={w.text} className={w.bad ? "is-bad" : w.warn ? "is-warn" : undefined} title={w.title}>
             {w.text}
           </span>
         ))}

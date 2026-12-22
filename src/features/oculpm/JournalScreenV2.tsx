@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorCard } from "@/components/ErrorCard";
+import { ArrowLeft } from "@/components/Icons";
 import { KeyHints } from "@/components/KeyHints";
 import { Toolbar } from "@/components/Toolbar";
 import { SkeletonList } from "@/components/ui/Skeleton";
+import { useMapFocus } from "@/features/map/mapFocus";
+import { useDayFiles } from "@/features/map/useMapData";
 import { oculpmApi } from "@/api/oculpm";
 import { receiptsApi } from "@/api/receipts";
 import type { ConversationReceipt, EntryFilters, JournalEntrySummary } from "@/lib/bindings";
@@ -35,7 +38,7 @@ import "./journal.css";
 /** 시험이 화면 사이에 남은 모듈 기억을 비운다 (`journalMemory`). */
 export { __resetJournalMemory } from "./journalMemory";
 
-// 작업 일지 (4.0) — 왼쪽 목록 + 오른쪽 상세. 일지 검색은 이 화면이 집이다 (검색 화면은 사라졌다).
+// 지난 작업 (4.0 작업 일지 → 12-22 지도의 판) — 한 칸이다: 목록이거나, 고른 일지의 상세거나. 일지 검색은 이 화면이 집이다 (검색 화면은 사라졌다).
 //
 // 목록은 평소 최근 14일이고, 「전체」 · 필터 · 검색을 걸면 전체 기간으로 넓어진다. 「검증 없음」 은 화면이
 // 거르는 필터다 — 결함·기능·리팩토링인데 검증 칸에 돌린 명령이 없고 사람의 읽음도 없는 일지.
@@ -45,6 +48,8 @@ export { __resetJournalMemory } from "./journalMemory";
 // ⌘↩(Claude 에게 보내기)만 수식키 조합이라 창에서 듣는다.
 // 화면 순서는 `visibleOrder` 하나가 정한다 — 그리기 · 이동 · 자동 선택이 같은 줄을 본다.
 
+const NO_PATHS: readonly string[] = [];
+
 interface JournalScreenV2Props {
   projectId: number;
   /** Current workday key (YYYYMMDD). */
@@ -52,15 +57,12 @@ interface JournalScreenV2Props {
   oculpmReady: boolean;
   /** 변경 화면으로 건너가 이 일지의 파일을 연다. */
   onOpenDiff: (entry: JournalEntrySummary) => void;
-  /** One-shot: Today 에서 건너온 일지의 relative_path — 열어서 고른다. */
-  focusPath: string | null;
-  /** 초점을 적용했으니 부모가 비워도 된다. */
-  onFocusConsumed: () => void;
   /** One-shot: 계획의 📓 에서 건너온 일지 — 14일 창 밖이어도 그날 목록에서 찾아 연다. */
   openEntryPath?: string | null;
   onOpenEntryConsumed?: () => void;
-  /** 계획에서 건너왔을 때 「계획으로 돌아가기」 가 가는 곳. */
+  /** 오늘 · 계획에서 건너왔을 때 돌아갈 곳과 그 이름. */
   onReturnToOrigin?: () => void;
+  returnLabel?: string;
   /** 이 탭이 화면에 보이는가 — 비활성 탭도 마운트된 채라 창 전역 인텐트는 활성 탭만 듣는다. */
   active?: boolean;
 }
@@ -83,11 +85,10 @@ export function JournalScreenV2({
   todayKey,
   oculpmReady,
   onOpenDiff,
-  focusPath,
-  onFocusConsumed,
   openEntryPath,
   onOpenEntryConsumed,
   onReturnToOrigin,
+  returnLabel,
   active = true,
 }: JournalScreenV2Props) {
   const { t, lang } = useT();
@@ -112,6 +113,8 @@ export function JournalScreenV2({
   // 목록 밖에서 연 일지(14일 창 밖 등) — 목록이 갱신돼도 그 일지를 지키고, 목록에서 다른 줄을 고르면 풀린다.
   const [pinned, setPinned] = useState<JournalEntrySummary | null>(null);
   const [fromExternal, setFromExternal] = useState(false);
+  // 판은 한 칸이다(12-22) — 목록이거나, 고른 일지의 상세거나. 상세는 가려진 동안에도 서 있어 v 가 목록에서도 듣는다.
+  const [reading, setReading] = useState(false);
   // 사라진 코드의 일지 — 사람이 연 날만 열린다. 선택이 나가도 닫히지 않는다.
   const [openedDays, setOpenedDays] = useState<ReadonlySet<string>>(() => new Set());
   // 방금 읽음을 바꾼 일지 — 디스크가 다시 읽히기 전에 「검증 없는 것만」 목록에 반영한다.
@@ -220,7 +223,19 @@ export function JournalScreenV2({
     revealRef.current = opts?.pin && entry ? entry.relative_path : null;
   }, []);
   // 줄 누름 — 고정된 함수라야 memo 줄이 다시 그려지지 않는다.
-  const onSelectRow = useCallback((entry: JournalEntrySummary) => choose(entry), [choose]);
+  const onSelectRow = useCallback(
+    (entry: JournalEntrySummary) => {
+      choose(entry);
+      setReading(true);
+    },
+    [choose],
+  );
+  // 고른 일지가 손댄 파일로 지도가 간다 — 목록에서 옮겨 다닐 때도 같다.
+  const dayFiles = useDayFiles(projectId, selected?.workday ?? null, selected != null);
+  const seen = selected
+    ? (receiptAt.get(selected.relative_path)?.files ?? dayFiles.get(selected.relative_path) ?? NO_PATHS)
+    : NO_PATHS;
+  useMapFocus(selected && seen.length > 0 ? { key: selected.relative_path, paths: seen, route: true, fly: true } : null);
   const onToggleDay = useCallback((workday: string, open: boolean) => {
     setOpenedDays((prev) => {
       const next = new Set(prev);
@@ -259,7 +274,7 @@ export function JournalScreenV2({
   // 목록이 자리 잡으면 첫 줄을 고른다 — 오른쪽이 빈 채로 시작하지 않게. 고른 줄이 목록에서 빠지면
   // 같은 자리(끝이었으면 바로 위)의 줄을 고른다. 갱신 중(`loading`)에는 옛 목록을 보고 판단하지 않는다.
   useEffect(() => {
-    if (loading || !days || openEntryPath || focusPath) return;
+    if (loading || !days || openEntryPath) return;
     if (selectedPath && (pinned?.relative_path === selectedPath || allEntries.some((e) => e.relative_path === selectedPath))) return;
     const i = Math.min(lastIndexRef.current, order.length - 1);
     const next = i >= 0 ? order[i] : null;
@@ -273,7 +288,7 @@ export function JournalScreenV2({
       if (at && at !== document.body) return;
       if (!focusRow(listRef.current, next?.relative_path ?? null)) splitRef.current?.focus({ preventScroll: true });
     });
-  }, [loading, days, allEntries, order, selectedPath, pinned, openEntryPath, focusPath, choose]);
+  }, [loading, days, allEntries, order, selectedPath, pinned, openEntryPath, choose]);
 
   // 앱이 켜 있는 동안 기억한다 — 화면을 떠났다 돌아오면 같은 일지 · 같은 자리.
   useEffect(() => {
@@ -302,8 +317,10 @@ export function JournalScreenV2({
           const { rows } = await receiptsApi.recent(projectId);
           const hit = rows.find((r) => r.conversation === conversation);
           if (isCancelled()) return;
-          if (hit) choose(receiptEntry(hit, t("receipt.untitled")), { pin: true, external });
-          else toast.warning(t("journal.linkNotFound"));
+          if (hit) {
+            choose(receiptEntry(hit, t("receipt.untitled")), { pin: true, external });
+            setReading(true);
+          } else toast.warning(t("journal.linkNotFound"));
           return;
         }
         if (!/^\d{8}$/.test(workday)) {
@@ -316,8 +333,10 @@ export function JournalScreenV2({
         const hit =
           list.find((e) => e.relative_path === path) ??
           list.find((e) => e.relative_path.split("/").pop() === base);
-        if (hit) choose(hit, { pin: true, external });
-        else toast.warning(t("journal.linkNotFound"));
+        if (hit) {
+          choose(hit, { pin: true, external });
+          setReading(true);
+        } else toast.warning(t("journal.linkNotFound"));
       } catch {
         if (!isCancelled()) toast.warning(t("journal.linkOpenFailed"));
       }
@@ -336,17 +355,6 @@ export function JournalScreenV2({
     };
   }, [openEntryPath, openByPath, onOpenEntryConsumed]);
 
-  useEffect(() => {
-    if (!focusPath) return;
-    let cancelled = false;
-    void openByPath(focusPath, false, () => cancelled).finally(() => {
-      if (!cancelled) onFocusConsumed();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [focusPath, openByPath, onFocusConsumed]);
-
   // 오늘의 「N건 더」 가 「검증 없는 것만」 을 켜고 그날을 실어 보냈다(`onlyMissing.ts`) — 설 때 회수하고, 서 있는 동안
   // 온 요청은 구독으로 받는다. 거르기는 그대로 이 화면의 지역 상태다(다음에 열면 「전체」 로 시작한다).
   useEffect(() => {
@@ -363,10 +371,17 @@ export function JournalScreenV2({
 
   // Enter 로 고른 일지 — 새 상세가 선 다음에 포커스를 넘긴다.
   useEffect(() => {
-    if (!focusDetailRef.current || !selected) return;
+    if (!focusDetailRef.current || !selected || !reading) return;
     focusDetailRef.current = false;
     detailRef.current?.focus({ preventScroll: true });
-  }, [selected]);
+  }, [selected, reading]);
+  const backToList = useCallback(() => {
+    setReading(false);
+    // 목록이 다시 보인 다음에 — 가려진 줄은 포커스를 받지 않는다.
+    requestAnimationFrame(() => {
+      if (!focusRow(listRef.current, selectedPath)) splitRef.current?.focus({ preventScroll: true });
+    });
+  }, [selectedPath]);
 
   // 고른 줄이 목록에서 보이게 — 키보드로 옮기거나 다른 화면에서 건너왔을 때.
   useEffect(() => {
@@ -485,7 +500,7 @@ export function JournalScreenV2({
     if (key === "Escape" && el.closest(".jd")) {
       // 상세에서 목록으로 — Enter 의 반대 방향.
       e.preventDefault();
-      focusRow(listRef.current, selectedPath);
+      backToList();
       return;
     }
     if (key === "/") {
@@ -521,11 +536,12 @@ export function JournalScreenV2({
       if (!row) return;
       e.preventDefault();
       const hit = allEntries.find((x) => x.relative_path === row.dataset.path);
+      focusDetailRef.current = true;
+      setReading(true);
       if (hit && hit.relative_path !== selectedPath) {
         // 상세는 일지마다 새로 선다(`key`) — 새 상세가 선 뒤에 포커스를 넘긴다.
-        focusDetailRef.current = true;
         choose(hit);
-      } else detailRef.current?.focus({ preventScroll: true });
+      }
     }
   };
 
@@ -647,7 +663,7 @@ export function JournalScreenV2({
           <div className="page">{firstDay}</div>
         </div>
       ) : (
-        <div className="jl-split" ref={splitRef} tabIndex={-1} onKeyDown={onKeyDown}>
+        <div className="jl-split" data-reading={reading && selected ? "" : undefined} ref={splitRef} tabIndex={-1} onKeyDown={onKeyDown}>
           <div className="jl-col">
             <JournalHead
               searchRef={searchRef}
@@ -678,7 +694,6 @@ export function JournalScreenV2({
               rank={rank}
               onRank={setRank}
               countText={countText}
-              onBack={fromExternal ? onReturnToOrigin : undefined}
             />
             <JournalList
               views={vis.views}
@@ -722,24 +737,30 @@ export function JournalScreenV2({
                 그대로다 — 키를 바꾸면 사전의 「journal.keysHint」 도. */}
             <KeyHints className="jl-keys" text={t("journal.keysHint")} />
           </div>
-          {picked ? (
-            <ReceiptDetail key={picked.conversation} ref={detailRef} projectId={projectId} receipt={picked} actionsRef={detailActions} />
-          ) : selected && !conversationOfPath(selected.relative_path) ? (
-            <JournalDetail
-              key={selected.relative_path}
-              ref={detailRef}
-              projectId={projectId}
-              entry={selected}
-              planLinks={planLinks.get(selected.relative_path) ?? []}
-              onOpenDiff={onOpenDiff}
-              onOpenRelated={(p) => void openByPath(p, false, () => false)}
-              actionsRef={detailActions}
-              onVerifiedChange={onVerifiedChange}
-              receipts={receipts}
-            />
-          ) : (
-            <div className="jd-empty">{t("journal.pickOne")}</div>
-          )}
+          <div className="jl-read">
+            <button type="button" className="jl-back" onClick={fromExternal && onReturnToOrigin ? onReturnToOrigin : backToList}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              {fromExternal && onReturnToOrigin ? returnLabel : t("journal.backToList")}
+            </button>
+            {picked ? (
+              <ReceiptDetail key={picked.conversation} ref={detailRef} projectId={projectId} receipt={picked} actionsRef={detailActions} />
+            ) : selected && !conversationOfPath(selected.relative_path) ? (
+              <JournalDetail
+                key={selected.relative_path}
+                ref={detailRef}
+                projectId={projectId}
+                entry={selected}
+                planLinks={planLinks.get(selected.relative_path) ?? []}
+                onOpenDiff={onOpenDiff}
+                onOpenRelated={(p) => void openByPath(p, false, () => false)}
+                actionsRef={detailActions}
+                onVerifiedChange={onVerifiedChange}
+                receipts={receipts}
+              />
+            ) : (
+              <div className="jd-empty">{t("journal.pickOne")}</div>
+            )}
+          </div>
         </div>
       )}
 

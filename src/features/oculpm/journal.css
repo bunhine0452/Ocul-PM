@@ -1,25 +1,19 @@
 /* ============================================================
-   journal.css — 작업 일지 화면 (4.0): 왼쪽 목록 + 오른쪽 상세
+   journal.css — 지난 작업: 지도 위의 판 (12-22, 그 전에는 왼쪽 목록 + 오른쪽 상세)
 
-   두 칸이다. 목록은 날짜 머리 아래 한 줄이 한 건이고, 상세는 고른 한 건의
-   **믿을 근거**(검증 상자)와 **실제로 바뀐 것**(인라인 diff)을 한 장에 놓는다.
-   화면 크기는 에이전트가 한 양이 아니라 사람이 볼 것에 비례한다 — 하루에 60건이
-   쌓여도 같은 두 칸이다. 증거가 선 일지는 한 줄로 접히고, 예외(검증 없음 · 미완료 ·
-   중단 · 파싱 경고)만 두 줄에 이유 칩을 단다(11-15).
-
-   계획 화면과 같은 뼈대다(11-15): 목록 칸 폭 `--panel-w`, 문서 여백 24, 고른 줄은
-   면(--bg-active)만 — 굵기는 바꾸지 않는다. 색은 예외 칩(warn)만 말한다.
+   한 칸이다. 목록에서 한 건을 고르면 그 자리에 상세가 서고, 지도는 그 작업이 손댄 파일로 간다. 상세는 고른 한 건의
+   **믿을 근거**(검증 상자)와 **실제로 바뀐 것**(인라인 diff)을 한 장에 놓는다. 증거가 선 일지는 한 줄로 접히고,
+   예외(검증 없음 · 미완료 · 중단 · 파싱 경고)만 이유를 단다. 색은 예외만 말한다.
    ============================================================ */
 
 .jl-split { flex: 1; min-height: 0; display: flex; outline: none; }
 
-/* ── 왼쪽: 목록 칸 = 거르는 한 줄(찾기 · 기간 ▾ · 종류 ▾ · 검증 없음만) + 원장 목록 ─────────────── */
-/* 바탕은 문서와 같은 화면 바탕 하나다(12-13 시안 2판) — 칸은 머리카락 선 하나로만 갈린다. */
-.jl-col {
-  width: var(--panel-w); max-width: 45%; flex: none; min-height: 0;
-  display: flex; flex-direction: column;
-  border-right: 1px solid var(--sep); background: var(--bg-content);
-}
+/* 목록이거나 상세거나 — 상세는 가려진 동안에도 서 있다(목록에서 v 로 읽음 표시가 된다). */
+.jl-split:not([data-reading]) > .jl-read,
+.jl-split[data-reading] > .jl-col { display: none; }
+
+/* ── 목록 = 거르는 한 줄(찾기 · 기간 ▾ · 종류 ▾ · 검증 없음만) + 원장 목록 ─────────────── */
+.jl-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-content); }
 /* 머리 — 한 줄(12-13): 찾기칸이 남는 폭을 채우고, 기간 · 종류는 ▾ 로 여는 작은 단추, 「검증 없음만」 은 눌린 단추.
    예전 세 줄(검색 · 기간 / 종류 다섯 칸 / 거르기)은 목록 칸 320 에서 종류가 두 줄로 꺾였다. 숫자 한 줄은 거를 때만
    그 아래에 선다. */
@@ -80,14 +74,14 @@
    증거가 선 일지는 아무 표시도 없다 — 통과는 조용하다(영수증 규칙 1). 줄 사이는 머리카락 선, 고른 줄은 면만(굵기 고정). */
 .jl-item {
   display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: start;
-  padding: var(--space-2) var(--space-1); border-radius: var(--radius-s);
+  position: relative; padding: var(--space-2) var(--space-1); border-radius: var(--radius-s);
   color: var(--text); cursor: pointer; outline: none;
   transition: background-color var(--dur-1) var(--ease-out);
 }
-.jl-item + .jl-item { box-shadow: 0 -1px 0 var(--sep); }
+.jl-item + .jl-item::before { content: ""; position: absolute; inset: 0 var(--space-1) auto; height: 1px; background: var(--sep); }
 .jl-item:hover { background: var(--bg-hover); }
 .jl-item[aria-selected="true"] { background: var(--bg-active); }
-.jl-item:is(:hover, [aria-selected="true"]), .jl-item:is(:hover, [aria-selected="true"]) + .jl-item { box-shadow: none; }
+.jl-item:is(:hover, [aria-selected="true"])::before, .jl-item:is(:hover, [aria-selected="true"]) + .jl-item::before { background: transparent; }
 .jl-item:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
 /* 시각은 기계 글씨 — 왼쪽 고정 칸이라 줄마다 세로로 맞는다(영수증 규칙 2). 제목 첫 줄의 높이에 맞춘다. */
 .jl-when {
@@ -99,10 +93,11 @@
   min-width: 0; font-size: var(--fs-6); line-height: var(--lh-snug); overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
-/* 예외 낱말 — 증거 · 상태 · 파싱. 색은 예외(호박)에만, 상태 이름(열림 · 중단)은 회색. */
-.jl-mk { display: flex; flex-direction: column; align-items: flex-end; padding-right: var(--space-1); }
+/* 예외 낱말 — 증거 · 상태 · 파싱. 색은 예외에만(실패는 빨강, 그 밖은 호박), 상태 이름(열림 · 중단)은 회색. */
+.jl-mk { display: flex; gap: var(--space-3); padding-right: var(--space-1); }
 .jl-mk > span { font-size: var(--fs-4); font-weight: var(--fw-strong); line-height: 22px; white-space: nowrap; color: var(--text-2); }
 .jl-mk > .is-warn { color: var(--warn-text); }
+.jl-mk > .is-bad { color: var(--danger-text); }
 /* 통과 ✓ — 증거 표시(`EvidenceMark`)의 조용한 쪽. 오늘의 원장 줄도 같은 모양을 쓴다. */
 .jl-ok { display: inline-flex; align-items: center; flex: none; color: var(--text-2); }
 /* 검색 발췌 — 제목 아래 한 줄. 맞은 낱말은 굵게만, 색은 없다. */
@@ -116,14 +111,24 @@
 .jl-keys { flex: none; padding: var(--space-5) var(--space-6); }
 .jl-empty { padding: var(--space-6) var(--space-1); font-size: var(--fs-4); color: var(--text-2); }
 
-/* ── 오른쪽: 상세 ─────────────────────────────────────────────────────────── */
+/* ── 상세 ─────────────────────────────────────────────────────────── */
+.jl-read { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+/* 떠나온 곳으로 — 판의 탭과 같은 세로선에 선다. */
+.jl-back {
+  flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-2);
+  height: var(--ctl-4); margin: var(--space-3) var(--space-5) 0; padding: 0 var(--space-4) 0 var(--space-3);
+  border: 0; border-radius: var(--radius-s); background: none; color: var(--text-2);
+  font: inherit; font-size: var(--fs-4); font-weight: var(--fw-label); cursor: pointer;
+}
+.jl-back:hover { background: var(--bg-hover); color: var(--text); }
+.jl-back:focus-visible { outline-offset: var(--focus-offset-inset); }
 /* 읽기 폭 열 하나 — 머리 · 검증 · 본문 · diff · 관련이 같은 끝선에서 멈춘다. 자식은 줄어들지 않는다:
    `.jd` 는 높이가 정해진 flex 열이라, overflow 가 hidden 인 상자(검증 · diff)는 자동 최소 높이가 0 이
    되고 긴 본문에 밀려 7px · 30px 로 눌렸다(11-15).
    바탕은 화면 바탕 하나다(12-13 시안 2판) — 문서가 흰 종이(--bg-card)로 뒤집히지 않고, 기계 판만 --bg-inset. */
 .jd {
   flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--space-8) calc(2 * var(--space-8)); outline: none;
+  padding: var(--space-5) var(--space-8) var(--space-8); outline: none;
   display: flex; flex-direction: column; gap: var(--space-7);
   background: var(--bg-content);
 }
@@ -273,28 +278,12 @@
 .jd-prose th, .jd-prose td { border: 1px solid var(--sep); padding: var(--space-2) var(--space-4); text-align: left; vertical-align: top; }
 .jd-prose th { background: var(--bg-inset); font-weight: var(--fw-strong); }
 
-/* 좁은 창(≤900, 12-13) — 목록이 위(줄 수로 정한 높이), 본문이 아래. 760 창에서 옆으로 서면 목록 칸이 232 로 줄어 제목 13건이
-   전부 잘리고 거르는 줄이 두 줄로 꺾였다 — 위로 쌓으면 목록 줄이 창 폭을 다 써 제목이 온전히 서고, 본문(검증 판)도
-   창 폭을 쓴다. 640 아래는 문서 여백을 줄이고 검증 판의 결과를 명령 아래로 내린다. */
-/* 목록의 높이는 창의 몇 % 가 아니라 **줄 수**다(12-13 화면 측정) — 40% 일 때 760 창에서 목록이 130px 쯤이라 셋째 줄이
-   글자 한가운데서 잘렸다. 날짜 머리 하나 + 한 줄짜리 줄 다섯(낮은 창은 셋)에 맞춘다: 맨 위에 섰을 때 마지막 줄이 칸 끝에서
-   끝난다. 제목이 두 줄인 줄 · 예외 낱말이 둘인 줄은 더 높아 그때는 어긋날 수 있다. 줄 높이 = 위아래 여백 + 시각 칸 22. */
-@media (max-width: 900px) {
-  .jl-split { flex-direction: column; }
-  .jl-col { width: auto; max-width: none; border-right: 0; border-bottom: 1px solid var(--sep); }
-  .jl-list {
-    --jl-dayh-h: calc(var(--space-5) + var(--space-2) + var(--fs-6) * var(--lh-tight) + 1px);
-    --jl-row-h: calc(var(--space-2) * 2 + 22px);
-    flex: 0 1 auto; max-height: calc(var(--jl-dayh-h) + var(--space-1) + var(--jl-row-h) * 5);
-  }
-  .jl-keys { display: none; }
-}
-@media (max-width: 900px) and (max-height: 640px) {
-  .jl-list { max-height: calc(var(--jl-dayh-h) + var(--space-1) + var(--jl-row-h) * 3); }
-}
-@media (max-width: 640px) {
-  .jd { padding: var(--space-6) var(--space-6); }
+/* 판이 좁으면 검증 판의 결과를 명령 아래로 내린다. */
+@container screen (max-width: 640px) {
   .jd-vrow { grid-template-columns: minmax(0, 1fr) 22px; row-gap: 2px; }
   .jd-vo { grid-column: 1; grid-row: 2; }
   .jd-vk { grid-row: 1 / span 2; grid-column: 2; }
+}
+@container screen (max-width: 460px) {
+  .jd { padding-inline: var(--space-6); }
 }

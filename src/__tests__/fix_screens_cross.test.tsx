@@ -149,7 +149,7 @@ describe("SCR-05 — Today's 'N more' counts that day, and the journal stands on
     jfx.allPeriod = [...todayRows, ...olderRows];
     const { container } = render(
       <WorkspaceProvider projectId={1}>
-        <JournalScreenV2 projectId={1} todayKey={WORKDAY} oculpmReady onOpenDiff={vi.fn()} focusPath={null} onFocusConsumed={vi.fn()} />
+        <JournalScreenV2 projectId={1} todayKey={WORKDAY} oculpmReady onOpenDiff={vi.fn()} />
       </WorkspaceProvider>,
     );
     await waitFor(() => expect(rows(container)).toBe(8));

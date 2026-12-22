@@ -86,15 +86,15 @@ describe("the row on Today", () => {
     fx.weakened = FILES;
     const { onNavigate } = renderToday(<DiffTarget />);
     const row = await weakenedRow();
-    const chip = row.querySelector(".chip");
-    expect(chip?.textContent).toBe(t("today.check.kind.weakened"));
-    expect(chip?.className).toContain("warn");
+    const kind = row.querySelector(".tdy-kind");
+    expect(kind?.textContent).toBe(t("today.check.kind.weakened"));
+    expect(kind?.getAttribute("data-tone")).toBe("warn");
     expect(within(row).getByText(t("today.check.weakenedTitle"))).toBeInTheDocument();
     // 하나뿐이면 편 볼 것 — 메타는 머리의 출처 자리에 선다(12-13).
     const meta = row.querySelector(".tdy-meta, .tdy-f-src");
     const what = [t("today.weakened.skip", { n: 2 }), t("today.weakened.shrink", { n: 14 }), t("today.weakened.swallow", { n: 1 })];
     const files = t("today.check.moreFiles", { first: ".github/workflows/ci.yml", n: 1 });
-    expect(meta?.textContent).toBe([...what, files].join(" · "));
+    expect(meta?.textContent).toBe([kind?.textContent, ...what, files].join(" · "));
     // 경로만 고정폭(영수증 규칙 2) — 수와 낱말은 본문 서체.
     expect(meta?.querySelector(".mono")?.textContent).toBe(".github/workflows/ci.yml");
     // 툴팁은 파일마다 한 줄 — 처음 걸린 줄 번호와 함께.

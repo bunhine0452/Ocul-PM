@@ -1,0 +1,176 @@
+/* ============================================================
+   지도 (12-22) — 고른 실제 동네 위에 프로젝트가 산다. 지도가 화면 전부이고, 판 한 장이 그 위에 떠 있다.
+   판이 넓어 지도가 설 자리가 없으면 판만 서고(`data-cover`), 좁은 창의 오늘 판은 지도 아래에 선다(`data-stack`).
+   지도의 색은 전부 `--map-*` 이다. 칠은 뜻이 있을 때만 든다.
+   ============================================================ */
+
+.map-screen { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--map-land); }
+.map-view { position: absolute; inset: 0; }
+
+.map-ground { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.map-ground[data-drag] { cursor: grabbing; }
+.map-ground:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: calc(-1 * var(--focus-w)); }
+.map-ground canvas { display: block; width: 100%; height: 100%; font-family: var(--font); }
+
+/* 커서가 든 건물의 파일 이름. */
+.map-tip {
+  position: absolute; left: 0; top: 0; pointer-events: none;
+  display: grid; gap: 1px; margin: 14px 0 0 14px; padding: var(--space-2) var(--space-4);
+  max-width: 320px; border-radius: var(--radius-s);
+  background: var(--bg-card); box-shadow: 0 0 0 1px var(--border-card), var(--shadow-raise);
+  font-size: var(--fs-4); white-space: nowrap;
+}
+.map-tip b { font-weight: var(--fw-strong); overflow: hidden; text-overflow: ellipsis; }
+.map-tip span { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
+
+/* ── 핀 ───────────────────────────────────────────────────── */
+.pin { position: relative; display: inline-grid; place-items: center; flex: none; width: 24px; height: 30px; }
+.pin svg { display: block; fill: var(--map-home); }
+.pin[data-tone="bad"] svg { fill: var(--map-bad); }
+.pin[data-tone="ask"] svg { fill: var(--map-loose); }
+.pin[data-tone="done"] svg { fill: var(--map-done); }
+.pin-n {
+  position: absolute; inset: 1px 0 7px; display: grid; place-items: center;
+  font-size: var(--fs-3); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; letter-spacing: var(--track-snug);
+  line-height: 1; color: var(--map-pin-ink);
+}
+.pin-n i { width: 7px; height: 7px; border-radius: 50%; background: var(--map-pin-ink); }
+.pin[data-tone="plain"] .pin-n i { background: var(--bg-card); }
+/* 노랑 위의 흰 글자는 읽히지 않는다. */
+.pin[data-tone="ask"] .pin-n { color: var(--map-pin-ask-ink); }
+.pin[data-tone="ask"] .pin-n i { background: var(--map-pin-ask-ink); }
+
+.map-pin {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: var(--space-1);
+  margin: -30px 0 0 -12px; padding: 0; border: 0; background: none; color: var(--text);
+  font: inherit; font-size: var(--fs-4); font-weight: var(--fw-strong); white-space: nowrap; cursor: pointer;
+}
+.map-pin .pin { filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--map-ink) 38%, transparent)); }
+[data-theme="dark"] .map-pin .pin { filter: none; }
+.map-pin[data-flip] { flex-direction: row-reverse; }
+.map-pin-l {
+  padding: 3px var(--space-3); border-radius: var(--radius-s);
+  background: var(--bg-card); box-shadow: 0 0 0 1.5px var(--map-loose), var(--shadow-card);
+}
+.map-pin[data-tone="done"] .map-pin-l { box-shadow: 0 0 0 1.5px var(--map-done), var(--shadow-card); }
+.map-pin[data-tone="bad"] .map-pin-l { box-shadow: 0 0 0 1.5px var(--map-bad), var(--shadow-card); }
+.map-pin[data-bare]:not(:hover, :focus-visible) .map-pin-l { display: none; }
+.map-pin:is(:hover, :focus-visible) { z-index: 1; }
+.map-pin:focus-visible { outline: none; }
+.map-pin:focus-visible .map-pin-l { outline: var(--focus-w) solid var(--focus-color); outline-offset: 2px; }
+
+/* ── 구석 — 확대 단추 · 칠할 것 · 동네 이름 · 출처 ───────────────────── */
+.map-zoom {
+  position: absolute; right: 12px; bottom: 116px; display: grid; gap: 1px; padding: 2px;
+  border-radius: var(--radius-m); background: var(--bg-card); box-shadow: 0 0 0 1px var(--border-card), var(--shadow-card);
+}
+.map-corner {
+  position: absolute; right: 12px; bottom: 8px; left: calc(var(--sheet-w) + 24px);
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2) var(--space-3);
+  pointer-events: none;
+}
+.map-corner > * { pointer-events: auto; }
+.map-corner .seg { background: var(--bg-card); box-shadow: 0 0 0 1px var(--border-card), var(--shadow-card); }
+.map-chip {
+  display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-4); max-width: 100%; padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius-m); background: var(--bg-card); color: var(--text);
+  box-shadow: 0 0 0 1px var(--border-card), var(--shadow-card);
+  font: inherit; font-size: var(--fs-4); white-space: nowrap; cursor: pointer;
+}
+.map-chip:hover { background: color-mix(in srgb, var(--text) 5%, var(--bg-card)); }
+.map-chip b { font-weight: var(--fw-strong); overflow: hidden; text-overflow: ellipsis; }
+.map-chip span { color: var(--text-2); }
+.map-chip svg { flex: none; color: var(--text-2); }
+.map-credit { flex: 0 1 auto; margin: 0 0 0 auto; padding: 1px var(--space-2); border-radius: var(--radius-xs); background: color-mix(in srgb, var(--map-land) 78%, transparent); text-align: right; font-size: var(--fs-3); color: var(--map-road-ink); }
+.map-credit span { margin-right: var(--space-3); }
+.map-credit a { color: inherit; text-decoration: none; }
+.map-credit a:hover { text-decoration: underline; }
+.map-sky { position: absolute; right: 12px; top: 12px; }
+.map-sky .tdy-weather {
+  margin: 0; white-space: nowrap; padding: var(--space-2) var(--space-4); border-radius: var(--radius-m);
+  background: var(--bg-card); box-shadow: 0 0 0 1px var(--border-card), var(--shadow-card); font-size: var(--fs-4); color: var(--text-2);
+}
+.map-sky .tdy-weather b { font-weight: var(--fw-label); color: var(--text); }
+.map-fail { position: absolute; inset: 0 0 0 calc(var(--sheet-w) + 24px); display: grid; place-items: center; padding: var(--space-6); pointer-events: none; }
+.map-fail > * { pointer-events: auto; }
+.map-note { margin: 0; padding: var(--space-4) var(--space-6); border-radius: var(--radius-m); background: var(--bg-card); box-shadow: 0 0 0 1px var(--border-card), var(--shadow-card); font-size: var(--fs-6); }
+
+/* 시작 창의 바탕. */
+.map-backdrop { position: absolute; inset: 0; pointer-events: none; }
+.map-backdrop canvas { display: block; width: 100%; height: 100%; }
+.map-backdrop .map-credit { position: absolute; right: 8px; bottom: 8px; pointer-events: auto; }
+
+/* 동네 고르기. */
+.map-place { position: relative; min-width: 0; }
+.map-place-pop {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: var(--z-popover);
+  display: grid; gap: var(--space-4); width: min(360px, calc(100vw - 24px)); padding: var(--space-6);
+  border-radius: var(--radius-l); background: var(--bg-card); box-shadow: 0 0 0 1px var(--border-card), var(--shadow-pop);
+}
+.map-place-pop h2 { margin: 0; font-size: var(--fs-6); font-weight: var(--fw-bold); }
+.map-place-pop form { display: flex; gap: var(--space-3); }
+.map-place-pop .search-box { flex: 1; min-width: 0; }
+.map-place-pop ul { display: grid; max-height: 280px; margin: 0 calc(-1 * var(--space-3)); padding: 0; overflow-y: auto; list-style: none; }
+.map-place-pop li button {
+  display: grid; gap: 1px; width: 100%; padding: var(--space-3); border: 0; border-radius: var(--radius-s);
+  background: none; color: var(--text); font: inherit; font-size: var(--fs-5); text-align: left; cursor: pointer;
+}
+.map-place-pop li button:hover:not(:disabled) { background: var(--bg-hover); }
+.map-place-pop li button:disabled { cursor: default; }
+.map-place-pop li b { font-weight: var(--fw-strong); }
+.map-place-pop li span { font-size: var(--fs-4); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-place-note, .map-place-err { margin: 0; font-size: var(--fs-4); line-height: var(--lh-snug); color: var(--text-2); }
+.map-place-err { color: var(--danger-text); }
+
+/* ── 파일 카드 ───────────────────────────────────────────── */
+.map-card {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-4);
+  width: min(340px, calc(100% - var(--sheet-w) - 36px)); max-height: calc(100% - 180px); padding: var(--space-6); overflow-y: auto;
+  border-radius: var(--radius-l); background: var(--bg-card); box-shadow: 0 0 0 1px var(--border-card), var(--shadow-sheet);
+}
+.map-card:focus { outline: none; }
+.map-card header { display: flex; align-items: flex-start; gap: var(--space-3); }
+.map-card header > div { flex: 1; min-width: 0; }
+.map-card h2 { margin: 0; font-size: var(--fs-7); font-weight: var(--fw-bold); line-height: var(--lh-tight); overflow-wrap: anywhere; }
+.map-card header p { margin: 2px 0 0; font-size: var(--fs-3); color: var(--text-2); overflow-wrap: anywhere; }
+.map-card-sum { margin: 0; font-size: var(--fs-4); color: var(--text-2); }
+.map-card-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: calc(-1 * var(--space-1)); }
+.map-card h3 { margin: var(--space-3) 0 calc(-1 * var(--space-2)); font-size: var(--fs-4); font-weight: var(--fw-bold); }
+.map-card ul { margin: 0; padding: 0; list-style: none; }
+.map-card li + li { border-top: 1px solid var(--sep); }
+.map-card li button, .map-card-commit {
+  display: flex; align-items: baseline; gap: var(--space-3); width: 100%; padding: var(--space-3) 0;
+  border: 0; background: none; color: var(--text); font: inherit; font-size: var(--fs-4); line-height: var(--lh-snug); text-align: left;
+}
+.map-card li button { cursor: pointer; }
+.map-card li button:hover span { text-decoration: underline; text-underline-offset: 2px; }
+.map-card li span { flex: 1; min-width: 0; }
+.map-card-commit span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-card time { flex: none; font-size: var(--fs-3); color: var(--text-2); }
+
+/* ── 판 ───────────────────────────────────────────────────── */
+.map-sheet {
+  position: absolute; top: 12px; bottom: 12px; left: 12px; width: var(--sheet-w);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.map-screen[data-cover] .map-sheet { inset: 0; width: auto; border-radius: 0; box-shadow: none; }
+.map-screen[data-stack] .map-sheet { inset: var(--sheet-top) 0 0; width: auto; border-radius: var(--radius-l) var(--radius-l) 0 0; }
+.map-screen[data-stack] :is(.map-corner, .map-zoom) { bottom: calc(100% - var(--sheet-top) + 8px); }
+.map-screen[data-stack] .map-corner { left: 12px; }
+.map-screen[data-stack] .map-chip span { display: none; }
+.map-screen[data-stack] .map-zoom { bottom: auto; top: 12px; }
+.map-screen[data-stack] .map-card { z-index: 3; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); }
+.map-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; container: screen / inline-size; }
+.map-foot { flex: none; container: screen / inline-size; }
+
+.map-tabs { flex: none; display: flex; gap: var(--space-1); padding: var(--space-3) var(--space-5) 0; }
+.map-tab {
+  display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-4); padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius-s); background: none; color: var(--text-2);
+  font: inherit; font-size: var(--fs-4); font-weight: var(--fw-label); white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.map-tab:hover { background: var(--bg-hover); color: var(--text); }
+.map-tab[aria-current] { background: var(--bg-active); color: var(--text); }
+.map-tab:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }

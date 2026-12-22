@@ -1,4 +1,4 @@
-// 계획 화면의 키 안내 (12-12 #key-hints-all) — 변경 · 일지와 같은 자리(목록 칸 = 레인 끝) · 같은 컴포넌트(`KeyHints`)이고,
+// 계획 화면의 키 안내 (12-12 #key-hints-all) — 변경 · 일지와 같은 자리(문서 종이의 바닥 줄) · 같은 컴포넌트(`KeyHints`)이고,
 // 안내한 키는 화면이 실제로 받는다(keydown 이 기본 동작을 막는다 = 그 키를 가져갔다).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -32,14 +32,15 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("planner key hints", () => {
-  it("stand at the end of the plan rail as keycaps, the whole line readable once", async () => {
+  it("stand on the bottom line of the plan sheet as keycaps, the whole line readable once", async () => {
     const { container } = renderPlanner();
     await screen.findByRole("heading", { level: 2, name: "First plan" });
-    const hints = container.querySelector(".plv-rail > .key-hints.plv-keys") as HTMLElement;
+    const hints = container.querySelector(".plv-sheet > .key-bar > .key-hints") as HTMLElement;
     expect(hints).not.toBeNull();
-    expect(hints.parentElement?.lastElementChild).toBe(hints);
-    expect([...hints.querySelectorAll("kbd.kbd")].map((k) => k.textContent)).toEqual(["j", "k", "[", "]", "r"]);
-    expect(hints.querySelector(".sr-only")?.textContent).toBe(t("plan.keysHint"));
+    // 글이 흐르는 칸(`.plv-main`)의 형제라 문서를 내려도 바닥에 남는다.
+    expect(hints.parentElement?.previousElementSibling?.classList.contains("plv-main")).toBe(true);
+    expect([...hints.querySelectorAll(".key-hints-main kbd.kbd")].map((k) => k.textContent)).toEqual(["j", "k", "[", "]", "r"]);
+    expect(hints.querySelector(".sr-only")?.textContent).toBe(`${t("plan.keysHint")} · ${t("keys.globalHint")}`);
   });
 
   it("every hinted key is taken by the screen", async () => {

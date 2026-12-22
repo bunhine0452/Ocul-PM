@@ -56,7 +56,7 @@ describe("first activation receipt", () => {
     fx.total = 3;
     fx.entries = [entry(1)];
     const { container } = renderToday(<Seed info={REPORT} />);
-    await screen.findByRole("region", { name: t("today.work.title") });
+    await screen.findByRole("region", { name: t("today.trail.title") });
     expect(container.querySelector(".tdy-init-receipt")).toBeNull();
   });
 

@@ -39,14 +39,14 @@ describe("quiet sessions — 40 sessions", () => {
     expect(quietSessions(Array.from({ length: 40 }, (_, i) => live(i, i % 20)), NOW)).toEqual([]);
   });
 
-  it("is one row however many — the longest quiet one, then 'and N more'; the hours are amber, the chip is a state name", async () => {
+  it("is one row however many — the longest quiet one, then 'and N more'; only the hours are amber", async () => {
     const sessions = Array.from({ length: 40 }, (_, i) => live(i, i === 9 ? 95 : i === 21 ? 41 : i === 33 ? 200 : 3));
     const { container } = row(sessions);
     expect(container.querySelectorAll("li")).toHaveLength(1);
     const li = container.querySelector("li") as HTMLElement;
     expect(li.dataset.kind).toBe("live");
-    expect(li.querySelector(".chip")?.className).toBe("chip hairline");
-    expect(li.querySelector(".chip")?.textContent).toBe(t("today.live.chip"));
+    expect(li.getAttribute("aria-label")).toContain(t("today.live.chip"));
+    expect(li.querySelector(".pin")?.getAttribute("data-tone")).toBe("plain");
     expect(li.querySelector(".tdy-warn")?.textContent).toBe(t("today.live.quietHours", { n: 3 }));
     expect(li.textContent).toContain(t("today.focus.more", { n: 2 }));
     // 셋 다 툴팁에 — 가장 오래 조용한 것부터.

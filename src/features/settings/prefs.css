@@ -1,11 +1,14 @@
 /* ============================================================
    prefs.css — 설정 한 쪽 (4.0, 시안 Settings.dc.html). 11-15 부터는 상태표 (#settings-status).
    12-13 시안 2판: 카드 넷(12px 모서리 흰 판)을 걷었다 — 묶음 머리(`.sec-head`, 이름 15 굵게 + 아랫선) 아래 원장 줄,
-   바탕은 화면 바탕 하나. 맨 위에 묶음 이름 한 줄(길잡이, 붙어 따라온다). 줄은 세 칸 격자 — 라벨(240px) · 값 ·
+   지도와 같은 땅 위의 종이 한 장(12-22). 맨 위에 묶음 이름 한 줄(길잡이, 붙어 따라온다). 줄은 세 칸 격자 — 라벨(240px) · 값 ·
    동작(오른쪽 한 세로선, 조용한 단추). 좁은 화면에서는 한 칸으로 쌓인다.
    ============================================================ */
 /* 아래 여백 — 마지막 칸(앱)으로 바로 가도 칸 머리가 위에 닿게. */
-.prefs { display: flex; flex-direction: column; gap: var(--space-8); max-width: var(--read-wide); margin: 0 auto; padding-bottom: 40vh; }
+.prefs { display: flex; flex-direction: column; gap: var(--space-8); max-width: var(--read-wide); margin: 0 auto; }
+/* 땅 위의 종이 한 장 — 아래로 남는 자리는 땅이다. */
+.page.prefs.paper { width: calc(100% - 24px); max-width: calc(var(--read-wide) + 96px); margin: 12px auto 40vh; padding: var(--space-8) 48px; }
+@container screen (max-width: 640px) { .prefs > * { max-width: 100%; } }
 .prefs-h { margin: 0; font-size: var(--fs-7); font-weight: var(--fw-bold); letter-spacing: var(--track-tight); }
 /* 길잡이 한 줄 — 묶음 이름마다 조용한 단추, 누르면 그 묶음으로. 쪽을 내려가도 위에 붙어 있다(불투명 — 줄이 비치지
    않게). 첫 글자는 쪽의 왼쪽 선에 선다. */

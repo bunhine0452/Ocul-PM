@@ -57,6 +57,7 @@ import { useDiffChanges } from "./useDiffChanges";
 import { useDiffFile } from "./useDiffFile";
 import { useDiffHandoff } from "./useDiffHandoff";
 import { useDiffKeys } from "./useDiffKeys";
+import { useMapFocus } from "@/features/map/mapFocus";
 import { useGroupEntries } from "./useGroupEntries";
 import { usePlanDigest } from "./usePlanDigest";
 import { useWeakened } from "./useWeakened";
@@ -162,6 +163,9 @@ export function DiffScreenV2({ projectId, projectRoot, onOpenEntry }: DiffScreen
     ignoreWhitespace,
   });
   const { selected, select } = file;
+  // 바뀐 파일들이 지도에 서고, 고른 파일로 지도가 간다.
+  const changedPaths = useMemo(() => changes.map((c) => c.path), [changes]);
+  useMapFocus(changedPaths.length > 0 ? { key: "diff", paths: changedPaths, picked: selected, fly: true } : null);
   // 사람이 고른 횟수 — 일지에서 건너온 늦은 답이 그 사이 사람이 고른 파일을 덮지 않게(목록 · 키가 이것으로 고른다).
   const handPicks = useRef(0);
   const pick = useCallback(

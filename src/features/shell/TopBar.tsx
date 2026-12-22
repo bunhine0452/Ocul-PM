@@ -11,11 +11,12 @@ import { useT } from "@/i18n";
 import type { Project } from "@/lib/bindings";
 import { kbd } from "@/lib/kbd";
 import { dragRegion } from "@/lib/platform";
+import { isMapPane } from "@/features/map/screenModel";
 import { useTopbarFit } from "./useTopbarFit";
 
 // 셸 윗줄 (4.0) — 사이드바를 걷고 한 줄에 모은다.
 //
-//   [신호등 자리] 프로젝트 ▾ · 오늘 · 작업 일지 · 계획 · 변경 · 터미널 [뒤로] ···· [화면 동작] │ 찾기 ⌘K ⚙
+//   [신호등 자리] 프로젝트 ▾ · 지도 · 계획 · 터미널 [뒤로] ···· [화면 동작] │ 찾기 ⌘K ⚙
 //
 // 사이드바 옆에 목록 칸(일지 목록 · 계획 목록 · 파일 목록)이 또 서면 왼쪽에 사이드바가 두
 // 겹이었다 (사용자 지적 2026-10-29). 화면이 다섯이면 탭 한 줄로 충분하고, 그러면 화면마다
@@ -123,7 +124,7 @@ export function TopBar({
       />
       <nav className="topnav" aria-label={t("nav.aria.main")}>
         {NAV_ENTRIES.map((e) => {
-          const active = view === e.id;
+          const active = view === e.id || (e.id === "today" && isMapPane(view));
           const label = t(e.labelKey);
           const shortcut = navShortcutLabel(e.id);
           const badge = badges?.[e.id];

@@ -6,14 +6,15 @@
  * 선 일은 한 줄로 접히고, 확인 명령의 결과(완료 조건이 참인가)는 에이전트의 말이 아니라
  * 그 명령이 찍은 끝 줄이다.
  *
- *   머리      큰 수 · 「볼 것」 · 숫자 말 한 줄(끝에 다른 기기와 주고받은 것 하나) · 오른쪽에 지난 7일
- *   왼쪽 칸    (첫 기록 전이면 세 걸음) → 먼저 볼 것(맨 위 하나가 종이 위에 크게, 끝에 오래 조용한 세션 · 「다음」)
- *              → 검증 없이 끝난 일지
- *   오른쪽 칸  오늘 한 일 · 계획(머리에 내 차례)
- *   맨 끝      단축키 한 줄
+ * 12-22 부터 지도 위의 판 한 장이다(`features/map/MapScreen`) — 한 칸으로 내려간다:
  *
- * 틀은 처음부터 하나다 — 값이 도착해도, 오른쪽 칸이 비어도 폭이 바뀌지 않는다. 값은 프로젝트별 저장소
- * (`useTodayExceptions`)가 들고 있어 탭에 돌아오면 마지막 값으로 바로 그린다.
+ *   머리      「볼 것 N」 · 끝에 다른 기기와 주고받은 것 하나
+ *   볼 것      (첫 기록 전이면 세 걸음) → 먼저 볼 것(맨 위 하나는 판과 채운 단추까지, 끝에 오래 조용한 세션 · 「다음」)
+ *              → 검증 없이 끝난 일지
+ *   지나간 길  오늘 한 일을 시간순으로
+ *
+ * 줄마다 앞에 지도의 핀과 같은 핀이 서고, 줄을 가리키면 지도에서 그 파일들이 밝아진다(`mapFocus`). 값은 프로젝트별
+ * 저장소(`useTodayExceptions`)가 들고 있어 돌아오면 마지막 값으로 바로 그린다.
  *
  * 키보드는 이 화면 안에서만 — j/k(↑↓) 행 이동 · Home/End · Esc 목록 밖으로, 그리고 포커스가 행에 있을 때만
  * ↩ 기본 동작 · ⌘↩ 둘째 동작 · v 읽음 · r 다음을 터미널에서. 전역 keydown 은 쓰지 않는다(화면 컨테이너가 받는다). 한 글자 키는
@@ -29,6 +30,7 @@ import {
   useState,
   type FocusEvent,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 
@@ -62,14 +64,11 @@ import { TodayExceptions, TodayUnread, type RowAction, type RowNav } from "./Tod
 import { FirstSteps } from "./FirstSteps";
 import { InitReceipt } from "./InitReceipt";
 import { redEndActions, rulesActions, todayWork } from "./todayTrail";
-import { TodaySync, liveTerm, quietSessions } from "./TodaySide";
-import { TodayHero } from "./TodayHero";
-import { TodayWork } from "./TodayWork";
-import { TodayWeek } from "./TodayWeek";
-import { TodayPlans } from "./TodayPlans";
-import { TodayWeather } from "./TodayWeather";
-import { UNREAD_LIMIT, firstNext, osLabel, splitExceptions, type TodayException } from "./todayModel";
-import { skyStateOf } from "./sky/skyModel";
+import { useMapFocus } from "@/features/map/mapFocus";
+import { exceptionPaths } from "@/features/map/screenModel";
+import { TodayMine, TodaySync, liveTerm, quietSessions } from "./TodaySide";
+import { TodayRoute } from "./TodayRoute";
+import { UNREAD_LIMIT, countedExceptions, firstNext, osLabel, splitExceptions, type TodayException } from "./todayModel";
 import { useTodayExceptions } from "./useTodayExceptions";
 import { consumeTodayRow, onTodayRow } from "./rowRequest";
 import { liveSessionsOf, useLiveSessions } from "./useLiveSessions";
@@ -77,16 +76,11 @@ import "./today.css";
 
 interface TodayScreenV2Props {
   projectId: number;
-  /** 셸이 넘긴다 — 이 화면은 쓰지 않는다. */
-  projectRoot?: string | null;
   /** YYYYMMDD current workday (from OculpmStatus / workdayKey). */
   workday: string | null;
   /** ocul-pm active? When false we show the activation hint. */
   oculpmReady: boolean;
   onNavigate: (view: UiV2View) => void;
-  dateLabel: string;
-  /** 셸이 넘긴다 — 이 화면은 쓰지 않는다. */
-  tz?: string;
   /** 작업 일지 화면에서 이 일지를 연다 (셸의 포커스 핸드오프). 없으면 화면만 옮긴다. */
   onOpenEntry?: (entry: Pick<JournalEntrySummary, "relative_path">) => void;
 }
@@ -128,7 +122,7 @@ function useBusy() {
   return useMemo(() => ({ run, has, some }), [run, has, some]);
 }
 
-export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dateLabel, onOpenEntry }: TodayScreenV2Props) {
+export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, onOpenEntry }: TodayScreenV2Props) {
   const { t } = useT();
   const ws = useOptionalWorkspace();
   const today = useTodayExceptions(projectId, workday, oculpmReady);
@@ -136,13 +130,14 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
   const split = useMemo(() => (exceptions ? splitExceptions(exceptions) : null), [exceptions]);
   const { sessions } = useLiveSessions(projectId, workday, oculpmReady);
   const now = useMinuteTick(oculpmReady);
-  const sky = useMemo(() => skyStateOf(split?.first, new Date(now).getHours()), [split, now]);
   const busy = useBusy();
   const [sent, setSent] = useState<Record<string, string>>({});
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const rowRefs = useRef<Array<HTMLLIElement | null>>([]);
   const [active, setActive] = useState(-1);
+  /** 가리킨 줄 — 볼 것의 자리 번호나 지나간 길의 일지 경로. */
+  const [pointed, setPointed] = useState<{ row?: number; entry?: string } | null>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
   /**
@@ -556,6 +551,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     // 낡은 자리로 튀지 않게.
     const host = e.target.closest<HTMLElement>("[data-row]");
     if (host) setActive(Number(host.dataset.row));
+    pointAt(e.target);
   };
   const onBlurCapture = (e: FocusEvent<HTMLDivElement>) => {
     // 화면 밖의 무언가로 옮겼다 — 사람이 고른 것이다. (빠지면서 잃은 포커스는 옮겨 갈 곳이 없어 `null` 이다.)
@@ -580,6 +576,24 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
       .find((a) => !a.reason)
       ?.run();
   };
+
+  // 가리키거나 포커스가 든 줄 — 지도에서 그 파일들이 밝아진다. 지나간 길의 줄은 일지의 경로로, 볼 것은 제 파일로.
+  const pointedRow = pointed?.row != null ? navRows[pointed.row] : undefined;
+  const pointedPaths = pointedRow && pointedRow.kind !== "next" && pointedRow.kind !== "live" ? exceptionPaths(pointedRow) : [];
+  const pointedEntry = pointed?.entry ?? (pointedRow?.kind === "evidence" ? pointedRow.entry.relative_path : undefined);
+  useMapFocus(
+    pointedEntry
+      ? { key: pointedEntry, entry: pointedEntry, paths: [], route: true }
+      : pointedRow && pointedPaths.length > 0
+        ? { key: pointedRow.key, paths: pointedPaths }
+        : null,
+  );
+  const pointAt = (target: EventTarget) => {
+    const host = target instanceof Element ? target.closest<HTMLElement>("[data-row], [data-entry]") : null;
+    const next = host ? { row: host.dataset.row != null ? Number(host.dataset.row) : undefined, entry: host.dataset.entry } : null;
+    setPointed((prev) => (prev?.row === next?.row && prev?.entry === next?.entry ? prev : next));
+  };
+  const onPointerOver = (e: PointerEvent<HTMLDivElement>) => pointAt(e.target);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (isTyping(e.target)) return;
@@ -695,9 +709,10 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     );
   }
 
+  const count = split ? countedExceptions(split.first).length : null;
   return (
     <>
-      <Toolbar title={t("nav.today")} sub={dateLabel} find>
+      <Toolbar title={t("nav.today")} find>
         {/* 이 가지의 영수증 — 변경 화면과 같은 단추 · 같은 키(⇧⌘C), 하루를 마치고 PR · 슬랙에 바로 (11-23). 첫 기록 전
             (「첫 기록까지 세 걸음」)에는 대조할 일지가 없다 — 변경 화면이 빈 영수증을 걷은 것과 같은 까닭으로 세우지 않는다.
             git 저장소가 아닌 폴더에도 세우지 않는다: 가지가 없어 누르면 실패뿐이었다(모를 때는 둔다). */}
@@ -711,68 +726,37 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
           onKeyDown={onKeyDown}
           onFocusCapture={onFocusCapture}
           onBlurCapture={onBlurCapture}
+          onPointerOver={onPointerOver}
+          onPointerLeave={() => setPointed(null)}
         >
           {!oculpmReady ? (
-            <div className="tdy-body">
-              <div className="card tdy-card tdy-pad tdy-notice">
-                <span>{t("today.notActive")}</span>
-                <button type="button" className="btn primary sm" onClick={requestOculpmActivate}>
-                  {t("today.activateNow")}
-                </button>
-              </div>
+            <div className="tdy-card tdy-notice">
+              <span>{t("today.notActive")}</span>
+              <button type="button" className="btn primary sm" onClick={requestOculpmActivate}>
+                {t("today.activateNow")}
+              </button>
             </div>
           ) : (
-            <div className="tdy-body">
-              <div className="tdy-col">
-                {/* 머리(12-13 시안 2판) — 큰 수 · 「볼 것」 · 숫자 말 한 줄, 오른쪽에 지난 7일. 다른 기기와 주고받은 것은
-                    숫자 말 끝의 조용한 링크 하나다(`TodaySync`). 날짜 줄은 걷었다 — 날짜는 지난 7일의 오늘 칸이 말한다. */}
-                <TodayHero
-                  split={split}
-                  aside={
-                    <TodaySync
-                      arrived={data.arrived}
-                      local={data.localOnly}
-                      now={now}
-                      onOpenEntry={(p) => openEntry({ relative_path: p })}
-                      onOpenDiff={() => onNavigate("diff")}
-                      onHandOff={handOff}
-                      opening={busy.has("handoff")}
-                    />
-                  }
-                  side={
-                    <>
-                      {split && workday && !firstRun ? (
-                        <TodayWeek
-                          projectId={projectId}
-                          workday={workday}
-                          weather={sky.weather}
-                          entryCount={entries.length}
-                          dateLabel={dateLabel}
-                          onOpenJournal={() => onNavigate("journal")}
-                        />
-                      ) : null}
-                      <TodayWeather />
-                    </>
-                  }
+            <>
+              <header className="tdy-head">
+                <h1>
+                  {t("today.hero.title")} {count ? <span className="tdy-head-n">{count}</span> : null}
+                </h1>
+                <TodayMine mine={split?.mine ?? []} onOpenPlan={openPlan} />
+                <TodaySync
+                  arrived={data.arrived}
+                  local={data.localOnly}
+                  now={now}
+                  onOpenEntry={(p) => openEntry({ relative_path: p })}
+                  onOpenDiff={() => onNavigate("diff")}
+                  onHandOff={handOff}
+                  opening={busy.has("handoff")}
                 />
-                {/* 두 칸(10-30) — 왼쪽은 해야 할 것, 오른쪽은 기록. 오른쪽이 비어도 칸은 선다(값이 오면서 화면이
-                    옆으로 옮기지 않게). 자리가 모자라면 flex-wrap 이 한 칸으로 접는다 — 접힘 선 숫자를 새로 고르지 않는다. */}
-                <div className="tdy-cols">
-                  <div className="tdy-main">{main}</div>
-                  <div className="tdy-side">
-                    {work.entries.length > 0 && data.digest ? (
-                      <TodayWork {...work} digest={data.digest} onOpenEntry={openEntry} />
-                    ) : null}
-                    {data.digest && !firstRun ? (
-                      <TodayPlans plans={data.digest.plans} mine={split?.mine} onOpenPlan={openPlan} onOpenAll={() => onNavigate("planner")} />
-                    ) : null}
-                  </div>
-                </div>
-                {/* 단축키는 늘 떠 있는 크롬이 아니라 두 칸 밖 맨 끝의 한 줄이다 — 한 칸에 두면 다른 칸 길이만큼
-                    떨어져 홀로 떠 있거나, 접힌 창에서 예외 카드보다 먼저 섰다. */}
-                {navRows.length > 0 ? <KeyHints className="tdy-keys" text={t("today.kbd.hint")} globals /> : null}
-              </div>
-            </div>
+              </header>
+              {main}
+              {work.entries.length > 0 ? <TodayRoute {...work} teammates={data.teammates} onOpenEntry={openEntry} /> : null}
+              {navRows.length > 0 ? <KeyHints className="tdy-keys" text={t("today.kbd.hint")} globals /> : null}
+            </>
           )}
         </div>
       </div>

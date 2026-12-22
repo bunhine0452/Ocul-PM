@@ -3,15 +3,17 @@
    사이드바가 없는 전창 표면이다. 처음 쓰는 법은 첫 실행 안내(features/tour)가 맡는다(#tour-retire).
 
    11-04 「촌스럽고 구려」 — 베이지 캔버스 위 흰 카드 한 장이 웹 페이지처럼 떴고, 딱지가 줄마다 다른 자리에
-   섰다. 이제 창 전체가 한 면(--bg-content)이고, 목록은 칸이 맞는 표다: 점 · 이름 · 어디 · 예외 · 날짜
+   섰다. 12-22 부터는 마지막으로 일한 프로젝트의 동네가 창의 바탕이고 목록은 그 위의 종이 한 장이다. 목록은 칸이 맞는 표다: 점 · 이름 · 어디 · 예외 · 날짜
    다섯 칸이 모든 줄에서 같은 세로선에 선다(subgrid — 영수증 규칙 4). 묶음은 「열린 창」 · 「다른 프로젝트」 둘.
    줄의 내용은 프로젝트 한 줄 한 벌(`ProjectRow`, projectRow.css) — 여기서는 칸에 앉히기만 한다.
    ============================================================ */
 .start {
   flex: 1 1 auto; min-height: 0;
   display: flex; flex-direction: column;
-  background: var(--bg-content); color: var(--text);
+  position: relative; color: var(--text);
 }
+/* 바탕의 지도 위에 선다 — 머리줄 · 목록. */
+.start-bar, .start-body { position: relative; z-index: 1; }
 
 /* 머리줄 — 창을 잡는 자리이자 macOS 신호등 자리. 제목은 가운데, 면과 같은 바탕이라 경계선이 없다.
    오른쪽 끝에 조용한 톱니 하나(설정, 11-15). */
@@ -34,7 +36,7 @@
   padding: clamp(16px, 16vh, 140px) 32px 40px;
   container-type: inline-size; container-name: screen;
 }
-.start-col { width: 100%; max-width: 720px; display: flex; flex-direction: column; }
+.start-col { width: 100%; max-width: 768px; align-self: flex-start; display: flex; flex-direction: column; padding: var(--space-6) var(--space-7) var(--space-7); }
 
 /* 머리 — 「최근 프로젝트 11」 · 거르기 · 채운 단추 「폴더 열기 ⌘O」 하나. 아래 hairline 이 표의 머리선이다. */
 .start-head {

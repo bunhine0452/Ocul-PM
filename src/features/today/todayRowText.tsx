@@ -1,7 +1,7 @@
 /**
  * 오늘 화면의 볼 것 한 줄이 하는 말 — 칩 이름 · 제목 · 메타 (12-13 `TodayExceptions` 에서 갈라 왔다).
  *
- * 편 볼 것(`TodayFocus`) · 원장 줄(`TodayExceptions`) · 머리의 숫자 말(`tallyOf`)이 같은 칩 이름 · 같은 문장을 쓴다
+ * 편 볼 것(`TodayFocus`) · 원장 줄(`TodayExceptions`)이 같은 칩 이름 · 같은 문장을 쓴다
  * (영수증 규칙 4 — 같은 뜻은 같은 모양). 기계 글씨(확인 명령 · 경로 · 시각)만 고정폭이다(영수증 규칙 2).
  */
 
@@ -16,7 +16,9 @@ import { kindsLabel } from "@/features/oculpm/ReceiptFacts";
 import { CLAUDE_PLUGIN_UPDATE } from "@/lib/agentCommands";
 import { formatBytes } from "@/lib/format";
 import { whenLabel } from "@/lib/whenLabel";
-import { countedExceptions, osLabel, weakenedTotals, type ExceptionKind, type TodayException } from "./todayModel";
+import { Pin } from "@/features/map/Pin";
+import { exceptionPin } from "@/features/map/screenModel";
+import { osLabel, weakenedTotals, type ExceptionKind, type TodayException } from "./todayModel";
 
 export type ChipKind = Exclude<ExceptionKind, "evidence" | "decision">;
 
@@ -46,30 +48,25 @@ export const PILL: Record<ChipKind, { key: I18nKey; tone: string }> = {
   plugin: { key: "today.check.kind.plugin", tone: "" },
 };
 
-/** 머리의 숫자 말 한 조각 — 칩 이름과 그 이름의 줄 수. */
-export interface TallyPart {
-  key: I18nKey;
-  n: number;
-  /** 실패 · 막힘(빨간 칩)만 — 숫자 말에서 색이 드는 조각. */
-  bad: boolean;
+/** 줄 앞의 핀 — 지도에 선 것과 같은 모양 · 같은 색이다. 안에는 파일이나 대화의 수, 셀 것이 없으면 짧은 표시. */
+export function RowPin({ ex }: { ex: TodayException }) {
+  const tone = exceptionPin(ex);
+  let mark: string | number | null = tone === "bad" ? "!" : null;
+  if (ex.kind === "question") mark = "?";
+  else if (ex.kind === "unrecorded" || ex.kind === "weakened") mark = ex.files.length;
+  else if (ex.kind === "silent") mark = ex.signals.length;
+  return <Pin tone={tone}>{mark}</Pin>;
 }
 
-/**
- * 머리의 숫자 말 (12-13 시안 2판) — 「실패 1 · 질문 1 · 기다림 1 · 일지 없음 2」. 칩 이름마다 줄 수, 있는 것만.
- * 세는 줄은 탭의 수 · 큰 수와 같다(`countedExceptions`) — 조각의 합이 큰 수다. 빨간 칩(실패 · 막힘)이 앞에 서고,
- * 나머지는 볼 것의 차례(`EXCEPTION_ORDER`) 그대로다.
- */
-export function tallyOf(rows: readonly TodayException[]): TallyPart[] {
-  const parts = new Map<I18nKey, TallyPart>();
-  for (const ex of countedExceptions(rows)) {
-    const pill = PILL[ex.kind as ChipKind];
-    if (!pill) continue;
-    const part = parts.get(pill.key);
-    if (part) part.n += 1;
-    else parts.set(pill.key, { key: pill.key, n: 1, bad: pill.tone === "danger" });
-  }
-  const list = [...parts.values()];
-  return [...list.filter((p) => p.bad), ...list.filter((p) => !p.bad)];
+/** 상태 이름 — 줄 아래 글의 첫 낱말. 색은 실패와 볼 것에만 든다. */
+export function RowKind({ ex }: { ex: TodayException }) {
+  const { t } = useT();
+  const pill = PILL[ex.kind as ChipKind];
+  return (
+    <span className="tdy-kind" data-tone={pill.tone || undefined}>
+      {t(pill.key)}
+    </span>
+  );
 }
 
 /** 약화 종류마다의 수 — 「건너뛰기 2」 · 「시험 줄 −14」. */

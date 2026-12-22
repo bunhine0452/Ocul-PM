@@ -33,7 +33,8 @@ import { QuietRow } from "./TodaySide";
 import type { LiveSession } from "./useLiveSessions";
 import type { TermInfo } from "@/api/terminal";
 import { QuestionAnswer } from "./TodayQuestion";
-import { PILL, metaLine, rowProps, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
+import { Pin } from "@/features/map/Pin";
+import { PILL, RowKind, RowPin, metaLine, rowProps, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
 
 export type { RowAction, RowNav } from "./todayRowText";
 
@@ -46,7 +47,7 @@ export type { RowAction, RowNav } from "./todayRowText";
 function VerdictRow({ ex }: { ex: Extract<TodayException, { kind: "verdict" | "stale" | "elsewhere" }> }) {
   const { t } = useT();
   const state = ex.kind === "stale" ? "stale" : ex.kind === "elsewhere" ? "away" : "fail";
-  const parts: ReactNode[] = [];
+  const parts: ReactNode[] = [<RowKind ex={ex} />];
   // 툴팁의 전문 — 바뀐 파일은 「외 N」 으로 줄이지 않고 다 적는다.
   const full: string[] = [];
   const inPlan = t("today.check.inPlan", { plan: ex.plan.title });
@@ -113,8 +114,7 @@ function ExceptionRow({
   const isQuestion = ex.kind === "question";
   return (
     <li {...rowProps(nav)} className="tdy-row" data-kind={ex.kind} aria-label={`${t(pill.key)}: ${title}`}>
-      {/* 모든 행이 같은 첫 칸(상태 칩)에서 시작한다 — 판정 줄도 칩 옆에 선다(영수증 규칙 4, 11-04). */}
-      <span className={"chip " + pill.tone}>{t(pill.key)}</span>
+      <RowPin ex={ex} />
       <div className="tdy-row-t">
         {isVerdict ? (
           <VerdictRow ex={ex} />
@@ -124,16 +124,14 @@ function ExceptionRow({
             <div className={"tdy-row-title" + (isQuestion ? " tdy-wrap" : "")} title={isQuestion ? undefined : title}>
               {titleNode ?? title}
             </div>
-            {meta ? (
-              <div className="tdy-meta" title={metaTitle}>
-                {meta}
-              </div>
-            ) : null}
+            <div className="tdy-meta" title={metaTitle}>
+              {metaLine([<RowKind ex={ex} />, meta])}
+            </div>
             {ex.kind === "question" ? <QuestionAnswer ex={ex} onAnswer={onAnswer} sentAt={sentAt} sending={sending} /> : null}
           </>
         )}
+        {actions.length > 0 ? <RowActions actions={actions} /> : null}
       </div>
-      {actions.length > 0 ? <RowActions actions={actions} /> : null}
     </li>
   );
 }
@@ -160,29 +158,31 @@ function NextRow({
   const { t } = useT();
   return (
     <li {...rowProps(nav)} className="tdy-row tdy-next" data-kind="next" aria-label={`${t("today.nextUp.title")}: ${next.item.title}`}>
-      <span className="chip sm hairline">{t("today.nextUp.title")}</span>
+      <Pin tone="plain" />
       <div className="tdy-row-t">
         {/* 제목은 두 줄까지 — 한 줄로 자르면 항목이 무슨 일인지가 잘린 쪽에 있었다. */}
         <div className="tdy-row-title" title={next.item.title}>
           {next.item.title}
         </div>
         <div className="tdy-meta" title={next.plan.title}>
-          {next.plan.title}
+          {t("today.nextUp.title")} · {next.plan.title}
+        </div>
+        <div className="tdy-acts">
+          <button
+            type="button"
+            className={"btn sm" + (filled ? " primary" : " ghost quiet")}
+            disabled={running}
+            onClick={onRun}
+            title={`${t("today.nextUp.hint")} /oculpm:next until-done`}
+          >
+            <SquareTerminal size={13} aria-hidden="true" />
+            {running ? t("today.busy.opening") : t("today.nextUp.run")}
+            <span className="kbd" aria-hidden="true">
+              r
+            </span>
+          </button>
         </div>
       </div>
-      <button
-        type="button"
-        className={"btn sm" + (filled ? " primary" : "")}
-        disabled={running}
-        onClick={onRun}
-        title={`${t("today.nextUp.hint")} /oculpm:next until-done`}
-      >
-        <SquareTerminal size={13} aria-hidden="true" />
-        {running ? t("today.busy.opening") : t("today.nextUp.run")}
-        <span className="kbd" aria-hidden="true">
-          r
-        </span>
-      </button>
     </li>
   );
 }
@@ -225,6 +225,7 @@ function UnreadRow({
   const why = stale ? t("today.check.evidenceStale") : (unseen ?? (e.evidence > 0 ? section : t("today.check.evidenceNone")));
   const meta = [
     teammate ? t("today.check.teammate", { name: teammate }) : null,
+    whenLabel(e.created_at),
     stale || unseen ? why : null,
     showAgent ? agentLabel(e.agent_id) : null,
   ]
@@ -232,17 +233,15 @@ function UnreadRow({
     .join(" · ");
   return (
     <li {...rowProps(nav)} className="tdy-row tdy-unread" data-kind={ex.kind} aria-label={e.title} title={why}>
-      <span className="tdy-time">{whenLabel(e.created_at)}</span>
+      <Pin tone="ask" />
       <div className="tdy-row-t">
         {/* 제목은 두 줄에서 잘린다 — 그 위에서는 행의 이유가 아니라 제목 전문이 툴팁이다(가까운 title 이 이긴다). */}
         <button type="button" className="tdy-row-title tdy-row-open" title={e.title} onClick={() => onOpen(e)}>
           {e.title}
         </button>
-        {meta ? (
-          <div className="tdy-meta" title={meta}>
-            {meta}
-          </div>
-        ) : null}
+        <div className="tdy-meta" title={meta}>
+          {meta}
+        </div>
       </div>
       <button
         type="button"
@@ -314,13 +313,8 @@ export function TodayExceptions({
   if (split == null) {
     // 뼈대는 이 프로젝트를 처음 읽을 때만 — 저장소가 앞 값을 들고 있으면 여기 오지 않는다.
     return (
-      <section className="card tdy-card" aria-labelledby="tdy-check-h">
-        <header className="tdy-ch">
-          <h2 id="tdy-check-h">{t("today.check.title")}</h2>
-        </header>
-        <div className="tdy-pad">
-          <SkeletonList rows={2} height={34} gap={8} />
-        </div>
+      <section className="tdy-card" aria-label={t("today.check.title")}>
+        <SkeletonList rows={3} height={48} gap={8} />
       </section>
     );
   }
@@ -330,7 +324,7 @@ export function TodayExceptions({
   if (first.length === 0 && !next && !quiet && !empty && staleSince == null) return null;
   const nextAt = first.length + (quiet ? 1 : 0);
   return (
-    <section className="card tdy-card tdy-check" aria-labelledby="tdy-check-h">
+    <section className="tdy-card tdy-check" aria-labelledby="tdy-check-h">
       {/* 묶음 이름은 화면 읽기에만 — 머리의 「N 볼 것」 이 같은 말을 이미 크게 한다(12-13). 다시 읽다 실패했으면 그 한 줄. */}
       <h2 id="tdy-check-h" className="tdy-sr">
         {t("today.check.title")}
@@ -367,7 +361,8 @@ export function TodayExceptions({
       ) : null}
       {first.length > 0 || next || quiet ? (
         <ul className="tdy-rows is-ex" aria-label={t("today.check.title")}>
-          {/* 맨 위 볼 것 하나만 종이 위에 크게(`TodayFocus`), 나머지는 종이 없는 원장 줄(12-13 #focus-one). */}
+          {/* 맨 위 볼 것 하나만 펴고(`TodayFocus`), 나머지는 원장 줄(12-13 #focus-one). 첫 기록 전에는 아무것도 펴지 않는다 —
+              그때 화면의 채운 단추는 「첫 작업 맡기기」 하나다(영수증 규칙 3). */}
           {first.map((ex, i) => {
             const props = {
               ex,
@@ -377,7 +372,7 @@ export function TodayExceptions({
               sentAt: ex.kind === "question" ? sent[ex.item.id] : undefined,
               sending: ex.kind === "question" && isSending(ex.item.id),
             };
-            return i === 0 ? <TodayFocus key={ex.key} {...props} total={first.length} /> : <ExceptionRow key={ex.key} {...props} />;
+            return i === 0 && !firstRun ? <TodayFocus key={ex.key} {...props} /> : <ExceptionRow key={ex.key} {...props} />;
           })}
           {quiet ? <QuietRow {...quiet} nav={navFor(first.length)} /> : null}
           {next ? <NextRow next={next} nav={navFor(nextAt)} onRun={onRunNext} running={isBusy("next")} filled={first.length === 0} /> : null}
@@ -430,10 +425,11 @@ export function TodayUnread({
   const hidden = unread.length - shown.length;
   const verifying = isBusy("verifyAll");
   return (
-    <section className="card tdy-card" aria-labelledby="tdy-unread-h">
+    <section className="tdy-card" aria-labelledby="tdy-unread-h">
       <header className="tdy-ch">
-        <h2 id="tdy-unread-h">{t("today.unread.title")}</h2>
-        <span className="tdy-cnt">{unread.length}</span>
+        <h2>
+          <span id="tdy-unread-h">{t("today.unread.title")}</span> <span className="tdy-cnt">{unread.length}</span>
+        </h2>
         <span className="tdy-sp" />
         {/* 한 건이면 「모두 읽음」 은 그 행의 「읽음」 과 같은 말이다 — 행의 것만 늘 보이게 둔다.
             누르면 이 카드가 통째로 빠진다 — `data-land` 는 그때 포커스가 갈 자리(이 묶음의 첫 행 자리, 없으면 앞 행). */}

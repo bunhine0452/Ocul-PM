@@ -64,8 +64,8 @@ describe("each exception offers its next step", () => {
     fx.missing = [{ ts: new Date().toISOString(), session_id: "conv-1234567890abcdef", segments: 1 }];
     renderToday();
     const row = await rowOf("silent");
-    expect(row.querySelector(".chip")?.textContent).toBe(t("today.chip.noJournal"));
-    expect(row.querySelector(".chip")?.textContent).not.toBe(t("today.check.kind.unrecorded"));
+    expect(row.querySelector(".tdy-kind")?.textContent).toBe(t("today.chip.noJournal"));
+    expect(row.querySelector(".tdy-kind")?.textContent).not.toBe(t("today.check.kind.unrecorded"));
     expect(within(row).getByText(t("today.check.silentTitle", { n: 1 }))).toBeInTheDocument();
     // 대화 id 는 줄이 아니라 툴팁에.
     expect(row.textContent).not.toContain("conv-123");

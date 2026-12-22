@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState, type CSSProperties, type UIEvent } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { safeUnlistenPromise } from "@/lib/unlisten";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { KeyBarSlotContext, ToolbarSlotContext } from "@/components/toolbarSlot";
@@ -11,7 +11,9 @@ import { resumeAfterUpdate } from "@/features/terminal/resumeAfterUpdate";
 import { onTermFocusRequested, requestTermFocus } from "@/features/terminal/focusRequest";
 import { terminalApi } from "@/api/terminal";
 import { needsMe, useWindowTerms } from "@/features/terminal/status";
-import { useT, type Lang } from "@/i18n";
+import { useT, type I18nKey } from "@/i18n";
+import { MapScreen } from "@/features/map/MapScreen";
+import { isMapPane } from "@/features/map/screenModel";
 import { TodayScreenV2 } from "@/features/today/TodayScreenV2";
 import { JournalScreenV2 } from "@/features/oculpm/JournalScreenV2";
 import { DiffScreenV2 } from "@/features/diff/DiffScreenV2";
@@ -24,9 +26,6 @@ import { goToException, useNextExceptionKey, type NextExceptionNav } from "./nex
 import { AlertBar } from "@/components/AlertBar";
 import { useTodayExceptions } from "@/features/today/useTodayExceptions";
 import { splitExceptions } from "@/features/today/todayModel";
-import { TodaySky } from "@/features/today/sky/TodaySky";
-import { skyStateOf } from "@/features/today/sky/skyModel";
-import { useMinuteTick } from "@/hooks/useSecondTick";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { events, type JournalEntrySummary, type Project } from "@/lib/bindings";
 import { isMac as isMacPlatform } from "@/lib/platform";
@@ -50,19 +49,17 @@ import "@/styles/index.css";
 // 밖에서 온 이동 요청과 한 번짜리 핸드오프는 `./useShellNav`.
 
 /**
- * 오늘 화면 머리의 날짜. UI 언어를 따른다 — `"ko-KR"` 이 박혀 있어 영어 모드에서도 「2026년 9월 11일 금」이었다
- * (2026-09-11 영문 스크린샷 촬영에서 잡음). 해는 뺀다(11-15) — 「2026년 11월 15일 일」 의 끝 「일」 이 날짜의
- * 「일」 과 겹쳐 읽혔다. 「11월 15일 (일)」 · 「Sun, November 15」.
+ * 특보 띠(`components/AlertBar`, 12-13)가 서지 않는 화면 — 같은 실패 · 막힘을 그 화면이 이미 말한다: 지도에는 핀이 서
+ * 있고 「오늘」 탭에 수가 있다. 같은 말을 두 번 하면 띠가 그 화면의 예외와 다투어 둘 다 약해진다.
  */
-/**
- * 특보 띠(`components/AlertBar`, 12-13)가 서지 않는 화면 — 같은 실패 · 막힘을 그 화면이 이미 말한다: 오늘은 머리의 수와
- * 편 볼 것이, 변경은 「합치기 전 점검」 줄이. 같은 말을 두 번 하면 띠가 그 화면의 예외와 다투어 둘 다 약해진다.
- */
-const ALERT_HIDDEN_ON: ReadonlySet<UiV2View> = new Set<UiV2View>(["today", "diff"]);
+const alertHiddenOn = (view: UiV2View) => isMapPane(view);
 
-export function shellDateLabel(lang: Lang, now = new Date()): string {
-  return now.toLocaleDateString(lang === "en" ? "en-US" : "ko-KR", { month: "long", day: "numeric", weekday: "short" });
-}
+/** 일지 상세의 「뒤로」 글 — 떠나온 화면마다. */
+const RETURN_LABEL: Partial<Record<UiV2View, I18nKey>> = {
+  today: "journal.back.today",
+  planner: "journal.back.planner",
+  diff: "journal.back.diff",
+};
 
 interface ShellV2Props {
   projectName: string | null;
@@ -87,7 +84,7 @@ export default function ShellV2({
   initialView = null,
   initialEntryPath = null,
 }: ShellV2Props) {
-  const { lang } = useT();
+  const { t } = useT();
   // 조각만 구독한다 (v2.42.0 `{#workspace-full-consumers}`).
   const { prefs, setPrefs, setUiV2View } = useUiPrefs();
   const runtime = useProjectRuntime();
@@ -103,17 +100,6 @@ export default function ShellV2({
   // 창에서만 돌아서, 거기서 얻으면 준비 전 창에서는 세션이 기다려도 점이 서지 않았다.
   const terms = useWindowTerms(projectId != null);
   const firstRows = useMemo(() => (exceptions ? splitExceptions(exceptions).first : null), [exceptions]);
-  // 오늘 화면의 하늘(12-06) — 탭의 수와 같은 행으로 날씨를 정하고, 낮밤은 이 기기의 시계다. 값을 읽기 전에는 세우지 않는다.
-  const skyOn = view === "today" && projectId != null && oculpmReady && firstRows != null;
-  const skyNow = useMinuteTick(skyOn);
-  const sky = useMemo(() => skyStateOf(firstRows, new Date(skyNow).getHours()), [firstRows, skyNow]);
-  // 내용이 스크롤되면 하늘은 물러난다 — 글이 하늘 위를 지나가지 않게. 화면의 스크롤 칸이 어디 있든 여기서 받는다.
-  const [skyAway, setSkyAway] = useState(false);
-  const onScrollCapture = (e: UIEvent<HTMLDivElement>) => {
-    if (!skyOn || !(e.target instanceof HTMLElement) || !e.target.classList.contains("scroll")) return;
-    setSkyAway(e.target.scrollTop > 24);
-  };
-  useEffect(() => setSkyAway(false), [view]);
   const badges = useNavBadges(projectId, workday, oculpmReady, todayCheck.count, {
     todayRows: firstRows,
     termWaiting: terms.some((s) => s.alive && needsMe(s.status)),
@@ -122,8 +108,6 @@ export default function ShellV2({
   // 트레이 딥링크·팔레트 점프·「수동 일지」 처럼 **다른 화면이 쏜 이동 요청**과
   // 그 한 번짜리 핸드오프는 조각 훅이 소유한다 (`./useShellNav`).
   const {
-    journalFocus,
-    setJournalFocus,
     journalOpenEntry,
     setJournalOpenEntry,
     clearJournalOpenEntry,
@@ -138,14 +122,22 @@ export default function ShellV2({
     initialEntryPath,
   });
 
+  // 일지 하나를 연다 — 「뒤로」 는 떠나온 화면으로 돌아간다.
+  const openJournal = useCallback(
+    (path: string, from: UiV2View | null) => {
+      setJournalReturnView(from);
+      setJournalOpenEntry(path);
+      setUiV2View("journal");
+    },
+    [setJournalReturnView, setJournalOpenEntry, setUiV2View],
+  );
+  const openFromHere = useCallback((path: string) => openJournal(path, view === "journal" ? null : view), [openJournal, view]);
+
   // ⌘E · 팔레트의 「다음 볼 것으로」 — 배지와 같은 오늘 목록의 다음 것으로 (`./nextException`). 특보 띠의 「그리로
   // 가기」 도 같은 길이다.
   const exceptionNav: NextExceptionNav = {
     view: setUiV2View,
-    journal: (path) => {
-      setJournalFocus(path);
-      setUiV2View("journal");
-    },
+    journal: (path) => openJournal(path, null),
   };
   useNextExceptionKey(exceptions, exceptionNav);
 
@@ -177,6 +169,8 @@ export default function ShellV2({
   }, [projectId]);
 
   const isMac = isMacPlatform();
+  // 지도 위의 판 셋(오늘 · 지난 작업 · 바뀐 곳)은 한 화면이다 — 판을 바꿔도 지도의 자리가 남는다.
+  const pane = isMapPane(view) ? view : null;
   // 화면 동작이 포털될 윗줄의 자리 — 붙은 뒤에야 화면이 그 안으로 그린다. 「뒤로」 는 탭 뒤 자리로.
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   // 창 바닥의 키 안내 자리 — 화면의 `<KeyHints>` 가 이리로 포털된다(`KeyBarSlotContext`).
@@ -197,9 +191,7 @@ export default function ShellV2({
         return;
       }
       if (payload.entry_path) {
-        setJournalReturnView(null);
-        setJournalOpenEntry(payload.entry_path);
-        setUiV2View("journal");
+        openJournal(payload.entry_path, null);
         return;
       }
       setUiV2View(KNOWN_VIEWS.includes(payload.view) ? (payload.view as UiV2View) : "today");
@@ -207,15 +199,7 @@ export default function ShellV2({
     return () => {
       safeUnlistenPromise(un);
     };
-  }, [projectId, setUiV2View, setJournalOpenEntry, setJournalReturnView]);
-
-  const dateLabel = shellDateLabel(lang);
-
-  // 경로만 읽는다 — Today 첫 기록 카드는 요약 없이 경로만 들고 온다.
-  const openEntryInJournal = (entry: Pick<JournalEntrySummary, "relative_path">) => {
-    setJournalFocus(entry.relative_path);
-    setUiV2View("journal");
-  };
+  }, [projectId, setUiV2View, openJournal]);
 
   // A journal card → 변경 diff 화면. Park the path on WorkspaceContext.
   // diffActivePath so PR-UI 4's DiffScreen can pre-select it.
@@ -225,13 +209,7 @@ export default function ShellV2({
   };
 
   return (
-    <div
-      className={"app" + (isMac ? " is-mac" : "")}
-      data-sky={skyOn ? "" : undefined}
-      style={skyOn && skyAway ? ({ "--sky-show": 0 } as CSSProperties) : undefined}
-      onScrollCapture={onScrollCapture}
-    >
-      {skyOn ? <TodaySky state={sky} /> : null}
+    <div className={"app" + (isMac ? " is-mac" : "")}>
       <TopBar
         view={view}
         onNavigate={setUiV2View}
@@ -245,7 +223,7 @@ export default function ShellV2({
         leadRef={setLeadSlot}
       />
       <WindowSwitcher currentProjectId={projectId} projects={projects} />
-      {ALERT_HIDDEN_ON.has(view) ? null : (
+      {alertHiddenOn(view) ? null : (
         <AlertBar exceptions={exceptions} onGo={(ex) => exceptions && goToException(exceptions, ex, exceptionNav)} />
       )}
       <KeyBarSlotContext.Provider value={keyBar}>
@@ -272,69 +250,64 @@ export default function ShellV2({
             없으면 한 번 깨진 뒤 다른 화면에 갔다 돌아와도 계속 깨진 채로
             보인다 (모든 갈래가 서로 다른 컴포넌트 타입이라 어차피 재마운트가
             일어나므로, 키를 붙여도 새로 잃는 상태는 없다). */}
-        <ErrorBoundary key={view} label={`screen:${view}`}>
+        <ErrorBoundary key={pane ? "map" : view} label={`screen:${pane ? "map" : view}`}>
         {view === "settings" ? (
           <SettingsPage />
-        ) : projectId == null ? null : view === "journal" ? (
-          <JournalScreenV2
-            active
-            projectId={projectId}
-            todayKey={workday}
-            oculpmReady={oculpmReady}
-            onOpenDiff={openDiffForEntry}
-            focusPath={journalFocus}
-            onFocusConsumed={() => setJournalFocus(null)}
-            openEntryPath={journalOpenEntry}
-            onOpenEntryConsumed={clearJournalOpenEntry}
-            onReturnToOrigin={
-              journalReturnView
-                ? () => {
-                    const target = journalReturnView;
-                    setJournalReturnView(null);
-                    setUiV2View(target);
-                  }
-                : undefined
-            }
-          />
-        ) : view === "diff" ? (
-          <DiffScreenV2
-            projectId={projectId}
-            projectRoot={projectRoot}
-            onOpenEntry={(path) => {
-              setJournalFocus(path);
-              setUiV2View("journal");
-            }}
-          />
-        ) : view === "terminal" ? (
+        ) : projectId == null ? null : view === "terminal" ? (
           <TerminalScreen projectId={projectId} workday={workday} projectRoot={projectRoot} />
         ) : view === "planner" ? (
           <PlannerScreenV2
             key={`planner-${jumpNonce}`}
             projectId={projectId}
             onNavigate={setUiV2View}
-            onOpenJournal={(path) => {
-              setJournalReturnView("planner");
-              setJournalOpenEntry(path);
-              setUiV2View("journal");
-            }}
+            onOpenJournal={(path) => openJournal(path, "planner")}
           />
         ) : (
-          // 사슬의 **마지막 갈래가 Today** 다 (2026-09-06). 예전엔 `null` 이라,
-          // `view` 가 어떤 갈래에도 안 맞으면 툴바도 콘텐츠도 없는 빈 본문이
-          // 남았다 — 화면 id 를 하나 없애는 순간 그 화면에 머물던 사용자가
-          // 곧장 그 상태였다. `migrateUiV2View` 가 영속값을 이미 거르지만
-          // 런타임 `setUiV2View` 는 그 문을 지나지 않으므로 여기도 막는다.
-          // (Today 갈래를 위로 다시 올리지 말 것 — 폴백과 한 몸이다.)
-          <TodayScreenV2
+          // 사슬의 **마지막 갈래가 지도** 다 (2026-09-06 의 오늘 자리) — 모르는 화면 id 가 와도 빈 본문이 남지 않는다.
+          <MapScreen
             projectId={projectId}
             projectRoot={projectRoot}
             workday={workday}
             oculpmReady={oculpmReady}
-            onNavigate={setUiV2View}
-            onOpenEntry={openEntryInJournal}
-            dateLabel={dateLabel}
-            tz={Intl.DateTimeFormat().resolvedOptions().timeZone}
-          />
+            pane={pane ?? "today"}
+            badges={badges}
+            onPane={setUiV2View}
+            onOpenEntry={openFromHere}
+          >
+            <ErrorBoundary key={view} label={`pane:${view}`}>
+              {view === "journal" ? (
+                <JournalScreenV2
+                  active
+                  projectId={projectId}
+                  todayKey={workday}
+                  oculpmReady={oculpmReady}
+                  onOpenDiff={openDiffForEntry}
+                  openEntryPath={journalOpenEntry}
+                  onOpenEntryConsumed={clearJournalOpenEntry}
+                  returnLabel={journalReturnView ? t(RETURN_LABEL[journalReturnView] ?? "journal.backToList") : undefined}
+                  onReturnToOrigin={
+                    journalReturnView
+                      ? () => {
+                          const target = journalReturnView;
+                          setJournalReturnView(null);
+                          setUiV2View(target);
+                        }
+                      : undefined
+                  }
+                />
+              ) : view === "diff" ? (
+                <DiffScreenV2 projectId={projectId} projectRoot={projectRoot} onOpenEntry={openFromHere} />
+              ) : (
+                <TodayScreenV2
+                  projectId={projectId}
+                  workday={workday}
+                  oculpmReady={oculpmReady}
+                  onNavigate={setUiV2View}
+                  onOpenEntry={(entry) => openFromHere(entry.relative_path)}
+                />
+              )}
+            </ErrorBoundary>
+          </MapScreen>
         )}
         </ErrorBoundary>
 

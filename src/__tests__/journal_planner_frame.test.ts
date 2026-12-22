@@ -18,30 +18,24 @@ const plannerCss = css("features/planner/planner.css");
 
 afterEach(() => cleanup());
 
-// 12-13 — in a narrow window the list sits above the document. Its height is a number of rows (one day heading +
-// five one-line rows, three in a short window), not a share of the window: at 40% a 760px window cut the third row
-// through the middle of its letters.
-describe("journal — the stacked list is sized in rows", () => {
-  const narrow = journalCss.slice(journalCss.indexOf("@media (max-width: 900px)"));
-
-  it("the column has no percentage cap and the list's cap is a whole number of rows", () => {
-    expect(narrow).toMatch(/\.jl-col\s*\{[^}]*max-width:\s*none;/);
-    expect(narrow).not.toMatch(/\.jl-col\s*\{[^}]*max-height/);
-    expect(narrow).toMatch(/--jl-row-h:\s*calc\(var\(--space-2\) \* 2 \+ 22px\);/);
-    expect(narrow).toMatch(/max-height:\s*calc\(var\(--jl-dayh-h\) \+ var\(--space-1\) \+ var\(--jl-row-h\) \* 5\)/);
-    expect(narrow).toMatch(/@media \(max-width: 900px\) and \(max-height: 640px\)\s*\{\s*\.jl-list\s*\{[^}]*var\(--jl-row-h\) \* 3\)/);
+// 12-22 — the journal is a sheet on the map: one column that shows the list or the entry, never both. The hidden half
+// stays mounted, so `v` still marks the picked entry as read from the list.
+describe("journal — one column: the list or the entry", () => {
+  it("data-reading picks which half shows, and nothing stacks them again", () => {
+    expect(journalCss).toMatch(/\.jl-split:not\(\[data-reading\]\) > \.jl-read,\s*\.jl-split\[data-reading\] > \.jl-col\s*\{\s*display:\s*none;/);
+    expect(journalCss).not.toMatch(/\.jl-split\s*\{[^}]*flex-direction:\s*column/);
   });
 
-  it("the row height in the rule is the row's own padding and its 22px time cell", () => {
+  it("a row is its own padding and a 22px time cell", () => {
     expect(journalCss).toMatch(/\.jl-item\s*\{[^}]*padding:\s*var\(--space-2\) var\(--space-1\);/);
     expect(journalCss).toMatch(/\.jl-when\s*\{[^}]*line-height:\s*22px;/);
     expect(journalCss).toMatch(/\.jl-dayh\s*\{[^}]*padding:\s*var\(--space-5\) 0 var\(--space-2\);[^}]*line-height:\s*var\(--lh-tight\)/);
   });
 });
 
-describe("journal · planner — one frame", () => {
-  it("both list columns take the shared --panel-w (yielding 45% of a narrow window)", () => {
-    expect(journalCss).toMatch(/\.jl-col\s*\{[^}]*width:\s*var\(--panel-w\);[^}]*max-width:\s*45%/);
+describe("journal · planner · changes — one frame", () => {
+  it("the lists that stand beside a document take the shared --panel-w (yielding 45% of a narrow window)", () => {
+    expect(css("features/diff/changes.css")).toMatch(/\.chg-list\s*\{[^}]*width:\s*var\(--panel-w\);[^}]*max-width:\s*45%/);
     expect(plannerCss).toMatch(/\.plv-rail\s*\{[^}]*width:\s*var\(--panel-w\);[^}]*max-width:\s*45%/);
     expect(src("styles/tokens.css")).toMatch(/--panel-w:\s*clamp\(232px, 30vw, 320px\);/);
   });
@@ -57,12 +51,14 @@ describe("journal · planner — one frame", () => {
     expect(head).toMatch(/min-height:\s*36px/);
   });
 
-  it("both documents are padded the same (24 top · 48 sides, 12-13) on one ground, and the selected row changes its surface, never its weight", () => {
-    expect(journalCss).toMatch(/\.jd\s*\{[^}]*padding:\s*var\(--space-8\) calc\(2 \* var\(--space-8\)\)/);
+  it("documents lie on the paper they stand on, and the selected row changes its surface, never its weight", () => {
+    // 계획은 넓은 종이라 옆 48, 일지는 지도 위의 좁은 판이라 옆 24 — 글이 시작하는 선은 각자의 종이에 맞춘다.
+    expect(journalCss).toMatch(/\.jd\s*\{[^}]*padding:\s*var\(--space-5\) var\(--space-8\) var\(--space-8\)/);
     expect(plannerCss).toMatch(/\.plv-main\s*\{[^}]*padding:\s*var\(--space-8\) calc\(2 \* var\(--space-8\)\)/);
-    // 바탕은 화면 바탕 하나 — 문서 · 목록 칸이 흰 종이(--bg-card)로 뒤집히지 않는다(시안 2판).
-    for (const sel of [/\.jd\s*\{([^}]*)\}/, /\.jl-col\s*\{([^}]*)\}/]) expect(sel.exec(journalCss)?.[1]).toMatch(/background:\s*var\(--bg-content\)/);
-    for (const sel of [/\.plv-main\s*\{([^}]*)\}/, /\.plv-rail\s*\{([^}]*)\}/]) expect(sel.exec(plannerCss)?.[1]).toMatch(/background:\s*var\(--bg-content\)/);
+    // 종이의 색은 `.paper` 하나가 쥔다 — 안의 칸은 그 색(--bg-content)을 따르거나 아무 바탕도 없다.
+    expect(css("styles/primitives.css")).toMatch(/\.paper\s*\{[^}]*--bg-content:\s*var\(--bg-card\)/);
+    for (const sel of [/\n\.jd\s*\{([^}]*)\}/, /\n\.jl-col\s*\{([^}]*)\}/]) expect(sel.exec(journalCss)?.[1]).toMatch(/background:\s*var\(--bg-content\)/);
+    for (const sel of [/\.plv-main\s*\{([^}]*)\}/, /\.plv-rail\s*\{([^}]*)\}/]) expect(sel.exec(plannerCss)?.[1]).not.toMatch(/background/);
     expect(plannerCss).not.toMatch(/\.plv-li\[aria-current="true"\][^{]*\{[^}]*font-weight/);
     expect(journalCss).not.toMatch(/\.jl-item\[aria-selected="true"\][^{]*\{[^}]*font-weight/);
     // 문서 안 상자는 테두리만 — 단계 상자 · 판정 카드에 그림자가 없다.

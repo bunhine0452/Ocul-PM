@@ -5,7 +5,7 @@ import { isCheatsheetOpen, requestCheatsheet, requestScreenKeys } from "@/lib/pr
 import { isModalOpen, isScreenKeysKey, readChord } from "@/lib/kbd";
 
 // 프로젝트 창의 전역 단축키 (v2 01-ux-spec.md §1 → 4.0).
-//   ⌘1~⌘5 : 화면 전환 — navRegistry 배열 순서(=탭 표시 순서)에 자동 부여.
+//   ⌘1~⌘3 : 화면 전환 — navRegistry 배열 순서(=탭 표시 순서)에 자동 부여.
 //   ⌘K : 팔레트 (세션 · 화면 · 동작 · 프로젝트 · 일지 · 계획).
 //   ⌘J : 기다리는 세션으로 (`features/shell/jumpWaiting`, 11-15).
 //   ⌘E : 다음 볼 것으로 — 오늘 목록의 차례, 다시 누르면 그다음 (`features/shell/nextException`, 12-12).
@@ -111,7 +111,7 @@ export function useGlobalShortcuts({
         uiV2Nav("settings");
         return;
       }
-      // ⌘1~⌘5 — navRegistry 순서. ⌥⌘ 번호는 프로젝트 창의 키다(`ProjectSwitcher`).
+      // ⌘1~⌘3 — navRegistry 순서. ⌥⌘ 번호는 프로젝트 창의 키다(`ProjectSwitcher`).
       const view = c.alt ? null : navViewForKey(c.key);
       if (view) {
         e.preventDefault();

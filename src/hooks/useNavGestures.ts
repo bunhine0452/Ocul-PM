@@ -10,11 +10,15 @@ import { useEffect } from "react";
 
 import type { UiV2View } from "@/contexts/uiV2View";
 import { isModalOpen } from "@/lib/kbd";
+import { MAP_PANES } from "@/features/map/screenModel";
 import { NAV_ENTRIES } from "@/lib/navRegistry";
 
-/** 다음(1) · 앞(-1) 화면. 다섯 화면 밖(설정)이면 첫 화면 · 끝 화면. */
+/** 보이는 차례 — 지도의 판 셋(왼쪽부터), 그 다음 윗줄의 나머지 탭. */
+const CYCLE: readonly UiV2View[] = [...MAP_PANES, ...NAV_ENTRIES.map((e) => e.id).filter((id) => id !== "today")];
+
+/** 다음(1) · 앞(-1) 화면. 그 밖(설정)이면 첫 화면 · 끝 화면. */
 export function nextScreen(current: UiV2View, dir: 1 | -1): UiV2View {
-  const ids = NAV_ENTRIES.map((e) => e.id);
+  const ids = CYCLE;
   const at = ids.indexOf(current);
   if (at < 0) return dir === 1 ? ids[0] : ids[ids.length - 1];
   return ids[(at + dir + ids.length) % ids.length];

@@ -57,12 +57,11 @@ describe("the store outlives the screen", () => {
   it("keeps one frame width before and after the data arrives", async () => {
     fx.hold.add("oculpmWorkdayBrief");
     const { container } = renderToday();
-    const before = (container.querySelector(".tdy-body") as HTMLElement).className;
+    const before = (container.querySelector(".tdy") as HTMLElement).className;
     await waitFor(() => expect(fx.held.oculpmWorkdayBrief).toHaveLength(1));
     release("oculpmWorkdayBrief");
     await waitFor(() => expect(unreadRows()).toHaveLength(2));
-    expect((container.querySelector(".tdy-body") as HTMLElement).className).toBe(before);
-    expect(container.querySelector(".tdy-side")).not.toBeNull();
+    expect((container.querySelector(".tdy") as HTMLElement).className).toBe(before);
   });
 });
 
@@ -73,21 +72,9 @@ describe("the badge count and the card's big number are one rule", () => {
     fx.entries = [];
     const { container } = renderToday(<Badge />);
     await waitFor(() => expect(container.querySelectorAll(".tdy-rows .tdy-row")).toHaveLength(1));
-    expect(container.querySelector(".tdy-hero-n")?.textContent).toBe("0");
+    // 셀 것이 없으면 수를 쓰지 않는다 — 「볼 것 0」 이 아니라 「볼 것」.
+    expect(container.querySelector(".tdy-head-n")).toBeNull();
     expect(screen.getByTestId("badge").textContent).toBe("0");
-  });
-});
-
-describe("the top row says where it stands in words a screen reader gets", () => {
-  it("names '1 / N' with hidden text, not an aria-label on a span without a role", async () => {
-    fx.plugin = { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: true, installed_version: "3.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" };
-    fx.entries = [];
-    const { container } = renderToday();
-    await waitFor(() => expect(container.querySelector(".tdy-f-pos")).not.toBeNull());
-    const pos = container.querySelector(".tdy-f-pos") as HTMLElement;
-    expect(pos.hasAttribute("aria-label")).toBe(false);
-    expect(pos.querySelector(".tdy-sr")?.textContent).toBe(t("today.focus.pos", { n: 1, of: 1 }));
-    expect(pos.querySelector("[aria-hidden='true']")?.textContent).toBe("1 / 1");
   });
 });
 

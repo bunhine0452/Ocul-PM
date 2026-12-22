@@ -102,7 +102,7 @@ export default function ProjectWindow({
   useGlobalShortcuts({
     onOpenPalette: () => setPaletteOpen(true),
     onClosePalette: () => setPaletteOpen(false),
-    // ⌘1~⌘4 + ⌘, — 설정도 다른 화면과 똑같이 셸의 화면이다.
+    // ⌘1~⌘3 + ⌘, — 설정도 다른 화면과 똑같이 셸의 화면이다.
     uiV2Nav: setUiV2View,
     onNavBack: navHistory.goBack,
     onNavForward: navHistory.goForward,

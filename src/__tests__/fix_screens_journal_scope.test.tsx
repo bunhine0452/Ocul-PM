@@ -35,7 +35,7 @@ async function renderScoped() {
   requestOnlyMissing(DAY);
   const view = render(
     <WorkspaceProvider projectId={1}>
-      <JournalScreenV2 projectId={1} todayKey={DAY} oculpmReady onOpenDiff={vi.fn()} focusPath={null} onFocusConsumed={vi.fn()} />
+      <JournalScreenV2 projectId={1} todayKey={DAY} oculpmReady onOpenDiff={vi.fn()} />
     </WorkspaceProvider>,
   );
   await waitFor(() => expect(paths(view.container)).toHaveLength(3));

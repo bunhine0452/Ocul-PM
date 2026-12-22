@@ -52,22 +52,6 @@ describe("a failed verdict row says which plan first", () => {
   });
 });
 
-describe("done today gives the title the room", () => {
-  it("drops the kind name and writes the file count as a number, the meaning kept for tooltips and screen readers", async () => {
-    fx.entries = [entry(1, { title: "Terminal: Ctrl+C runs too", files_count: 12, type: "bug" })];
-    const { container } = renderToday();
-    await screen.findByRole("region", { name: t("today.work.title") });
-    const row = container.querySelector(".tdy-ent") as HTMLElement;
-    expect(row.querySelector(".tdy-ent-ty")).toBeNull();
-    expect(row.textContent).not.toContain(t("trigger.bug"));
-    expect(row.getAttribute("title")).toBe(`${t("trigger.bug")} · Terminal: Ctrl+C runs too`);
-    const files = row.querySelector(".tdy-ent-ln") as HTMLElement;
-    expect(files.querySelector('[aria-hidden="true"]')?.textContent).toBe("12");
-    expect(files.querySelector(".tdy-sr")?.textContent).toBe(t("today.work.files", { n: 12 }));
-    expect(files.getAttribute("title")).toBe(t("today.work.files", { n: 12 }));
-  });
-});
-
 describe("an empty card still has one next action", () => {
   it("offers the plan screen when nothing needs a look and nothing is next", async () => {
     fx.entries = [entry(1)];
@@ -95,7 +79,7 @@ describe("one count, one name", () => {
     const { container } = renderToday();
     await waitFor(() => expect(container.querySelectorAll(".tdy-rows .tdy-row")).toHaveLength(2));
     // 머리의 큰 수(12-13 — 묶음 머리의 수였다)와 탭의 수가 같은 규칙이다.
-    expect(container.querySelector(".tdy-hero-n")?.textContent).toBe("1");
+    expect(container.querySelector(".tdy-head-n")?.textContent).toBe("1");
     const rows = [{ kind: "verdict" }, { kind: "plugin" }];
     expect(countedExceptions(rows)).toEqual([{ kind: "verdict" }]);
     expect(navBadgesOf(null, undefined, { todayRows: rows }).today).toEqual({ n: 1, tone: "danger", title: t("nav.badgeTitleFail", { n: 1, m: 1 }) });

@@ -100,8 +100,8 @@ export function SettingsPage() {
   return (
     <>
       <Toolbar title={t("shell.settings.title")} />
-      <div className="scroll">
-        <div className="page prefs">
+      <div className="scroll on-land">
+        <div className="page prefs paper">
           {/* 윗줄의 설정은 톱니 하나라 이름이 안 보인다 — 쪽 머리에 한 번 적는다. */}
           <h1 className="prefs-h">{t("shell.settings.title")}</h1>
           {items.length > 0 ? (

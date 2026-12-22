@@ -179,6 +179,15 @@
   box-shadow: inset 0 -2px 0 var(--kbd-skirt);
 }
 .kbd + .kbd { margin-left: 3px; }
+/* 땅 위에 놓인 종이 한 장 (12-22) — 지도의 판 · 계획의 두 칸 · 설정 · 시작 창의 목록이 같은 모양이다. 안의 화면이 깔던
+   바탕(--bg-content)이 종이가 되어, 붙어 따라오는 머리들도 종이 색으로 선다. */
+.on-land { background: var(--map-land); }
+.paper {
+  --bg-content: var(--bg-card);
+  background: var(--bg-card); border-radius: var(--radius-l);
+  box-shadow: 0 0 0 1px var(--border-card), var(--shadow-sheet);
+}
+
 /* 키 안내 바닥줄 (`components/KeyHints`, 12-05 → 12-13 시안 2판) — 화면 아래의 40px 한 줄, 위에 머리카락 선, 바탕 위.
    키는 키캡, 뜻은 회색 글. 묶음은 줄에서 쪼개지지 않는다. `globals` 를 준 줄은 오른쪽 끝(.key-hints-end)에 어느
    화면에서나 같은 두 키가 선다. 자리(화면 아래 고정)는 화면이 정한다.
@@ -205,6 +214,10 @@
 .key-bar:empty { display: none; }
 @container screen (max-width: 640px) {
   .key-bar > .key-hints { display: none; }
+}
+/* 지도의 판은 폭이 400 까지 준다 — ⌘K 는 윗줄에 늘 서 있으니 접고, 그 자리를 화면의 키에 준다. */
+@container screen (max-width: 460px) {
+  .map-foot .key-hints-end > .key-hint:last-child { display: none; }
 }
 
 /* 묶음 머리 한 모양 (12-13 시안 2판) — 일지 날짜 · 변경 묶음 · 오늘의 볼 것 · 계획의 단계가 같은 머리다(영수증 규칙 4).

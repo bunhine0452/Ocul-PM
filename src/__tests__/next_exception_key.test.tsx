@@ -40,8 +40,8 @@ vi.mock("@/api/projects", () => ({
 }));
 vi.mock("@/features/today/TodayScreenV2", () => ({ TodayScreenV2: () => <div data-testid="screen">today</div> }));
 vi.mock("@/features/oculpm/JournalScreenV2", () => ({
-  JournalScreenV2: ({ focusPath }: { focusPath: string | null }) => (
-    <div data-testid="screen" data-focus={focusPath ?? ""}>
+  JournalScreenV2: ({ openEntryPath }: { openEntryPath: string | null }) => (
+    <div data-testid="screen" data-focus={openEntryPath ?? ""}>
       journal
     </div>
   ),
@@ -64,6 +64,7 @@ import { __resetTodayStoreForTests } from "@/features/today/useTodayExceptions";
 import type { TodayException } from "@/features/today/todayModel";
 import { takeTermFocus } from "@/features/terminal/focusRequest";
 import { CommandPalette } from "@/components/CommandPalette";
+import { SettingsProvider } from "@/contexts/SettingsContext";
 import { WorkspaceProvider, useProjectRuntime, useUiPrefs } from "@/contexts/WorkspaceContext";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { t } from "@/i18n";
@@ -178,11 +179,14 @@ let nextProject = 300;
 
 async function mount(palette?: (open: boolean) => void) {
   render(
-    <WorkspaceProvider projectId={nextProject++}>
-      <Harness palette={palette} />
-    </WorkspaceProvider>,
+    <SettingsProvider>
+      <WorkspaceProvider projectId={nextProject++}>
+        <Harness palette={palette} />
+      </WorkspaceProvider>
+    </SettingsProvider>,
   );
-  await act(async () => {});
+  // 화면 본문(지도 · 터미널)은 늦게 싣는 조각이라 설 때까지 기다린다.
+  await screen.findByTestId("screen", undefined, { timeout: 5000 });
 }
 
 const current = () => screen.getByTestId("screen").textContent;

@@ -196,7 +196,8 @@ describe("the drift row", () => {
   it("a plugin newer than the app sends you to the app update, not a plugin command", async () => {
     fx.plugin = status({ installed_version: "4.13.0", ahead: true });
     const { onNavigate } = renderToday();
-    await screen.findByTitle(t("today.pluginDrift.aheadTitle", { installed: "4.13.0", bundled: "4.12.1" }));
+    // 판 번호는 기계 글씨라 제목이 조각으로 나뉜다 — 줄의 이름으로 찾는다.
+    await screen.findByRole("listitem", { name: new RegExp(t("today.pluginDrift.aheadTitle", { installed: "4.13.0", bundled: "4.12.1" }).replace(/[().]/g, "\\$&")) });
     expect(screen.queryByRole("button", { name: t("today.pluginDrift.copy") })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: t("today.pluginDrift.checkUpdate") }));
     expect(onNavigate).toHaveBeenCalledWith("settings");

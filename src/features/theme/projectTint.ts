@@ -34,8 +34,10 @@ export const PROJECT_HEX: Record<ProjectColor, string> = {
  *
  * 안쪽 면은 11-03 에 뺐다가 11-04 에 되돌렸다: 빼 두니 푸르게 물든 바탕 위에 따뜻한 베이지 검색칸 · 코드
  * 칸이 서서 한 화면에 온도가 둘이었다. 같은 비율로 섞으면 바탕과 같은 온도의 한 단 어두운 면이 된다.
+ *
+ * 지도의 땅(`--map-land`)도 같이 물든다(12-22) — 윗줄과 땅의 온도가 갈리지 않게. 길 · 물 · 공원은 그대로다.
  */
-export const TINTED = ["--bg-window", "--bg-sidebar", "--bg-content", "--bg-inset"] as const;
+export const TINTED = ["--bg-window", "--bg-sidebar", "--bg-content", "--bg-inset", "--map-land"] as const;
 
 /** 예전에 물들이던 것 — 걷을 때 같이 걷는다(이 판 이전에 얹힌 값이 남지 않게). */
 const ALL_TINTED = [...TINTED, "--bg-card"] as const;

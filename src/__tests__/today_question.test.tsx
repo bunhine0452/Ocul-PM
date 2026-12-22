@@ -38,13 +38,14 @@ describe("a question reads like a letter", () => {
     const row = await questionRow();
     expect(row.dataset.kind).toBe("question");
     const title = within(row).getByText(LONG);
-    expect(title.classList.contains("tdy-wrap")).toBe(true);
+    // 맨 위 볼 것의 제목은 접힌다(자르지 않는다) — 다음 줄부터의 질문은 `.tdy-wrap`.
+    expect(title.classList.contains("tdy-f-t")).toBe(true);
+    expect(css).toMatch(/\.tdy-f-t \{[^}]*overflow-wrap: anywhere; text-wrap: pretty/);
     expect(title.getAttribute("title")).toBeNull();
-    expect(css).toMatch(/\.tdy-rows\.is-ex > \.tdy-row\[data-kind="question"\] > \.tdy-row-t \{ grid-column: 2 \/ -1; \}/);
+    expect(css).toMatch(/\.tdy-row:not\(\.tdy-unread\) > \.tdy-row-t \{ grid-column: 2 \/ -1; \}/);
     expect(css).toMatch(/\.tdy-row \.tdy-wrap \{[^}]*white-space: normal;[^}]*text-wrap: pretty/);
     // 고를 답이 길면 단추 안에서 줄을 바꾼다 — 단추가 칸 밖으로 나가지 않게. `.btn.sm`(높이 26 고정)을 이기는 명시도로.
     expect(css).toMatch(/\.btn\.sm\.tdy-option \{[^}]*height: auto;[^}]*max-width: 100%;[^}]*white-space: normal;[^}]*text-align: start/);
-    expect(css).toMatch(/\.tdy-rows\.is-ex > \.tdy-row > \.chip \{[^}]*align-self: start/);
   });
 });
 
@@ -97,23 +98,22 @@ describe("one filled button on the screen", () => {
 });
 
 describe("three weights", () => {
-  // 12-13 시안 2판: 묶음 머리는 한 모양(15 굵게 · 본문 잉크, 높이 36) — 작고 회색인 이름표는 묶음의 시작이 안 읽혔다.
-  it("section heads are one shape, row titles take the label weight, meta stays body weight", () => {
-    expect(css).toMatch(/\.tdy-ch h2 \{[^}]*font-size: var\(--fs-6\);[^}]*font-weight: var\(--fw-bold\);[^}]*color: var\(--text\)/);
-    expect(css).toMatch(/\.tdy-ch \{[^}]*min-height: 36px/);
-    expect(css).toMatch(/\.tdy-row-title \{[^}]*font-weight: var\(--fw-label\)/);
+  // 12-13 시안 2판: 묶음 머리는 한 모양(15 굵게 · 본문 잉크) — 작고 회색인 이름표는 묶음의 시작이 안 읽혔다.
+  it("section heads are one shape, row titles take the strong weight, meta stays body weight", () => {
+    expect(css).toMatch(/\.tdy-h, \.tdy-ch h2 \{[^}]*font-size: var\(--fs-6\);[^}]*font-weight: var\(--fw-bold\);[^}]*color: var\(--text\)/);
+    expect(css).toMatch(/\.tdy-row-title \{[^}]*font-weight: var\(--fw-strong\)/);
     expect(css).toMatch(/\.tdy-meta \{[^}]*font-weight: var\(--fw-body\)/);
-    expect(css).toMatch(/\.tdy-grp b \{[^}]*font-weight: var\(--fw-label\)/);
   });
 
   it("gives cut row titles and meta lines a tooltip with the full text", async () => {
     fx.questions = [];
     fx.unrecorded = ["src/a.ts", "src/b.ts", "src/c.ts"];
+    // 맨 위 볼 것은 자르지 않는다 — 둘째 줄부터가 한 줄로 잘린다.
+    fx.terms = [{ id: 3, project_id: 1, label: "claude", started_at: new Date().toISOString(), alive: true, exit_code: null, busy: true, status: { state: "blocked", kind: "permission", msg: "approve Bash", since: new Date().toISOString() } }];
     renderToday();
     const title = await screen.findByText(t("today.check.unrecordedTitle", { n: 3 }));
     expect(title.getAttribute("title")).toBe(t("today.check.unrecordedTitle", { n: 3 }));
-    // 하나뿐이면 편 볼 것 — 메타는 머리의 출처 자리에 선다(12-13).
     const row = title.closest("li") as HTMLElement;
-    expect((row.querySelector(".tdy-meta, .tdy-f-src") as HTMLElement).title).toBe("src/a.ts\nsrc/b.ts\nsrc/c.ts");
+    expect((row.querySelector(".tdy-meta") as HTMLElement).title).toBe("src/a.ts\nsrc/b.ts\nsrc/c.ts");
   });
 });

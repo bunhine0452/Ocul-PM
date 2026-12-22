@@ -227,7 +227,6 @@ function renderToday(onNavigate = vi.fn(), onOpenEntry = vi.fn()) {
           oculpmReady
           onNavigate={onNavigate}
           onOpenEntry={onOpenEntry}
-          dateLabel="10월 29일"
         />
       </WorkspaceProvider>
     </SettingsProvider>,
@@ -241,9 +240,8 @@ const pills = () =>
   within(checkCard())
     .queryAllByRole("listitem")
     .flatMap((li) => {
-      // 판정 실패 · 통과 뒤 바뀜 행은 딱지 대신 판정 줄(`.vl`)이다.
-      const chip = li.querySelector(".chip");
-      return chip ? [chip.textContent] : [];
+      const kind = li.querySelector(".tdy-kind");
+      return kind ? [kind.textContent] : [];
     });
 
 beforeEach(() => {
@@ -337,7 +335,7 @@ describe("확인할 것 — 종류와 순서", () => {
     fx.entries = [theirs, entry(2, { type: "bug", evidence: 0, title: "내 버그 수정" })];
     fx.teammates = [{ path: theirs.relative_path, author: "민지" }];
     renderToday();
-    await waitFor(() => expect(within(unreadCard()).getByText(t("today.check.teammate", { name: "민지" }))).toBeInTheDocument());
+    await waitFor(() => expect(within(unreadCard()).getByText(new RegExp(t("today.check.teammate", { name: "민지" })))).toBeInTheDocument());
     expect(within(unreadCard()).getAllByText(/님이 올린 일지/)).toHaveLength(1);
   });
 
@@ -353,10 +351,10 @@ describe("확인할 것 — 종류와 순서", () => {
     fx.plugin = { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: true, installed_version: "3.3.0", bundled_version: "4.0.0", path: "/p", scope: "project" } satisfies ClaudePluginStatus;
     renderToday();
 
-    // 모든 행이 같은 첫 칸(상태 칩)에서 시작한다 — 판정 실패도 「실패」 칩 옆에 판정 줄이 선다(영수증 규칙 4, 11-04).
+    // 모든 행이 핀에서 시작하고, 아래 글이 상태 이름으로 시작한다(12-22).
     await waitFor(() => expect(pills()).toHaveLength(5));
     // 맨 위 볼 것(실패)은 종이 위에 편다(12-13 #focus-one) — 결과 끝 줄이 그 제목이다.
-    expect(checkCard().querySelector('.tdy-focus[data-kind="verdict"] .chip.danger')).not.toBeNull();
+    expect(checkCard().querySelector('.tdy-focus[data-kind="verdict"] .pin[data-tone="bad"]')).not.toBeNull();
     expect(pills()).toEqual([
       t("today.check.kind.verdict"),
       t("today.chip.noJournal"),
@@ -367,9 +365,9 @@ describe("확인할 것 — 종류와 순서", () => {
     // 검증 없는 일지는 딱지 없이 아래 묶음에 — 이유는 묶음 머리가 말한다.
     const unread = within(unreadCard()).getAllByRole("listitem");
     expect(unread).toHaveLength(1);
-    expect(unread[0].querySelector(".chip")).toBeNull();
+    expect(unread[0].querySelector(".tdy-kind")).toBeNull();
     expect(within(unread[0]).getByText("새 폴더 감시 경합")).toBeInTheDocument();
-    // 내 차례는 행이 아니라 계획 묶음 머리의 수 하나 — 문장(계획 수와 항목 수)은 툴팁.
+    // 내 차례는 행이 아니라 머리의 수 하나 — 문장(계획 수와 항목 수)은 툴팁.
     expect(screen.getByRole("button", { name: t("today.nums.mine", { n: 1 }) }).title).toBe(t("today.mine.line", { p: 1, n: 1 }));
     const card = checkCard();
     // 판정 실패 행은 결과 끝 줄(에이전트의 말이 아니라)을 보여 준다.
@@ -580,71 +578,35 @@ describe("확인할 것 — 동작", () => {
   });
 });
 
-describe("오늘 한 일 — 같은 화면, 모드 없음", () => {
-  it("하루 60건: 묶음은 머리 한 줄로 접히고, 검증 없는 일지는 위 칸이 보여 준다", async () => {
-    const all: JournalEntrySummary[] = [];
-    for (let i = 0; i < 60; i++) {
-      all.push(entry(i, i === 7 ? { type: "bug", evidence: 0, title: "새 폴더 감시 경합" } : i % 11 === 0 ? { verified_by_user: true, evidence: 0, type: "chore" } : {}));
-    }
-    fx.entries = all;
+describe("오늘 지나간 길 — 같은 화면, 모드 없음", () => {
+  it("하루 60건: 서른 줄까지 서고, 검증 없는 일지는 위 묶음에도 선다", async () => {
+    fx.entries = Array.from({ length: 60 }, (_, i) => entry(i, i === 7 ? { type: "bug", evidence: 0, title: "새 폴더 감시 경합" } : {}));
     fx.total = 900;
-    fx.digest = digest({
-      plans: [plan("drop", { title: "4.0 덜어내기" }), plan("port", { title: "크로스플랫폼 포팅" })],
-      journal_plan: [
-        ...all.slice(0, 23).map((e) => ({ journal_ref: `journal/${e.relative_path}`, plan_id: "drop", plan_title: "4.0 덜어내기", item_id: "x" })),
-        ...all.slice(23, 27).map((e) => ({ journal_ref: `.oculpm/journal/${e.relative_path}`, plan_id: "port", plan_title: "크로스플랫폼 포팅", item_id: "y" })),
-      ],
-    });
     const { container } = renderToday();
-    // 남은 예외가 검증 없는 일지 하나뿐이면 「먼저 볼 것」 칸은 서지 않는다.
+    // 남은 예외가 검증 없는 일지 하나뿐이면 「볼 것」 목록은 서지 않는다.
     await waitFor(() => expect(within(unreadCard()).getAllByRole("listitem")).toHaveLength(1));
     expect(screen.queryByRole("region", { name: t("today.check.title") })).toBeNull();
-    // 「나머지 N건은 접었어요」 는 걷었다 — 9 와 44 처럼 단위가 다른 수가 나란히 섰다 (화면 검사 {#today-sum}).
-    expect(screen.queryByText(/접었어요/)).toBeNull();
-
-    const work = screen.getByRole("region", { name: t("today.work.title") });
-    const heads = within(work).queryAllByRole("button", { expanded: true }).concat(within(work).queryAllByRole("button", { expanded: false }));
-    expect(heads).toHaveLength(3);
-    expect(within(work).getByRole("button", { name: /4\.0 덜어내기/, expanded: false })).toBeInTheDocument();
-    expect(within(work).getByRole("button", { name: /크로스플랫폼 포팅/, expanded: false })).toBeInTheDocument();
-    expect(within(work).getByRole("button", { name: new RegExp(t("today.work.outside")), expanded: false })).toBeInTheDocument();
-    // 묶음 머리는 예외 수만 — 「검증 n · 없음 m」 은 검증 대상이 아닌 일지를 빼먹어 합이 안 맞았다.
-    expect(work.querySelector(".tdy-ok")).toBeNull();
-    expect(within(work).getByText(t("today.work.unverified", { n: 1 }))).toBeInTheDocument();
-    // 같은 행을 두 번 세우지 않는다 — 검증 없는 일지는 위 칸에만.
-    expect(container.querySelectorAll(".tdy-ent")).toHaveLength(0);
-    expect(within(unreadCard()).getByText("새 폴더 감시 경합")).toBeInTheDocument();
-
-    // 머리를 누르면 펼친다.
-    fireEvent.click(within(work).getByRole("button", { name: /크로스플랫폼 포팅/ }));
-    expect(container.querySelectorAll(".tdy-ent")).toHaveLength(4);
-    fireEvent.click(within(work).getByRole("button", { name: /4\.0 덜어내기/ }));
-    expect(container.querySelectorAll(".tdy-ent")).toHaveLength(27);
-
-    // 시간순은 한 줄씩 — 한 번에 30줄까지, 나머지는 「N건 더 보기」 (11-22, `today_volume.test.tsx`).
-    fireEvent.click(within(work).getByRole("radio", { name: t("today.work.byTime") }));
+    const trail = screen.getByRole("region", { name: t("today.trail.title") });
     expect(container.querySelectorAll(".tdy-ent")).toHaveLength(30);
-    fireEvent.click(within(work).getByRole("button", { name: t("journal.rowMore", { n: 30 }) }));
+    fireEvent.click(within(trail).getByRole("button", { name: t("journal.rowMore", { n: 30 }) }));
     expect(container.querySelectorAll(".tdy-ent")).toHaveLength(60);
-
     const results = await axe(container, AXE_OPTIONS);
     expect(summarize(results)).toEqual([]);
   });
 
-  it("하루 3건: 셋 다 보이고, 묶음 머리도 세그먼트도 없다", async () => {
+  it("하루 3건: 셋 다 보이고, 더 보기는 없다", async () => {
     fx.entries = [entry(1), entry(2, { type: "bug" }), entry(3, { type: "chore" })];
     const { container } = renderToday();
     await waitFor(() => expect(container.querySelectorAll(".tdy-ent")).toHaveLength(3));
-    expect(container.querySelector(".tdy-grp")).toBeNull();
-    expect(screen.queryByRole("radio", { name: t("today.work.byTime") })).toBeNull();
+    expect(container.querySelector(".tdy-more")).toBeNull();
     const results = await axe(container, AXE_OPTIONS);
     expect(summarize(results)).toEqual([]);
   });
 });
 
 describe("한 칼럼과 첫 기록 전", () => {
-  // 12-06 사용자 결정으로 오늘에도 계획이 선다(역이 있는 선) — 예전엔 「계획 카드는 없다(계획 탭 몫)」 였다.
-  it("계획은 오른쪽 칸에 선으로 서고, 오래 조용한 세션은 경고 한 줄을 갖는다", async () => {
+  // 12-22 지도: 계획 선은 계획 탭으로 돌아갔다 — 오늘의 판에는 볼 것과 지나간 길만 선다.
+  it("통과한 계획은 서지 않고, 오래 조용한 세션은 경고 한 줄을 갖는다", async () => {
     fx.entries = [entry(1)];
     fx.digest = digest({
       plans: [
@@ -673,9 +635,8 @@ describe("한 칼럼과 첫 기록 전", () => {
     // 12-13: 오래 조용한 세션은 볼 것 목록 끝의 한 줄(묶음이 아니다).
     await waitFor(() => expect(checkCard().querySelector('[data-kind="live"]')).not.toBeNull());
     const live = checkCard().querySelector('[data-kind="live"]') as HTMLElement;
-    // 통과한 판정은 예외가 아니다 — 「먼저 볼 것」 에는 서지 않고, 오른쪽 칸의 계획 선에만 이름이 있다.
-    expect(within(screen.getByRole("region", { name: t("today.check.title") })).queryByText("통과한 계획")).toBeNull();
-    expect(within(screen.getByRole("region", { name: t("nav.planner") })).getByText("통과한 계획")).toBeInTheDocument();
+    // 통과한 판정은 예외가 아니다.
+    expect(screen.queryByText("통과한 계획")).toBeNull();
     expect(within(live).getByText(t("today.live.quiet", { n: 50 }))).toBeInTheDocument();
   });
   // 일지가 0건인 첫 기록 전 화면은 today_narrow_empty.test.tsx 가 문다(세 걸음 · 채운 단추 하나 · 같은 틀).

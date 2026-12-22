@@ -8,17 +8,18 @@
 
    일지 화면과 같은 뼈대다(11-15): 목록 칸 폭 `--panel-w`, 문서 여백 24, 고른 줄은 면만(굵기 고정),
    문서 안 상자는 테두리만(그림자 카드를 걷었다). 램프 밖 값(22 · 28 · 18 · 14 · 9 · 60 · 260)을 접었다.
-   12-13 시안 2판: 바탕은 화면 바탕(--bg-content) 하나 — 레일 · 문서가 흰 종이로 뒤집히지 않는다. 글자는 13 · 15 · 17 ·
+   12-22: 지도와 같은 땅 위에 종이 두 장(레일 · 문서)이 선다. 글자는 13 · 15 · 17 ·
    제목 한 단(보조 13 · 항목 15), 단계 머리는 묶음 머리 한 모양(`.sec-head`), 문서 옆 여백은 일지와 같은 48.
    ============================================================ */
 
-.plv-body { flex: 1; min-height: 0; display: flex; align-items: stretch; outline: none; }
+/* 땅 위의 종이 두 장 — 레일과 문서 (12-22). 사이와 가장자리는 지도의 판과 같은 12. */
+.plv-body { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 12px; padding: 12px; outline: none; }
+.plv-sheet { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 /* 조용한 갱신이 실패했을 때의 한 줄 — 문서는 그대로 두고 위에만. 글은 `StaleNote`(오늘과 같은 `.stale-note`). */
 .plv-stale { margin: 0 0 var(--space-5); }
 .plv-main {
-  flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden;
+  flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden;
   padding: var(--space-8) calc(2 * var(--space-8)) 48px;
-  background: var(--bg-content);
   container-type: inline-size; container-name: plan;
 }
 
@@ -34,8 +35,6 @@
 .plv-rail {
   width: var(--panel-w); max-width: 45%; flex: none; overflow-y: auto;
   display: flex; flex-direction: column;
-  border-right: 1px solid var(--sep);
-  background: var(--bg-content);
 }
 /* 목록 칸 세 개(일지 · 계획 · 변경)는 스크롤바 자리를 두지 않는다 — 일지 목록과 같은 규칙(journal.css `.jl-list` 주석). */
 .plv-rail::-webkit-scrollbar { width: 0; height: 0; }
@@ -256,7 +255,7 @@
 /* 좁은 창(≤640, 10-30) — 레일이 위(높이 36%), 문서가 아래. */
 @media (max-width: 640px) {
   .plv-body { flex-direction: column; }
-  .plv-rail { width: auto; max-width: none; max-height: 36%; border-right: 0; border-bottom: 1px solid var(--sep); }
+  .plv-rail { width: auto; max-width: none; max-height: 36%; }
   .plv-keys { display: none; }
   .plv-main { padding: var(--space-6) var(--space-6) 48px; }
 }

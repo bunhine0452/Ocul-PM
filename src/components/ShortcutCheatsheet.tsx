@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AppDialog, DialogBody, DialogFoot, DialogHead } from "@/components/ui/AppDialog";
 import { Keyboard } from "@/components/Icons";
 import type { UiV2View } from "@/contexts/uiV2View";
+import { isMapPane } from "@/features/map/screenModel";
 import { useT } from "@/i18n";
 import { kbd } from "@/lib/kbd";
 import { NAV_ENTRIES } from "@/lib/navRegistry";
@@ -22,15 +23,16 @@ import { buildShortcutGroups, type ShortcutGroup } from "@/lib/shortcutRegistry"
 
 /**
  * 이 창이 지금 보여 주는 화면 — 윗줄 탭의 `aria-current="page"` 에서 읽는다. 치트시트는 창 최상위라
- * 화면 상태(WorkspaceContext)의 바깥에 산다. 탭은 navRegistry 순서로 그려지므로 그 순번이 화면이다.
- * 윗줄이 없으면(시작 창) `null`.
+ * 화면 상태(WorkspaceContext)의 바깥에 산다. 탭은 navRegistry 순서로 그려지므로 그 순번이 화면이다. 지도 탭에서는
+ * 지도 위의 판(오늘 · 작업 일지 · 변경)이 화면이다 — 고른 판의 `data-pane` 을 읽는다. 윗줄이 없으면(시작 창) `null`.
  */
 export function viewOnScreen(doc: Document = document): UiV2View | null {
   const nav = doc.querySelector(".topbar .topnav");
   if (!nav) return null;
   const tabs = Array.from(nav.querySelectorAll(":scope > button"));
   const at = tabs.findIndex((el) => el.getAttribute("aria-current") === "page");
-  if (at >= 0) return NAV_ENTRIES[at]?.id ?? null;
+  const pane = doc.querySelector<HTMLElement>('.map-tab[aria-current="page"]')?.dataset.pane;
+  if (at >= 0) return pane && isMapPane(pane) ? pane : (NAV_ENTRIES[at]?.id ?? null);
   return doc.querySelector('.topbar [aria-current="page"]') ? "settings" : null;
 }
 
