@@ -30,6 +30,8 @@ files_touched:
   - path: "src/__tests__/today_sky_model.test.ts"
     op: update
 related:
+  - ref: "20261222/Features_to_add/1958_feature_project-map-on-a-real-place.md"
+    kind: "superseded_by"
   - ref: "20261206/Features_to_add/0100_feature_today-sky-corner-and-count-hero.md"
     kind: "followup"
 tags:
