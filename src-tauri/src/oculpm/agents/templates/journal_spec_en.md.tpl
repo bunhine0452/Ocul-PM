@@ -1,8 +1,8 @@
-<!-- template_version: 6 -->
+<!-- template_version: 7 -->
 # Journal and plan file spec (ocul-pm)
 
 > Managed by ocul-pm (do not edit — refreshed on app upgrade).
-> The on-demand spec that the master rules (`AGENTS.md` §3) point at — read it **only when the MCP tools (`journal_write` · `plan_update` · `plan_create`) are unavailable**. With the tools, the server guarantees paths, frontmatter, header order and the plan-log, and `plan_update` (`add` · `decision` · `verdict`) adds items, locks decisions and records verdict-only rows — don't do the steps below by hand.
+> The on-demand spec that the master rules (`AGENTS.md`) point at — read it **only when the MCP tools (`journal_write` · `plan_update` · `plan_create`) are unavailable**. With the tools, the server guarantees paths, frontmatter, header order and the plan-log, and `plan_update` (`add` · `decision` · `verdict`) adds items, locks decisions and records verdict-only rows — don't do the steps below by hand.
 
 ## Journal
 
@@ -12,7 +12,7 @@ Required frontmatter: `schema_version: 1` · `type` · `slug` · `status` (plann
 
 When you reverse a decision from a past entry, put `{ref: <old entry>, kind: supersedes}` in the new entry and **also add** `{ref: <new entry>, kind: superseded_by}` to that old entry's `related` — the one exception to "never edit an existing entry", and that one item is all you touch (the tools do this for you). Search uses the mark to send the old decision to the back.
 
-Body: first line is a `[x] area: what changed` checkbox — one sentence, area included, within 40 characters (e.g. `terminal: show Claude's status`). Reuse an area this project already uses (1–12 characters) and put it first in `tags` too. Don't join two phrases with a dash (details go in the body). `journal_write` refuses any other shape. Mandatory headers in order — bug/error `## Root cause`→`## Fix` · refactor `## Motivation`→`## Summary of changes` · feature `## What was added`→`## How it works` · chore free-form. Common tail: `## Verification` (required, 1–3 lines — let **something other than you** speak: commands with their **last result line** (N passed · exit 0), numbers. Neither a command name nor "Checked" is evidence. Inside it, an optional `Unverified: <what was not checked>` line, one per item — never hide what you could not check inside a sentence; the app lists these lines as "for a person to check") · `## Notes` (optional).
+Body: first line is a `[x] area: what changed` checkbox — one sentence, area included, within 40 characters (e.g. `terminal: show Claude's status`). Reuse an area this project already uses (1–12 characters) and put it first in `tags` too. Don't join two phrases with a dash (details go in the body). `journal_write` refuses any other shape. Then only what applies, briefly — `## Why` (the decision and the alternatives you rejected) · `## What failed` (approaches that did not work, and the reason). An agent whose transcript the app cannot read also says what changed, in one paragraph. Tail: `## Verification` (commands with their **last result line** (N passed · exit 0). Neither a command name nor "Checked" is evidence. Inside it, an optional `Unverified: <what was not checked>` line, one per item — never hide what you could not check inside a sentence; the app lists these lines as "for a person to check") · `## Notes` (optional).
 
 Commits: only when the user asked you to commit — add one `Ocul-Journal: .oculpm/journal/{YYYYMMDD}/{TypeFolder}/{file}.md` line to the trailer block at the end of the message (the `Key: value` lines after the last blank line; one line per entry). The PR receipt links the commit to that entry through it.
 

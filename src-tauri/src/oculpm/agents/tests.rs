@@ -86,12 +86,8 @@ async fn v2_adapters_sync_roundtrip() {
 #[test]
 fn master_template_carries_planner_rules() {
     assert!(
-        MASTER_KO.contains("Planner 갱신"),
+        MASTER_KO.contains("## 계획이 있을 때"),
         "master must keep the Planner section"
-    );
-    assert!(
-        MASTER_KO.contains("oculpm:plan-log"),
-        "master must document the plan-log managed block"
     );
     assert!(
         MASTER_KO.contains(".oculpm/planner/"),
@@ -115,8 +111,6 @@ fn master_template_no_longer_points_at_discussion_docs() {
             "{name}: 큰 결정의 자리(plan_update decision → ## 결정 블록) 안내 누락"
         );
     }
-    assert!(MASTER_KO.contains("## 결정"));
-    assert!(MASTER_EN.contains("## Decisions"));
     for (name, spec) in [("ko", JOURNAL_SPEC_KO), ("en", JOURNAL_SPEC_EN)] {
         assert!(
             spec.contains("### Decision N"),
@@ -142,12 +136,11 @@ fn templates_teach_the_unverified_line() {
 }
 
 /// v22 (2026-12-12, {#journal-trailer}) — 커밋을 맡은 에이전트는 커밋 문구 트레일러에 `Ocul-Journal:` 한 줄을 남긴다.
-/// PR 영수증(`action/src/core.ts` 의 `journalTrailerPath`)이 읽는 열쇠와 경로 모양이 마스터 · 규격과 같아야 한다.
+/// PR 영수증(`action/src/core.ts` 의 `journalTrailerPath`)이 읽는 열쇠와 경로 모양이 규격과 같아야 한다.
+/// v24 — 마스터에서는 뺐다. `journal_write` 가 경로를 돌려주는 그 순간 도구 설명이 말한다.
 #[test]
 fn templates_teach_the_journal_trailer() {
     for (name, t) in [
-        ("master_ko", MASTER_KO),
-        ("master_en", MASTER_EN),
         ("spec_ko", JOURNAL_SPEC_KO),
         ("spec_en", JOURNAL_SPEC_EN),
     ] {
@@ -205,57 +198,21 @@ fn adapter_agents_imports_resolve_to_the_root_agents_md() {
     }
 }
 
-/// TK1 — 템플릿 다이어트 회귀 가드. v5 는 8,031 chars(≈2,900 tok)가 전
-/// 추적 프로젝트의 전 세션에 상시 주입됐다 — 다시 자라면 그 비용이
-/// 그대로 돌아온다. 언어 변형은 버전·핵심 포인터가 항상 패리티여야 한다.
+/// TK1 — 템플릿 다이어트 회귀 가드. 이 글은 **모든 추적 프로젝트의 모든 대화**가 읽고 시작한다.
 ///
-/// 상한 이력 — 이 숫자는 **예산**이지 물리 한계가 아니다. 올릴 때는 무엇을
-/// 샀는지 여기 적는다 (조용히 올리면 가드가 무의미해진다):
-/// - v9 (2026-08-21): en 5,200 → 5,800. §0 "시작 전 과거를 먼저 찾는다"
-///   (`journal_search`/`journal_read` 안내)를 샀다. 도구만 있고 규칙이
-///   없으면 에이전트가 부르지 않아, 읽기 도구 추가의 절반은 이 문단이다.
-///   ko 는 상한 그대로 두고도 들어갔다 (같은 내용에 영어가 문자를 더 쓴다).
-/// - v10 (2026-09-03): en 5,800 → 6,100. §5 "여럿이 함께 일할 때 (A2A)"를
-///   샀다 (도구만 있고 규칙이 없으면 아무도 안 부른다 — v9 의 교훈).
-///   `git add -A` 금지도 §3(금지)에 반 줄로 붙였다.
-/// - v14 (2026-10-04): v10 의 §5(A2A)를 **되돌렸다** — 기능 자체를 걷어냈다.
-///   없는 도구를 부르라는 규칙은 거짓말이다. 상한은 그대로 둔다.
-/// - v18 (2026-10-28): ko 4,800 → 5,300 · en 6,500 → 7,400. §1 「작업 규율 —
-///   결과를 좋게 하는 네 줄」을 샀다 (ko 약 430자 · en 약 640자). 템플릿은 그동안
-///   「어떻게 기록하나」만 말했고 「어떻게 일하나」는 플랜의 완료 조건·확인 명령에만
-///   있었다 — 플랜 없이 시작하는 작업, 막 추적을 시작한 프로젝트, 훅이 없는 에이전트
-///   (Cursor·Gemini CLI)에는 다섯 원칙이 한 줄도 닿지 않았다. 이 절이 그 유일한 통로다
-///   (플랜 `any-project-best-results-20261028`). 다음 인상도 같은 급의 근거를 요구할 것.
-/// - v19 (2026-10-28): ko 5,300 → 4,100 · en 7,400 → 6,100. §3 일지 파일 규격(ko 약 1,300자)을
-///   `.oculpm/agents/journal-spec.md`(앱 관리 파일, discussion-spec 과 같은 방식)로 빼고 한 줄로
-///   가리킨다 — 도구가 있는 세션은 그 규격을 읽을 일이 없는데 매 세션 실리고 있었다
-///   (플랜 `simplify-round-20261028` {#template-v19}). 상한은 **내렸다** — 다시 올리려면 근거.
-/// - v20 (2026-10-28): ko 4,100 → 2,900 · en 6,100 → 4,700 (실측 ko 2,783 · en 4,606). §5 의 플랜
-///   수동 형식(plan-log 행·frontmatter 순서·`{#id}` 줄 규칙)을 journal-spec 으로, §6 논의 문서를 삭제
-///   (논의 화면 제거), 회고 화면이 사라져 아무도 수확하지 않는 `oculpm-defer` 마커 줄을 삭제, §0 의
-///   롤업 줄 삭제(MCP 응답에서 걷힘). §1 을 Rieseberg 「How to be more ambitious」 로 다시 썼다 —
-///   결과+그다음 · 바깥 판정 · 원재료 · 어려운 숫자 · 실패도 기록 (플랜 4.0 plugin 레인). 상한은 내렸다.
-/// - v22 (2026-12-12): ko 2,900 → 3,050 · en 4,700 → 5,100 (실측 ko 3,018 · en 5,063). 둘을 샀다. ① §1 「판정은
-///   네가 아닌 것이」 에 `미확인:` 줄 한 문장 — 확인 못 한 것을 문장 속에 숨기면 앱이 말투를 추정해야 했다(11-23: 모르던 말투 셋 때문에 이 저장소의
-///   등급 2 일지 835건 중 55건이 틀리게 섰다). 줄 하나면 추정이 아니라 읽기다(플랜 `dev-bench-20261212`
-///   {#unverified-line}). 도구가 있는 세션은 journal-spec 을 안 읽으므로 이 줄이 마스터에 있어야 닿는다.
-///   ② §2 에 커밋 트레일러 `Ocul-Journal:` 한 문단 — 앱은 커밋하지 않으니, 커밋을 맡은 에이전트가 적지 않으면
-///   PR 영수증이 커밋과 일지를 이을 길이 파일 diff 하나뿐이다({#journal-trailer}). 이 역시 도구가 대신 못 한다.
-/// - v23 (2026-12-16): ko 3,050 → 3,250 · en 5,100 → 5,450 (실측 ko 3,211 · en 5,401). §0 에 한 문단 — 「일지는 그날의 기록, 코드와
-///   다르면 코드가 맞다 · 0/N 과 superseded 는 경위 · 뒤집었으면 supersedes」. §0 은 과거를 믿으라고만 했고, 잘 따르는
-///   에이전트일수록 번복된 결정을 따랐다. `supersedes` 는 에이전트가 적어야만 생기는 표시라 마스터에 있어야 닿는다.
+/// 상한은 예산이다. v5 8,031자 → v20 2,783자까지 줄였다가 v22 · v23 에서 다시 3,211자로 자랐다(ko). 자랄 때마다
+/// 근거가 있었고 그래서 아무도 막지 않았다.
+///
+/// v24 (2026-12-22, 플랜 `read-the-trail-20261222`): ko 3,250 → 1,300 · en 5,450 → 2,100. 앱이 대화 기록과 git 에서 직접
+/// 읽을 수 있는 것(바뀐 파일 · 명령 결과 · 커밋)을 적으라는 규칙과, 일하는 법을 가르치던 §1, 「먼저 검색하라」 는 §0 을
+/// 걷었다. §0 은 30일 동안 `journal_search` 0번을 샀다 — 같은 기간 고치기 직전 훅은 52번 닿았다. **다음에 무엇을 더하고
+/// 싶으면 먼저 물을 것: 앱이 읽을 수 없나? 그 순간에 훅이나 도구 응답으로 건넬 수 없나?**
 #[test]
 fn master_templates_stay_lean_and_in_parity() {
-    let ko = MASTER_KO.chars().count();
-    let en = MASTER_EN.chars().count();
-    assert!(
-        ko <= 3_250,
-        "ko 마스터 {ko} chars — 토큰 다이어트 회귀 (상한 3,250 — v20 에서 4,100 → 2,900 으로 내렸고 v22 에 150 · v23 에 200, 근거는 위 이력)"
-    );
-    assert!(
-        en <= 5_450,
-        "en 마스터 {en} chars — 상한 5,450 (v20 에서 6,100 → 4,700 으로 내렸고 v22 에 400 · v23 에 350, 근거는 위 이력. 다음 인상은 같은 급의 근거를 요구할 것)"
-    );
+    for (name, t, max) in [("ko", MASTER_KO, 1_300), ("en", MASTER_EN, 2_100)] {
+        let n = t.chars().count();
+        assert!(n <= max, "{name} 마스터 {n}자 — 상한 {max} (근거는 위)");
+    }
     assert_eq!(
         template_version(MASTER_KO),
         template_version(MASTER_EN),
@@ -281,13 +238,6 @@ fn master_templates_stay_lean_and_in_parity() {
             t.contains(pass) && t.contains(fail),
             "{name}: 판정 기록 형식 누락"
         );
-        // 읽기 도구는 "있다" 로 부족하고 **언제 부르는지** 가 있어야 실제로
-        // 불린다 — §0 이 그 자리다.
-        assert!(
-            t.contains("journal_search"),
-            "{name}: §0 과거 검색 안내 누락"
-        );
-        assert!(t.contains("journal_read"), "{name}: journal_read 안내 누락");
     }
     // wrapper 는 import 금지 — @import 를 확장하는 런타임에서 마스터가
     // 2중 주입되던 위험(v5)의 재발 방지.
@@ -313,7 +263,7 @@ async fn sync_seeds_language_variant_and_restores_journal_spec() {
 
     let master = read(&root.join(".oculpm/agents/_template.md"));
     assert!(
-        master.contains("work-journal rules"),
+        master.contains("Journal only what leaves no trail"),
         "en 마스터가 시드돼야 한다"
     );
     let disc = root.join(".oculpm/agents/discussion-spec.md");
@@ -777,9 +727,9 @@ async fn a_newer_journal_spec_is_left_alone_and_reported() {
 #[test]
 fn journal_spec_pins() {
     const PIN: (u32, &str, &str) = (
-        6,
-        "08a9b369da8797899d776d5452c617a771a8964b9393b146e43b6198732e3027",
-        "57bafd36f0c1ed276f4a765d12373a0e74d4804f9367a80f59c9f1ee6829d4d8",
+        7,
+        "963efc4f70882645752c92d4a4fa110761fdda2f9642459a1f885fc3ae683119",
+        "1bf11138af97978a0675eb31e3d470705ad1bdab9d2b86152e70b0a5cb904fc5",
     );
     let hash = |t: &str| blake3::hash(t.as_bytes()).to_hex().to_string();
     assert_eq!(

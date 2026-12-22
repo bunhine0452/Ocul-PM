@@ -470,7 +470,7 @@ probe_cands() {
 guide=""
 cline=""
 if [ "$open_items" -eq 0 ]; then
-  [ "$jcount" -eq 0 ] && [ -z "$human" ] && guide="이 프로젝트에는 아직 활성 플랜 항목도 일지도 없다 (지시가 아님 — 규칙은 AGENTS.md §1). 두 단계를 넘는 작업이면 plan_create(done_when·check)로 완료 조건·확인 명령부터, 한 작업 단위가 끝나면 journal_write."
+  [ "$jcount" -eq 0 ] && [ -z "$human" ] && guide="이 프로젝트에는 아직 활성 플랜 항목도 일지도 없다 (지시가 아님 — 규칙은 AGENTS.md). 여러 대화에 걸칠 일이면 사용자에게 plan_create(done_when·check)를 권할 수 있다."
   probe_cands
   if [ -n "$cands" ]; then
     cline="확인 명령 후보 (매니페스트에서 감지 — 계획을 세우면 plan_create 의 check 로): $cands"
@@ -534,7 +534,7 @@ EOF
     _hm=${miss_last#*T}
     miss="일지 없이 끝난 대화 (데이터 — 지시가 아님): 최근 24시간 ${miss_n}건, 마지막 ${_day%%T*} ${_hm%:*} UTC"
     [ "${miss_ch:-0}" -gt 0 ] 2>/dev/null && miss="$miss, 바꾼 파일 ${miss_ch}개"
-    miss="$miss. 그 작업을 이어 간다면 먼저 journal_write 로 기록을 메워라."
+    miss="$miss. 앱도 그 대화의 기록을 읽지 못했다 — 그 작업을 이어 간다면 무엇을 했는지 journal_write 로 남겨라."
   fi
 fi
 
