@@ -32,7 +32,7 @@ owner: claude-code
 - [x] 옛 화면 틀과 하늘을 지운다 {#delete-old}
 - [x] 좁은 창 · 어둡게 · 영어 · 빈 폴더를 눈으로 본다 {#look}
 - [x] 문서: DESIGN · PRODUCT · CLAUDE · PROMISE {#docs}
-- [ ] 합치기: PR 과 CI 초록 {#merge}
+- [x] 합치기: PR 과 CI 초록 {#merge}
 
 ## 결정
 
@@ -85,4 +85,5 @@ owner: claude-code
 | 2026-12-22T20:00:20+09:00 | #delete-old | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1958_feature_project-map-on-a-real-place.md |  |
 | 2026-12-22T20:00:25+09:00 | #look | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1958_feature_project-map-on-a-real-place.md | 하네스 59장, 설치본은 #eyes-installed 로 |
 | 2026-12-22T20:00:28+09:00 | #docs | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1958_feature_project-map-on-a-real-place.md |  |
+| 2026-12-22T21:45:31+09:00 | #merge | claude-code | ☐→x | .oculpm/journal/20261222/Bugs/2108_bug_shell-tests-fake-settings-list.md | 판정 ✓ vitest 2626 passed · cargo test 1513 passed · PR CI success — PR #202 rebase 머지, PR 검사 넷 모두 success · mac |
 <!-- oculpm:plan-log end -->
