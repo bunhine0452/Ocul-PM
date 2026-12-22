@@ -3,6 +3,7 @@ use super::*;
 #[test]
 fn the_built_in_place_can_hold_a_project() {
     let region = built_in().unwrap();
+    assert!(!region.chosen);
     assert!(
         region.buildings.len() >= 3_000,
         "{}",
@@ -144,7 +145,8 @@ fn bake_the_built_in_place() {
         lat: 37.5446,
         lon: 127.0557,
     };
-    let region = tauri::async_runtime::block_on(draw(&place, 1_800)).unwrap();
+    let mut region = tauri::async_runtime::block_on(draw(&place, 1_800)).unwrap();
+    region.chosen = false;
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/region/seongsu.json");
     std::fs::write(path, serde_json::to_string(&region).unwrap() + "\n").unwrap();
 }

@@ -161,6 +161,9 @@ const HOST_LEDGER: &[(&str, &str)] = &[
     ("oculpm.com", "앱이 부르는 목적지가 아니다 — `.oculpm/README.md` 본문의 제품 링크이고, deeplink 테스트 픽스처다 (걷은 `theme/install` 링크가 거절되는지). (OpenRouter 어트리뷰션 헤더 값은 4.0 에서 LLM 호출과 함께, 테마 화이트리스트 호스트는 2026-10-24 원격 테마 설치와 함께, Notion OAuth 교환 브로커는 2026-10-14 Notion 연동과 함께 걷었다.)"),
     // ── 브라우저에 넘기는 링크 (앱이 보내지 않는다) ──
     ("github.com", "저장소·이슈·릴리스 링크 — open_url 로 OS 브라우저에 위임한다."),
+    ("openfreemap.org", "지도 구석의 출처 표시(`features/map/MapCredit.tsx`, 라이선스 조건) — 누르면 OS 브라우저가 연다."),
+    ("www.openmaptiles.org", "위와 같은 출처 표시 — 누르면 OS 브라우저가 연다."),
+    ("www.openstreetmap.org", "위와 같은 출처 표시(ODbL) — 누르면 OS 브라우저가 연다."),
     ("git-scm.com", "변경 화면 「git 설치 안내 열기」(git 을 못 찾았을 때, 사람이 누를 때만) — open_url 로 OS 브라우저에 위임한다."),
     // ── 목적지가 아닌 것 ──
     ("mcp.notion.com", "앱이 부르지 않는다 — 에이전트 CLI 설정 파일(.mcp.json/config.toml)에 **적히는 값**이고, 그 파서의 테스트 픽스처다."),

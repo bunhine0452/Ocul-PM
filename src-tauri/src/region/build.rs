@@ -354,6 +354,7 @@ impl Sheet {
         };
         Region {
             place: place.to_string(),
+            chosen: true,
             reach: deci(reach),
             buildings: self.buildings.iter().map(|(_, r)| pack(r)).collect(),
             roads: self

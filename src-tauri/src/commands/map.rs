@@ -72,12 +72,19 @@ pub async fn map_file(
     })
 }
 
-/// 이 프로젝트가 서 있는 동네. 네트워크를 만지지 않는다.
+/// 이 프로젝트가 서 있는 동네 — 프로젝트가 없으면(시작 창의 바탕) 앱에 든 동네. 네트워크를 만지지 않는다.
 #[tauri::command]
 #[specta::specta]
-pub async fn map_region(app: tauri::AppHandle, project_id: u32) -> Result<Region, AppError> {
+pub async fn map_region(
+    app: tauri::AppHandle,
+    project_id: Option<u32>,
+) -> Result<Region, AppError> {
     let dir = data_dir(&app)?;
-    blocking(move || region::load(&dir, project_id)).await
+    blocking(move || match project_id {
+        Some(id) => region::load(&dir, id),
+        None => region::built_in(),
+    })
+    .await
 }
 
 /// 동네 이름으로 찾기 — 사용자가 「찾기」 를 누를 때만. 친 글자만 나간다.

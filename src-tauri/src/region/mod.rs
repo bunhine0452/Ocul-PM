@@ -41,6 +41,9 @@ const BUILT_IN: &str = include_str!("seongsu.json");
 pub struct Region {
     /// 사용자가 고른 이름 — 지도 구석에 선다.
     pub place: String,
+    /// 사용자가 고른 곳인가 — 아니면 앱에 든 동네다.
+    #[serde(default)]
+    pub chosen: bool,
     /// 가운데에서 어느 쪽으로든 자료가 있는 거리 (0.1m).
     pub reach: i32,
     /// 건물마다 바깥 고리 하나, 가운데에서 가까운 것부터. 첫 점과 그다음의 차이들 (0.1m, 아래가 +y).
