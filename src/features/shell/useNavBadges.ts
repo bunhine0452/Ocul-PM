@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { oculpmApi } from "@/api/oculpm";
 import { projectsApi } from "@/api/projects";
 import type { UiV2View } from "@/contexts/WorkspaceContext";
-import { countedExceptions } from "@/features/today/todayModel";
+import { countedExceptions, RED_KINDS } from "@/features/today/todayModel";
 import { t } from "@/i18n";
 
 export interface NavBadge {
@@ -42,9 +42,6 @@ export interface BadgeExtra {
   /** 이 창의 터미널 세션이 내 손을 기다린다. */
   termWaiting?: boolean;
 }
-
-/** 빨강으로 세는 행 — 확인 명령 실패 · 막힌 항목. */
-const DANGER_KINDS = new Set(["verdict", "blocked"]);
 
 const SETTLE_MS = 1000;
 
@@ -102,7 +99,7 @@ export function navBadgesOf(unrecorded: number | null, todayToCheck?: number | n
   const badges: NavBadges = {};
   if (extra.todayRows) {
     const counted = countedExceptions(extra.todayRows);
-    const failed = counted.filter((r) => DANGER_KINDS.has(r.kind)).length;
+    const failed = counted.filter((r) => RED_KINDS.has(r.kind)).length;
     const n = counted.length;
     if (n) {
       badges.today = {

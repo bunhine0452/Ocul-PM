@@ -180,3 +180,19 @@ fn commits_are_found_by_when_the_command_ran() {
         .collect();
     assert_eq!(subjects, ["feat: 내 것"]);
 }
+
+/// 링크로 연 프로젝트 — Claude Code 의 폴더 이름은 진짜 경로에서 나온다.
+#[cfg(unix)]
+#[test]
+fn a_project_opened_through_a_link_still_finds_its_records() {
+    let w = World::new();
+    let link = w.dir.path().join("link");
+    std::os::unix::fs::symlink(w.root(), &link).unwrap();
+    let real = std::fs::canonicalize(w.root()).unwrap();
+    let dir = transcripts_dir(&w.home(), &real);
+    std::fs::create_dir_all(&dir).unwrap();
+    let lines = edit("2026-12-22T01:00:00.000Z", &real.join("src/a.rs"));
+    std::fs::write(dir.join("c1.jsonl"), lines.join("\n")).unwrap();
+    let got = recent(&link, Some(&w.home()), 7, now());
+    assert_eq!(got.rows.len(), 1, "{got:?}");
+}

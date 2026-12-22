@@ -270,6 +270,9 @@ export function splitExceptions(list: readonly TodayException[]): TodaySplit {
   return { first, unread, mine };
 }
 
+/** 빨강으로 세는 행 — 확인 명령 실패(계획 · 대화) · 막힌 항목. 탭의 수와 하늘의 비가 같은 목록을 본다. */
+export const RED_KINDS: ReadonlySet<string> = new Set(["verdict", "redEnd", "blocked"]);
+
 /** 수에 넣지 않는 행 — 플러그인 새 판 · 규칙 다시 보기처럼 지금 손댈 일이 아닌 것. */
 const NEUTRAL_KINDS: ReadonlySet<string> = new Set(["plugin", "rules"]);
 
