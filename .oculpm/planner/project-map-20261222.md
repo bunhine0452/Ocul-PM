@@ -56,8 +56,8 @@ owner: claude-code
 ## 설치본 눈 확인과 릴리스 때
 - [ ] [사용자] 설치본에서 지도 끌기 · 확대 · 동네 바꾸기 {#eyes-installed}
 - [ ] [사용자] 건물이 성긴 동네에 큰 프로젝트 세워 보기 {#eyes-sparse}
-- [ ] README ko/en: 다섯 화면 → 지도, 나가는 것에 동네 {#release-readme}
-- [ ] 랜딩 · 위키 · 개인정보 쪽도 지도로, 사진 다시 {#release-landing}
+- [x] README ko/en: 다섯 화면 → 지도, 나가는 것에 동네 {#release-readme}
+- [x] 랜딩 · 위키 · 개인정보 쪽도 지도로, 사진 다시 {#release-landing}
 
 <!-- oculpm:plan-log begin v1 -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
@@ -86,4 +86,6 @@ owner: claude-code
 | 2026-12-22T20:00:25+09:00 | #look | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1958_feature_project-map-on-a-real-place.md | 하네스 59장, 설치본은 #eyes-installed 로 |
 | 2026-12-22T20:00:28+09:00 | #docs | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1958_feature_project-map-on-a-real-place.md |  |
 | 2026-12-22T21:45:31+09:00 | #merge | claude-code | ☐→x | .oculpm/journal/20261222/Bugs/2108_bug_shell-tests-fake-settings-list.md | 판정 ✓ vitest 2626 passed · cargo test 1513 passed · PR CI success — PR #202 rebase 머지, PR 검사 넷 모두 success · mac |
+| 2026-12-22T23:36:34+09:00 | #release-readme | claude-code | ☐→x | .oculpm/journal/20261222/Chores/2336_chore_release-v4-19-0.md | v4.19.0 릴리스 커밋 4b00fe29 |
+| 2026-12-22T23:36:44+09:00 | #release-landing | claude-code | ☐→x | .oculpm/journal/20261222/Chores/2336_chore_release-v4-19-0.md | 판정 ✓ main 4b00fe29 CI · E2E · Portability success · release run success — oculpm.com 배포 · 라이브 4.19.0 확인 · mac |
 <!-- oculpm:plan-log end -->
