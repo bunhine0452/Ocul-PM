@@ -16,9 +16,9 @@ afterEach(() => {
 });
 
 describe("EgressRow", () => {
-  // 12-06 사용자 결정으로 넷째 문이 생겼다 — 바깥 날씨(기본 꺼짐, 설정에서 켠 사람만).
-  it("lists the update check, opened links, terminal runs and the opt-in weather — nothing more, nothing less", () => {
-    expect([...EGRESS_DOOR_IDS]).toEqual(["update", "links", "terminal", "weather"]);
+  // 사용자 결정으로 문이 둘 늘었다 — 바깥 날씨(12-06, 켠 사람만) · 지도의 동네(12-22, 고를 때만).
+  it("lists the update check, opened links, terminal runs, the picked place and the opt-in weather — nothing more, nothing less", () => {
+    expect([...EGRESS_DOOR_IDS]).toEqual(["update", "links", "terminal", "map", "weather"]);
   });
 
   it("every door has a name and a one-line detail in both languages", () => {

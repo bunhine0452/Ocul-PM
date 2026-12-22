@@ -13,6 +13,7 @@ pub mod hotspot;
 pub mod install_kind;
 pub mod journal_page;
 pub mod journal_search;
+pub mod map;
 pub mod mcp;
 pub mod new_window;
 pub mod oculpm;
@@ -48,6 +49,7 @@ pub use hotspot::*;
 pub use install_kind::*;
 pub use journal_page::*;
 pub use journal_search::*;
+pub use map::*;
 pub use mcp::*;
 #[allow(unused_imports)] // Re-exported for W1-PR6 commands; stub for now.
 pub use oculpm::*;

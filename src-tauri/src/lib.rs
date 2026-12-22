@@ -42,6 +42,9 @@ pub mod pid;
 // 프로세스 생성 단일 창구 (크로스플랫폼 D5) — pub 인 이유: main.rs 의 re-exec 도
 // 이 창구를 지난다 (clippy.toml 이 그 밖의 `Command::new` 를 막는다).
 pub mod proc;
+// 프로젝트 지도 — 파일 · 바뀐 횟수(`project_map`)와 지도가 되는 실제 동네(`region`) (12-22).
+mod project_map;
+mod region;
 // 앱 안 터미널 (4.0 다시) — 세션은 앱 프로세스 안에, 창·앱과 함께 끝난다.
 pub mod program_status;
 pub mod terminal;
@@ -183,7 +186,6 @@ use crate::commands::{
     codex_mcp_unregister,
     codex_plugin_status,
     compute_diff,
-    // 자동 영수증 · 규칙 점검 (12-22)
     conversation_receipts,
     create_project,
     db_compact,
@@ -209,6 +211,13 @@ use crate::commands::{
     journal_red_green,
     list_open_project_ids,
     list_projects,
+    // 자동 영수증 · 규칙 점검 (12-22)
+    // 프로젝트 지도 (12-22)
+    map_day,
+    map_file,
+    map_region,
+    map_region_find,
+    map_region_pick,
     // Phase 2 — 참조·아웃라인·워크스페이스 심볼·시그니처·포맷팅
     // 코드 인텔리전스 — LSP (docs/lsp/00-master-plan.md)
     mcp_register,
@@ -287,6 +296,7 @@ use crate::commands::{
     plan_log,
     plan_reopen,
     project_attention,
+    project_map,
     // Osaurus 라운드 Phase 4 — 테마 파일화 · 프로젝트 바인딩
     quick_look_file,
     read_project_file,
@@ -371,6 +381,12 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             conversation_receipts,
             rules_health,
             rules_reviewed,
+            project_map,
+            map_day,
+            map_file,
+            map_region,
+            map_region_find,
+            map_region_pick,
             term_open,
             term_write,
             term_clipboard_files,

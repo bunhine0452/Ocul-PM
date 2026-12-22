@@ -231,6 +231,8 @@ export const en: Record<keyof typeof ko, string> = {
   "prefs.egress.links.detail": "Your default browser opens the links you click. The app sends nothing itself.",
   "prefs.egress.terminal": "What you run in the terminal",
   "prefs.egress.terminal.detail": "The terminal tab is your own shell. What claude or a check command does there, typed by you or handed over by a button, is up to that program.",
+  "prefs.egress.map": "The map's place (only when you pick one)",
+  "prefs.egress.map.detail": "Searching sends the name you typed to nominatim.openstreetmap.org. Picking sends the numbers of the map squares around it to tiles.openfreemap.org. The map is kept on this device and never asked for again.",
   "prefs.egress.weather": "Outside weather (only when on)",
   "prefs.egress.weather.detail": "When you turn it on in settings, the latitude and longitude of the place you picked go to a weather server (open-meteo.com) to fetch the current weather. Off, nothing goes out.",
   "prefs.weather.label": "Outside weather",

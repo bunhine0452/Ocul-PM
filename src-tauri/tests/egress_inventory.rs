@@ -122,6 +122,13 @@ const RUST_SITES: &[Site] = &[
         control: Control::Guarded("weather_now — 설정 `weather` 가 `on` 일 때만 · 목적지는 상수 ENDPOINT 하나 · 리다이렉트 안 따름"),
         reason: "약속의 예외 ③ — 설정에서 켠 사람에게만 지금 날씨를 가져온다(기본 꺼짐). 나가는 것은 고른 곳의 위도 · 경도(소수 둘째 자리)뿐이고, 꺼져 있으면 명령이 네트워크를 만지지 않는다.",
     },
+    // ── 약속의 예외 ④: 지도가 될 동네 (2026-12-22 사용자 결정) ──
+    Site {
+        path: "region/mod.rs",
+        primitives: &["reqwest::"],
+        control: Control::Guarded("find · draw — 사용자가 찾기 · 고르기를 누를 때만 · 목적지는 상수 FIND 와 TILES_UNDER 앞머리 · 리다이렉트 안 따름"),
+        reason: "약속의 예외 ④ — 프로젝트가 설 실제 동네를 고를 때만 나간다. 나가는 것은 친 동네 이름과 고른 곳 둘레의 타일 번호뿐이고, 한 번 받은 동네는 기기에 담아 다시 묻지 않는다. 처음 서는 동네는 앱에 들어 있다.",
+    },
     // ── 약속에 적혀 있지 않은 자리 (이 라운드의 발견) ──
     // (플러그인 번들 GitHub 내려받기 `plugins/source.rs` 는 4.0 에서 번들 임포트와 함께 걷었다.)
     Site {
@@ -149,6 +156,8 @@ const HOST_LEDGER: &[(&str, &str)] = &[
     // ── 실제로 나가는 곳 ── 없음. 4.0 에서 LLM 엔드포인트 다섯(앱 안 LLM)과 api.github.com(릴리스 노트)·
     // codeload.github.com(플러그인 번들)을 걷었다 — 업데이터 엔드포인트는 `tauri.conf.json` 이 소유한다.
     ("api.open-meteo.com", "실제로 나가는 곳 — 바깥 날씨(`weather.rs`). 설정에서 켠 사람만, 고른 곳의 위도 · 경도만 싣는다. 열쇠 · 계정이 없는 공개 API 다."),
+    ("nominatim.openstreetmap.org", "실제로 나가는 곳 — 지도의 동네 이름 찾기(`region/mod.rs`). 사용자가 찾기를 누를 때 친 글자만 싣는다."),
+    ("tiles.openfreemap.org", "실제로 나가는 곳 — 고른 동네의 지도 타일(`region/mod.rs`). 사용자가 고를 때 타일 번호만 싣고, 받은 것은 기기에 담는다."),
     ("oculpm.com", "앱이 부르는 목적지가 아니다 — `.oculpm/README.md` 본문의 제품 링크이고, deeplink 테스트 픽스처다 (걷은 `theme/install` 링크가 거절되는지). (OpenRouter 어트리뷰션 헤더 값은 4.0 에서 LLM 호출과 함께, 테마 화이트리스트 호스트는 2026-10-24 원격 테마 설치와 함께, Notion OAuth 교환 브로커는 2026-10-14 Notion 연동과 함께 걷었다.)"),
     // ── 브라우저에 넘기는 링크 (앱이 보내지 않는다) ──
     ("github.com", "저장소·이슈·릴리스 링크 — open_url 로 OS 브라우저에 위임한다."),

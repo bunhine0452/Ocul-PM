@@ -272,4 +272,47 @@ impl<'a> JournalCache<'a> {
             .map_err(map_sqlite_err)?;
         Ok(rows)
     }
+
+    /// 이 파일을 적은 일지 — 새것부터 `limit` 개와 전부의 수 (프로젝트 지도의 파일 판, 12-22).
+    pub async fn entries_touching(
+        &self,
+        project_id: u32,
+        file_path: &str,
+        limit: u32,
+    ) -> Result<(Vec<crate::project_map::FileVisit>, u32), OculpmError> {
+        let pid = project_id as i64;
+        let file = file_path.to_string();
+        self.db
+            .conn()
+            .call(move |c| {
+                let total: i64 = c.query_row(
+                    "SELECT COUNT(DISTINCT relative_path) FROM oculpm_journal_files
+                     WHERE project_id = ?1 AND file_path = ?2",
+                    params![pid, &file],
+                    |r| r.get(0),
+                )?;
+                let mut stmt = c.prepare(
+                    "SELECT DISTINCT j.relative_path, j.title, j.created_at
+                     FROM oculpm_journal_files f
+                     JOIN oculpm_journal j
+                       ON j.project_id = f.project_id
+                      AND j.relative_path = f.relative_path
+                     WHERE f.project_id = ?1 AND f.file_path = ?2
+                     ORDER BY j.created_at DESC
+                     LIMIT ?3",
+                )?;
+                let rows = stmt
+                    .query_map(params![pid, &file, limit], |r| {
+                        Ok(crate::project_map::FileVisit {
+                            entry: r.get(0)?,
+                            title: r.get(1)?,
+                            created_at: r.get(2)?,
+                        })
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                Ok((rows, total.max(0) as u32))
+            })
+            .await
+            .map_err(map_sqlite_err)
+    }
 }

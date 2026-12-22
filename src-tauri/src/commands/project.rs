@@ -190,6 +190,9 @@ pub async fn delete_project(
     db.delete_project(project_id)
         .await
         .map_err(|e| e.to_string())?;
+    if let Ok(dir) = tauri::Manager::path(&app).app_data_dir() {
+        crate::region::forget(&dir, project_id);
+    }
     // 빠진 페이지는 저절로 안 돌아오므로 VACUUM (Phase 3). **기다리지 않는다**
     // (2026-09-22): 수 초~수십 초인데 DB 연결이 하나라 그동안 모든 호출이 줄을
     // 선다 — 2026-09-17 06:12 에 다른 탭의 init 이 3초 만에 실패한 이유다.

@@ -212,6 +212,18 @@ export const commands = {
 	rulesHealth: (projectId: number, model: string | null) => typedError<RulesHealth, string>(__TAURI_INVOKE("rules_health", { projectId, model })),
 	/**  「이대로 둘게요」 — 지금 규칙을 기준으로 적어 같은 까닭으로 다시 말하지 않는다. */
 	rulesReviewed: (projectId: number, model: string | null) => typedError<null, string>(__TAURI_INVOKE("rules_reviewed", { projectId, model })),
+	/**  지도에 놓을 파일과 최근 30일의 바뀐 횟수. 파일은 이름과 크기만 본다 — 내용은 읽지 않는다. */
+	projectMap: (projectId: number) => typedError<ProjectMap, AppError>(__TAURI_INVOKE("project_map", { projectId })),
+	/**  그날의 일지마다 적힌 파일 — 지나간 길을 지도에 그린다. */
+	mapDay: (projectId: number, workday: string) => typedError<EntryFiles[], AppError>(__TAURI_INVOKE("map_day", { projectId, workday })),
+	/**  파일 하나에 다녀간 작업과 커밋. */
+	mapFile: (projectId: number, path: string) => typedError<FileStory, AppError>(__TAURI_INVOKE("map_file", { projectId, path })),
+	/**  이 프로젝트가 서 있는 동네. 네트워크를 만지지 않는다. */
+	mapRegion: (projectId: number) => typedError<Region, AppError>(__TAURI_INVOKE("map_region", { projectId })),
+	/**  동네 이름으로 찾기 — 사용자가 「찾기」 를 누를 때만. 친 글자만 나간다. */
+	mapRegionFind: (query: string, lang: string) => typedError<PlaceHit[], AppError>(__TAURI_INVOKE("map_region_find", { query, lang })),
+	/**  고른 동네의 지도를 한 번 받아 담는다 — 사용자가 고를 때만. `seats` 는 파일이 들어갈 건물 수. */
+	mapRegionPick: (projectId: number, place: PlaceHit, seats: number) => typedError<Region, AppError>(__TAURI_INVOKE("map_region_pick", { projectId, place, seats })),
 	/**
 	 *  이 창에 세션을 연다 — 프로젝트 루트에서 사용자의 로그인 셸. `prompt` 가 있으면 그
 	 *  프롬프트로 `claude` 를 바로 실행한다(오늘·계획의 「다음」). 빈 문자열이면 그냥 `claude`
@@ -1594,6 +1606,12 @@ export type EntryFileDiff = {
 	patch: string,
 };
 
+/**  날짜 하나의 일지가 적은 파일 — 일지 경로 → 파일들. */
+export type EntryFiles = {
+	entry: string,
+	files: string[],
+};
+
 /**
  *  User-facing filter for `list_entries`. Empty `types` means "all types".
  *  `search` matches against `title`, `slug`, `body_markdown`, and any tag
@@ -1647,6 +1665,14 @@ export type FileChangeEvent = {
 	bytes: number,
 };
 
+/**  이 파일에 다녀간 커밋 하나. */
+export type FileCommit = {
+	sha: string,
+	subject: string,
+	/**  작성 시각 (ISO 8601). */
+	at: string,
+};
+
 /**
  *  파일 하나의 재발 신호 — Today 의 `HotspotCard` (`{#hotspot-card}`) 가
  *  상위 5개를 보여준다.
@@ -1665,12 +1691,28 @@ export type FileHotspot = {
 
 export type FileOp = "create" | "update" | "delete" | "rename" | "correct";
 
+/**  파일 하나의 이야기 — 다녀간 작업과 커밋. */
+export type FileStory = {
+	/**  이 파일을 적은 일지, 새것부터 (최대 8). */
+	visits: FileVisit[],
+	/**  이 파일을 적은 일지 전부의 수. */
+	visits_total: number,
+	commits: FileCommit[],
+};
+
 export type FileTouched = {
 	path: string,
 	op: FileOp,
 	bytes_added: number | null,
 	bytes_removed: number | null,
 	rename_from: string | null,
+};
+
+/**  이 파일을 적은 일지 하나. */
+export type FileVisit = {
+	entry: string,
+	title: string,
+	created_at: string,
 };
 
 /**
@@ -2105,6 +2147,14 @@ export type ManualEntryDraft = {
 	created_at?: string | null,
 };
 
+export type MapFile = {
+	/**  프로젝트 루트 기준, `/` 구분. */
+	path: string,
+	bytes: number,
+	/**  최근 30일에 이 파일을 바꾼 커밋 수. */
+	changes: number,
+};
+
 /**  An available master-template upgrade for a project. */
 export type MasterUpgrade = {
 	from_version: number,
@@ -2320,6 +2370,15 @@ export type OpenPlanItem = {
 	status: string,
 };
 
+/**  찾은 곳 하나. 화면이 그대로 되돌려 고른다. */
+export type PlaceHit = {
+	name: string,
+	/**  어디의 그 이름인지 — 「성동구, 서울특별시」. */
+	detail: string,
+	lat: number | null,
+	lon: number | null,
+};
+
 export type PlanDecisionDto = {
 	decision_id: string,
 	title: string,
@@ -2497,6 +2556,12 @@ export type ProjectAttention = {
 /**  주의 신호가 바뀌었을 수 있다 — ⌘O 목록이 다시 읽는다. */
 export type ProjectAttentionChanged = Record<string, never>;
 
+export type ProjectMap = {
+	files: MapFile[],
+	/**  거르기 전의 전체 파일 수 — `files` 보다 크면 일부만 실은 것이다. */
+	total: number,
+};
+
 /**  어디든 열린 프로젝트 집합이 바뀌었다 — 시작 창·프로젝트 목록의 「열림」 표시. */
 export type ProjectWindowsChanged = {
 	open: number[],
@@ -2567,6 +2632,42 @@ export type RedGreen = {
 	failed_at: string | null,
 	/**  그 실패 뒤 첫 통과 시각. */
 	passed_at: string | null,
+};
+
+export type Region = {
+	/**  사용자가 고른 이름 — 지도 구석에 선다. */
+	place: string,
+	/**  가운데에서 어느 쪽으로든 자료가 있는 거리 (0.1m). */
+	reach: number,
+	/**  건물마다 바깥 고리 하나, 가운데에서 가까운 것부터. 첫 점과 그다음의 차이들 (0.1m, 아래가 +y). */
+	buildings: number[][],
+	roads: RegionRoad[],
+	water: RegionArea[],
+	green: RegionArea[],
+	names: RegionName[],
+};
+
+/**  물이나 풀밭 한 덩어리 — 바깥 고리와 구멍들 (짝홀 채우기). */
+export type RegionArea = {
+	rings: number[][],
+};
+
+/**  실제 지명 하나. */
+export type RegionName = {
+	/**  0 강 · 1 큰길 · 2 공원 · 3 동네. */
+	kind: number,
+	name: string,
+	name_en: string | null,
+	x: number,
+	y: number,
+	/**  눕히는 각도(도) — 강과 길만. */
+	angle: number,
+};
+
+export type RegionRoad = {
+	/**  0 간선 · 1 큰길 · 2 중간 길 · 3 골목 · 4 철길 · 5 선창. */
+	class: number,
+	line: number[],
 };
 
 export type ReindexReport = {
