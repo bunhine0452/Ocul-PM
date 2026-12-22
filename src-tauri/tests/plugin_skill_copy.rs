@@ -29,7 +29,7 @@ fn skill_files() -> Vec<PathBuf> {
 #[test]
 fn skill_descriptions_use_the_users_words() {
     let files = skill_files();
-    assert!(files.len() >= 8, "스킬 파일을 못 찾았다: {files:?}");
+    assert!(files.len() >= 6, "스킬 파일을 못 찾았다: {files:?}");
     for f in files {
         let text = std::fs::read_to_string(&f).unwrap();
         let desc = text

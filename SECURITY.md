@@ -30,6 +30,11 @@
 | 자동 git 호출 (Today · 변경 화면) | `.git/config` 의 fsmonitor · 필터 · 외부 diff · `.git/hooks` · 부분 클론의 지연 fetch(`uploadpack` 등, git 2.44+) | 신뢰 없이 늘 끈다 (`src-tauri/src/git/safe.rs` — git 을 띄우는 유일한 자리) |
 | 계획의 확인 명령 (「셸에서 돌리기」) | 계획 파일에 적힌 확인 명령 한 줄 | 줄 전체와 폴더를 보여 주는 확인 창에서 사람이 누른 뒤에만 (`src-tauri/src/terminal_env.rs`) |
 
+프로젝트 밖에서 읽는 자리는 하나입니다 — `~/.claude/projects/` 의 **이 프로젝트** 대화 기록입니다
+(`src-tauri/src/oculpm/receipts.rs`). 거기서 제목 · 바꾼 파일의 경로 · 확인 명령과 통과 여부 ·
+커밋을 읽어 `.oculpm/index/` 에 두고, 프롬프트 · 답 · 명령의 출력은 옮기지 않습니다. 명령은 가린
+(`oculpm/redact.rs`) 뒤에 저장합니다. 아무것도 기기를 떠나지 않습니다.
+
 네트워크에서 듣는 자리는 없습니다 — 마지막 하나였던 모바일 브리지(Tailscale 인터페이스에만
 바인드하던 폰 웹앱 서버)는 2026-10-24 에 걷었고, Notion 연결의 OAuth 콜백 리스너는
 2026-10-14 에 연동과 함께 걷었습니다. 업데이트는 서명을 검증한 뒤에만 설치됩니다.
@@ -70,4 +75,7 @@ fixed in the **latest release only** (the app auto-updates) and described plainl
 `CHANGELOG.md`. In scope: anything a cloned repository can use to read or write outside the
 project (files, symlinks, `.oculpm/` settings), any outbound traffic the user did not start, secrets
 persisting into journals/diffs/logs/the DB, and any program a repository picks (git
-fsmonitor/filters/hooks, a plan's check command) running before you allow it. The external review history above is kept so that outside reviews happen on a cadence.
+fsmonitor/filters/hooks, a plan's check command) running before you allow it. The one place the app reads outside the
+project is this project's own Claude Code transcripts in `~/.claude/projects/`: it takes titles, file
+paths, check commands with their result, and commits, masks commands before storing them, and never copies
+prompts, replies or command output. The external review history above is kept so that outside reviews happen on a cadence.

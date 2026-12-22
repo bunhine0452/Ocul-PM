@@ -99,7 +99,6 @@ fn check_line_is_shipped_and_the_last_close_gets_a_goal_nudge() {
         w.contains("`pnpm test && cargo test`") && w.contains("「둘 다 초록」"),
         "{w}"
     );
-    assert!(w.contains("/oculpm:redteam checked"), "{w}");
 }
 
 /// 어떤 프로젝트여도 — `check` 를 안 주면 매니페스트에서 감지한 확인 명령을 적고 `warnings`

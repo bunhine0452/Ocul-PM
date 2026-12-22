@@ -75,7 +75,7 @@
     "창 하나 = 프로젝트 하나 — ⌘1~⌘5 · ⌃Tab 화면, 두 손가락 쓸기로 뒤로 · 앞으로, ⌘K 터미널 세션 · 화면 · 동작 · 프로젝트 · 계획 · 일지(초성으로도), ⌘J 기다리는 세션, ⌘O 최근 프로젝트, ⌥⌘1~9 최근 순 프로젝트 창(지금 프로젝트는 번호 없음), ⇧⌘N 새 창, ⌘W 창 닫기. macOS 는 마지막 창을 닫아도 앱이 남습니다",
     "처음 쓰는 법 — 첫 실행의 네 쪽 안내(하는 일 · 다섯 화면 · 에이전트 연결 · 손에 익히기), 도움말 메뉴와 ⌘K 에서 다시 보기",
     "확인이 내용에 묶입니다 — 일지의 확인 표시는 그때 본문의 지문과 함께 남고, 그 뒤 에이전트가 본문을 고치면 확인된 것으로 세지 않습니다",
-    "Claude Code 플러그인 — /plugin 두 줄로 훅 브리지 · MCP 도구 8종 · /oculpm:inception · /oculpm:next · /oculpm:redteam · /oculpm:help. next 는 잡은 항목을 [~] 로 먼저 선점하고 until-done 이면 확인 명령이 통과할 때까지 갑니다",
+    "Claude Code 플러그인 — /plugin 두 줄로 훅 브리지 · MCP 도구 8종 · /oculpm:inception · /oculpm:next · /oculpm:help. next 는 잡은 항목을 [~] 로 먼저 선점하고 until-done 이면 확인 명령이 통과할 때까지 갑니다",
     "규칙 템플릿 v20 — 결과로 쓰는 완료 조건 · 판정은 네가 아닌 것이 · 원재료와 전문가의 도구 · 어려운 숫자 목표는 정상 · 실패도 기록",
     "Codex · Cursor · Gemini CLI 와 규칙 파일 한 장(AGENTS.md)으로 기록 — Codex 는 플러그인 훅도, Cursor · Gemini CLI 는 설정에서 기록 도구(MCP)를 눌러 등록",
     "설정이 먼저 말해 주는 것 — 플러그인이 이 프로젝트에 정말 붙었는지(꺼짐 · 다른 프로젝트에만 · 앱을 못 찾음), 「일지가 안 와요」 진단, Claude 가 일하는 동안만 기기가 잠들지 않게 하는 「잠자기 막기」(macOS · Windows)",
@@ -372,7 +372,7 @@
         <tr><td>통과 · 실패를 내는 것을 준다</td><td>「pass 나 fail 이 나오는 것을 주라」<cite>Anthropic</cite></td><td>확인 명령의 결과가 <code>판정 ✓|✗</code> 한 줄로. 항목이 다 닫혀도 확인 명령이 통과해야 끝입니다.</td></tr>
         <tr><td>주장이 아니라 출력</td><td>「‘테스트 다 통과’ 한 줄은 거의 아무것도 말해 주지 않는다」<cite>Anthropic</cite></td><td>돌린 명령과 결과 끝 줄이 없는 일지는 오늘 화면 위로 섭니다.</td></tr>
         <tr><td>판정은 네가 아닌 것이</td><td>「테스트가 통과해도 서버가 뜬다는 뜻은 아니다」<cite>Simon Willison</cite></td><td>규칙 템플릿이 확인 명령부터 만들게 하고, 실패도 일지로 남기게 합니다.</td></tr>
-        <tr><td>바깥 심판</td><td>개발자 96% 가 AI 코드를 믿지 않으면서 48% 만 늘 확인한다. 빨라졌다는 느낌은 실측과 다르다.<cite>Sonar 2026 · METR</cite></td><td><code>/oculpm:redteam</code> 이 합류 전에 반례를 찾습니다.</td></tr>
+        <tr><td>바깥 심판</td><td>개발자 96% 가 AI 코드를 믿지 않으면서 48% 만 늘 확인한다. 빨라졌다는 느낌은 실측과 다르다.<cite>Sonar 2026 · METR</cite></td><td>앱이 대화 기록에서 확인 명령과 돌아온 결과를 직접 읽습니다. 실패한 채 끝난 대화는 오늘 화면 맨 앞에 섭니다.</td></tr>
         <tr class="limit"><td>못 주는 것: 야망 자체</td><td></td><td>완료 조건을 대신 만들지 않고, 통과 여부를 대신 정하지 않습니다. 묻고 짚되 막지 않습니다.</td></tr>
       </tbody>
     </table>
@@ -427,7 +427,7 @@ AGENTS.md     <span class="dim">에이전트가 읽는 규칙 파일 한 장</sp
       <button class="cmd" type="button" data-copy="/plugin marketplace add bunhine0452/Ocul-PM"><code>/plugin marketplace add bunhine0452/Ocul-PM</code><span class="copy">복사</span></button>
       <button class="cmd" type="button" data-copy="/plugin install oculpm@oculpm"><code>/plugin install oculpm@oculpm</code><span class="copy">복사</span></button>
     </div>
-    <p class="plugin-note">훅 · MCP 도구 8종 · 커맨드 넷이 모든 프로젝트에 붙습니다. 일지와 계획은 <code>.oculpm/</code> 에 쌓입니다. 이 폴더는 앱에서 기록을 켜야 생기고, 기록 도구도 앱에 들어 있습니다. 필요한 것: Claude Code · git(Windows 는 Git Bash). 일지가 안 오면 앱 설정 → 에이전트의 「일지가 안 와요」 를 보세요. Codex 는 <code>codex plugin add oculpm-codex@oculpm</code>. <a href="/plugin">플러그인 전체 문서</a></p>
+    <p class="plugin-note">훅 · MCP 도구 8종 · 커맨드 셋이 모든 프로젝트에 붙습니다. 일지와 계획은 <code>.oculpm/</code> 에 쌓입니다. 이 폴더는 앱에서 기록을 켜야 생기고, 기록 도구도 앱에 들어 있습니다. 필요한 것: Claude Code · git(Windows 는 Git Bash). 일지가 안 오면 앱 설정 → 에이전트의 「일지가 안 와요」 를 보세요. Codex 는 <code>codex plugin add oculpm-codex@oculpm</code>. <a href="/plugin">플러그인 전체 문서</a></p>
   </div>
 </section>
 

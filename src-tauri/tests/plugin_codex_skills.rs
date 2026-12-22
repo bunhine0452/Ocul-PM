@@ -1,4 +1,4 @@
-//! Codex 판 플러그인의 구현 루프 스킬 셋(`next` · `redteam` · `inception`)은 Claude 판의
+//! Codex 판 플러그인의 구현 루프 스킬 둘(`next` · `inception`)은 Claude 판의
 //! **같은 원문에서 렌더된다** (love-round-20261123 L7 #codex-plugin-parity).
 //!
 //! 손으로 옮겨 적으면 한쪽만 고쳐져 Codex 사용자만 조용히 옛 규칙을 쓴다 — 훅 묶음
@@ -24,7 +24,7 @@ use std::path::PathBuf;
 
 /// Codex 판에 같이 싣는 Claude 스킬. `help` 는 Claude 표면(슬래시 커맨드 · statusline) 카드라
 /// 싣지 않고, `oculpm-journal` 의 자리는 Codex 판의 `oculpm-codex` 안내가 맡는다.
-const SHARED: &[&str] = &["next", "redteam", "inception"];
+const SHARED: &[&str] = &["next", "inception"];
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -84,7 +84,7 @@ fn replace_slash_commands(text: &str) -> String {
 }
 
 fn render(name: &str, claude: &str) -> String {
-    // 제목 줄의 맨 커맨드 (`# /oculpm:next` · `# /oculpm:redteam — 부제`).
+    // 제목 줄의 맨 커맨드 (`# /oculpm:next` · `# /oculpm:inception — 부제`).
     let titled: Vec<String> = claude
         .split_inclusive('\n')
         .map(|line| match line.strip_prefix("# /oculpm:") {
@@ -174,20 +174,20 @@ fn rendered_skills_carry_no_claude_only_syntax() {
 
 #[test]
 fn the_renderer_maps_commands_arguments_and_particles() {
-    let src = "---\ndescription: d\n---\n\n# /oculpm:next\n\n`$ARGUMENTS` 가 있다. **`/oculpm:next` 가 그대로 도는 플랜** · `/oculpm:next until-done` 이면 · `/oculpm:redteam <plan_id>` · `/oculpm:next` 로.\n";
+    let src = "---\ndescription: d\n---\n\n# /oculpm:next\n\n`$ARGUMENTS` 가 있다. **`/oculpm:next` 가 그대로 도는 플랜** · `/oculpm:next until-done` 이면 · `/oculpm:inception <plan_id>` · `/oculpm:next` 로.\n";
     assert_eq!(
         render("next", src),
-        "---\nname: next\ndescription: d\n---\n\n# next 스킬\n\n사용자가 준 인자가 있다. **next 스킬이 그대로 도는 플랜** · next 스킬(`until-done`) 이면 · redteam 스킬(`<plan_id>`) · next 스킬로.\n"
+        "---\nname: next\ndescription: d\n---\n\n# next 스킬\n\n사용자가 준 인자가 있다. **next 스킬이 그대로 도는 플랜** · next 스킬(`until-done`) 이면 · inception 스킬(`<plan_id>`) · next 스킬로.\n"
     );
     // 이미 name 이 있으면 두 번 넣지 않는다. 제목의 줄표 뒤는 그대로.
-    let red = "---\nname: redteam\ndescription: d\n---\n\n# /oculpm:redteam — 반대편\n";
+    let named = "---\nname: inception\ndescription: d\n---\n\n# /oculpm:inception — 시작\n";
     assert_eq!(
-        render("redteam", red),
-        "---\nname: redteam\ndescription: d\n---\n\n# redteam 스킬 — 반대편\n"
+        render("inception", named),
+        "---\nname: inception\ndescription: d\n---\n\n# inception 스킬 — 시작\n"
     );
 }
 
-/// Codex 도 스킬 description 을 늘 컨텍스트에 싣는다 — 넷(안내 + 셋)의 합을 Claude 판과 같은
+/// Codex 도 스킬 description 을 늘 컨텍스트에 싣는다 — 셋(안내 + 둘)의 합을 Claude 판과 같은
 /// 잣대(1 tok ≈ 2 chars, 1,400 chars)로 묶는다.
 #[test]
 fn codex_skill_descriptions_stay_within_budget() {
@@ -199,7 +199,7 @@ fn codex_skill_descriptions_stay_within_budget() {
         .map(|e| e.file_name().to_string_lossy().to_string())
         .collect();
     names.sort();
-    assert_eq!(names, ["inception", "next", "oculpm-codex", "redteam"]);
+    assert_eq!(names, ["inception", "next", "oculpm-codex"]);
     let total: usize = names
         .iter()
         .map(|n| {
