@@ -56,6 +56,25 @@ describe("one column", () => {
     await waitFor(() => expect(document.activeElement).toBe(bravo));
   });
 
+  it("a row pressed the moment the list appears stays picked — the automatic first row does not take it back", async () => {
+    // 되돌리면 깨진다: 첫 줄을 저절로 고르는 effect 가 그새 사람이 고른 줄을 덮어쓰기(12-22, Windows CI 에서 드물게).
+    // 줄이 DOM 에 선 바로 그때(커밋 뒤, effect 전) 누른다.
+    let pressed = false;
+    const seen = new MutationObserver(() => {
+      const bravo = document.querySelector<HTMLElement>(`.jl-item[data-path="${B}"]`);
+      if (!bravo || pressed) return;
+      pressed = true;
+      bravo.click();
+    });
+    seen.observe(document.body, { childList: true, subtree: true });
+    renderJournal();
+    await waitFor(() => expect(pressed).toBe(true));
+    seen.disconnect();
+    await waitFor(() => expect(document.querySelector(".jd-title")).not.toBeNull());
+    expect(reading()).toBe(true);
+    expect(document.querySelector(".jd-title")?.textContent).toBe("Bravo");
+  });
+
   it("walking the list with j stays on the list; Enter opens and Escape comes back", async () => {
     renderJournal();
     const picked = () => document.querySelector('.jl-item[aria-selected="true"] .jl-ti')?.textContent;

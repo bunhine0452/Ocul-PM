@@ -88,6 +88,27 @@ describe("journal — unverified only from the keyboard", () => {
     expect(toggle(container).getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("v pressed the moment the next entry appears reads that entry — no press is lost or lands on the one before", async () => {
+    // 되돌리면 깨진다: 상세의 키 연결을 useEffect 로 — 새 상세가 DOM 에 선 뒤 연결될 때까지 v 가 먹지 않는다(12-22).
+    seed();
+    const { container } = renderJournal();
+    await waitFor(() => expect(titles(container)).toHaveLength(30));
+    fireEvent.keyDown(split(container), { key: "u" });
+    await waitFor(() => expect(selectedTitle(container)).toBe("Unverified 10"));
+    let pressed = false;
+    const seen = new MutationObserver(() => {
+      if (pressed || container.querySelector(".jd-title")?.textContent !== "Unverified 22") return;
+      pressed = true;
+      split(container).dispatchEvent(new KeyboardEvent("keydown", { key: "v", bubbles: true, cancelable: true }));
+    });
+    seen.observe(container, { childList: true, subtree: true });
+    split(container).dispatchEvent(new KeyboardEvent("keydown", { key: "v", bubbles: true, cancelable: true }));
+    await waitFor(() => expect(pressed).toBe(true));
+    seen.disconnect();
+    await waitFor(() => expect(jfx.verified.map((v) => v.relativePath)).toEqual(["20260531/F/1049_e10.md", "20260531/F/1037_e22.md"]));
+    expect(jfx.verified.every((v) => v.verified)).toBe(true);
+  });
+
   it("u typed in the search box is a letter, a held key does not flicker the filter, and ⌘U is not ours", async () => {
     seed();
     const { container } = renderJournal();

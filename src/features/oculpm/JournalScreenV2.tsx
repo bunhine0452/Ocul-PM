@@ -278,7 +278,9 @@ export function JournalScreenV2({
     if (selectedPath && (pinned?.relative_path === selectedPath || allEntries.some((e) => e.relative_path === selectedPath))) return;
     const i = Math.min(lastIndexRef.current, order.length - 1);
     const next = i >= 0 ? order[i] : null;
-    choose(next);
+    // 그새 사람이 고른 줄은 덮지 않는다 — 목록이 선 바로 그때 누르면 이 effect 가 누름보다 늦게 와서, 누른 것과 다른
+    // 일지가 열렸다(12-22). 여기까지 왔으면 고정된(`pinned`) 일지는 없으니 경로만 바꾼다.
+    setSelectedPath((now) => (now === selectedPath ? (next?.relative_path ?? null) : now));
     if (!selectedPath) return;
     // 고른 줄이 빠졌다(「검증 없는 것만」 에서 읽음). 포커스를 쥔 줄이나 상세(일지마다 새로 선다)가 사라지면
     // 포커스가 body 로 떨어져, 키를 듣는 컨테이너 밖이 되고 다음 j/k/v 가 먹지 않았다 — j → v → j 가 끊겼다.
@@ -288,7 +290,7 @@ export function JournalScreenV2({
       if (at && at !== document.body) return;
       if (!focusRow(listRef.current, next?.relative_path ?? null)) splitRef.current?.focus({ preventScroll: true });
     });
-  }, [loading, days, allEntries, order, selectedPath, pinned, openEntryPath, choose]);
+  }, [loading, days, allEntries, order, selectedPath, pinned, openEntryPath]);
 
   // 앱이 켜 있는 동안 기억한다 — 화면을 떠났다 돌아오면 같은 일지 · 같은 자리.
   useEffect(() => {
