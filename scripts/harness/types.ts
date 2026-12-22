@@ -8,7 +8,9 @@ import type {
   Difficulty,
   EntryStatus,
   EntryType,
+  FileCommit,
   GitChange,
+  MapFile,
   PlanDecisionDto,
   PlanItemDto,
   PlanItemUpdateDto,
@@ -70,6 +72,10 @@ export interface Fixtures {
   patches: Record<string, string>;
   /** 같은 패치를 파일 전체 맥락으로(`--unified=100000`) — 「맥락 펼치기」. 옛 픽스처에는 없다. */
   widePatches?: Record<string, string>;
+  /** 지도의 파일 — git 이 아는 파일마다 크기와 최근 30일에 바뀐 횟수. */
+  files: MapFile[];
+  /** 최근 커밋과 그 커밋이 손댄 파일 — 지도의 파일 카드. */
+  commits: (FileCommit & { files: string[] })[];
   /** `changes` 중 이 일지들 어디에도 안 적힌 파일 — 「일지 없는 변경」 묶음의 재료. */
   unrecorded: string[];
 }

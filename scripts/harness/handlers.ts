@@ -6,7 +6,8 @@
 import type { TermInfo } from "@/lib/bindings";
 import pkg from "../../package.json";
 import { digestOf, groupChanges, summaryOf, toFileOp } from "./derive";
-import { RULES_HEALTH, receiptsOf } from "./receipts";
+import { mapCommands, receiptsOnMap } from "./map";
+import { RULES_HEALTH } from "./receipts";
 import type { Args, Fixtures, FixtureJournal, FixturePlan, Typed } from "./types";
 
 const ROOT = "/Users/dev/git/ai-pm";
@@ -380,9 +381,12 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
     today_local_only: () => ({ uncommitted: changes.length, records: 0, unpushed: 3, unpushed_records: 2 }),
     today_teammates: () => [],
     today_weakened: () => [],
-    conversation_receipts: () => receiptsOf(fx, EMPTY),
+    conversation_receipts: () => receiptsOnMap(fx, EMPTY),
     rules_health: () => RULES_HEALTH,
     rules_reviewed: () => null,
+
+    // ---- 지도
+    ...mapCommands(fx, qs, EMPTY),
 
     // ---- git · diff
     git_status: () => ({ is_git_repo: true, git_missing: false, head_branch: "main", remotes: [] }),
