@@ -14,28 +14,42 @@ owner: claude-code
 **확인 명령:** pnpm typecheck && pnpm test && pnpm lint && pnpm build && cd src-tauri && cargo test --locked
 
 ## 규칙 덜어내기 {#rules}
-- [ ] CLAUDE.md 이력을 docs 로, 크기 상한 관문 {#claude-md}
-- [ ] 템플릿 v24 — 열 줄 남짓, 일지는 선택 {#template-v24}
-- [ ] MCP 안내문과 일지 규격을 같은 말로 {#mcp-instructions}
+- [x] CLAUDE.md 이력을 docs 로, 크기 상한 관문 {#claude-md}
+- [x] 템플릿 v24 — 열 줄 남짓, 일지는 선택 {#template-v24}
+- [x] MCP 안내문과 일지 규격을 같은 말로 {#mcp-instructions}
 
 ## 자동 영수증 {#receipts}
-- [ ] 원장 v2 — 제목·파일·커밋·모델·결과 {#ledger-v2}
-- [ ] 영수증이 있으면 일지를 재촉하지 않는다 {#judge-receipt}
-- [ ] 앱이 대화 기록을 직접 읽어 채운다 {#backfill}
-- [ ] 오늘·작업 일지 화면에 영수증이 선다 {#receipt-ui}
-- [ ] 실패한 채 끝난 확인 명령을 짚는다 {#red-end}
+- [x] 원장 v2 — 제목·파일·커밋·모델·결과 {#ledger-v2}
+- [x] 영수증이 있으면 일지를 재촉하지 않는다 {#judge-receipt}
+- [x] 앱이 대화 기록을 직접 읽어 채운다 {#backfill}
+- [x] 오늘·작업 일지 화면에 영수증이 선다 {#receipt-ui}
+- [x] 실패한 채 끝난 확인 명령을 짚는다 {#red-end}
 
 ## 낡지 않게 {#fresh}
-- [ ] 규칙 점검 — 크기·없는 경로·새 모델 {#rule-health}
-- [ ] 기록 형식이 바뀌면 앱이 말한다 {#format-drift}
-- [ ] 고치기 직전에 결정과 막다른 길도 건넨다 {#push-memory}
+- [x] 규칙 점검 — 크기·없는 경로·새 모델 {#rule-health}
+- [x] 기록 형식이 바뀌면 앱이 말한다 {#format-drift}
+- [x] 고치기 직전에 결정과 막다른 길도 건넨다 {#push-memory}
 
 ## 마무리 {#wrap}
-- [ ] 약속 문서·README 를 바뀐 대로 {#promise}
-- [ ] 안 쓰는 스킬 걷기 {#skills}
-- [ ] PR CI 초록 뒤 머지 {#merge}
+- [x] 약속 문서·README 를 바뀐 대로 {#promise}
+- [x] 안 쓰는 스킬 걷기 {#skills}
+- [~] PR CI 초록 뒤 머지 {#merge}
 
 <!-- oculpm:plan-log begin v1 -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
 |---|---|---|---|---|---|
+| 2026-12-22T18:14:16+09:00 | #claude-md | claude-code | ☐→x | .oculpm/journal/20261222/Refactors/1656_refactor_rules-v24-only-what-leaves-no-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #template-v24 | claude-code | ☐→x | .oculpm/journal/20261222/Refactors/1656_refactor_rules-v24-only-what-leaves-no-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #mcp-instructions | claude-code | ☐→x | .oculpm/journal/20261222/Refactors/1656_refactor_rules-v24-only-what-leaves-no-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #ledger-v2 | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #judge-receipt | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #backfill | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #receipt-ui | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #red-end | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #rule-health | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #format-drift | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #push-memory | claude-code | ☐→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md |  |
+| 2026-12-22T18:14:33+09:00 | #promise | claude-code | ☐→x | .oculpm/journal/20261222/Refactors/1813_refactor_retire-redteam-skill.md |  |
+| 2026-12-22T18:14:33+09:00 | #skills | claude-code | ☐→x | .oculpm/journal/20261222/Refactors/1813_refactor_retire-redteam-skill.md |  |
+| 2026-12-22T18:14:33+09:00 | #merge | claude-code | ☐→~ |  |  |
 <!-- oculpm:plan-log end -->
