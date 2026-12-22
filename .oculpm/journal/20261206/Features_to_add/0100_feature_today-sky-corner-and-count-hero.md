@@ -35,7 +35,9 @@ files_touched:
     op: update
   - path: "src/__tests__/today_sky_model.test.ts"
     op: create
-related: []
+related:
+  - ref: "20261222/Features_to_add/1958_feature_project-map-on-a-real-place.md"
+    kind: "superseded_by"
 tags:
   - "오늘"
   - "디자인"
