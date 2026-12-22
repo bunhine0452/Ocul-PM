@@ -201,6 +201,18 @@ export const commands = {
 	 */
 	todayWeakened: (projectId: number, since: number) => typedError<WeakenedFile[], string>(__TAURI_INVOKE("today_weakened", { projectId, since })),
 	/**
+	 *  최근 `days` 일에 끝난 대화의 영수증, 새것이 위. 이 프로젝트의 Claude Code 대화 기록(`~/.claude/projects/`)에서
+	 *  바뀐 것만 읽어 원장에 옮긴 뒤 낸다. 프롬프트 · 응답 · 명령의 출력은 옮기지 않는다. 네트워크 0.
+	 */
+	conversationReceipts: (projectId: number, days: number) => typedError<ConversationReceipts, string>(__TAURI_INVOKE("conversation_receipts", { projectId, days })),
+	/**
+	 *  매 대화에 실리는 규칙의 상태 — 크기 · 지금 없는 경로 · 다시 볼 까닭. `model` 은 가장 최근 대화의 모델
+	 *  ([`ConversationReceipts::latest_model`]). 규칙 파일은 읽기만 한다.
+	 */
+	rulesHealth: (projectId: number, model: string | null) => typedError<RulesHealth, string>(__TAURI_INVOKE("rules_health", { projectId, model })),
+	/**  「이대로 둘게요」 — 지금 규칙을 기준으로 적어 같은 까닭으로 다시 말하지 않는다. */
+	rulesReviewed: (projectId: number, model: string | null) => typedError<null, string>(__TAURI_INVOKE("rules_reviewed", { projectId, model })),
+	/**
 	 *  이 창에 세션을 연다 — 프로젝트 루트에서 사용자의 로그인 셸. `prompt` 가 있으면 그
 	 *  프롬프트로 `claude` 를 바로 실행한다(오늘·계획의 「다음」). 빈 문자열이면 그냥 `claude`
 	 *  (계획의 「끝까지」가 입력 대기 신호 뒤에 `/goal …` 을 넣는다). 출력·끝은 `on_event` 로.
@@ -1194,6 +1206,16 @@ export type ChangePlanRef = {
 	item_title: string,
 };
 
+/**  확인 명령 하나의 마지막 실행. */
+export type CheckRun = {
+	/**  이 실행이 마지막인 확인의 종류 (`test` · `types` · `lint` · `build` · `check`). */
+	kinds: string[],
+	command: string,
+	at: string | null,
+	/**  돌아온 것 — `null` 이면 모른다(종료 코드가 가려졌거나 끝을 못 봤다). */
+	ok: boolean | null,
+};
+
 /**  자동 모드가 막은 행동 하나. */
 export type ClaudeBlocked = {
 	session_id: string,
@@ -1359,6 +1381,40 @@ export type CodexRegistrationStatus = {
 	pinned_root: string | null,
 	/**  oculpm이 소유하지 않는 Codex MCP 서버 수 (정보 표시용). */
 	foreign_servers: number,
+};
+
+/**  이 대화가 만든 커밋 하나. */
+export type CommitRef = {
+	sha: string,
+	subject: string,
+};
+
+/**  대화 하나의 영수증 — 화면에 넘기는 모양. */
+export type ConversationReceipt = {
+	conversation: string,
+	title: string | null,
+	model: string | null,
+	branch: string | null,
+	started_at: string | null,
+	ended_at: string | null,
+	/**  이 영수증이 서는 날 — 대화가 끝난(마지막으로 무언가 한) 작업일. */
+	workday: string | null,
+	files: string[],
+	files_more: number,
+	checks: CheckRun[],
+	commits: CommitRef[],
+	prs: number[],
+	actions: string[],
+	/**  이 대화가 쓴 일지 (일지 폴더 기준 경로). */
+	journals: string[],
+};
+
+export type ConversationReceipts = {
+	/**  무언가를 한 대화만, 새것이 위. */
+	rows: ConversationReceipt[],
+	reading: TrailReading,
+	/**  가장 최근 대화의 모델 (표준형) — 읽기만 한 대화도 센다. */
+	latest_model: string | null,
 };
 
 export type DbHealth = {
@@ -2552,6 +2608,29 @@ export type RelatedSuggestion = {
 	reasons: RelatedReason[],
 };
 
+export type RuleFile = {
+	/**  프로젝트 기준 경로. */
+	path: string,
+	bytes: number,
+	/**  이 파일이 가리키는데 지금 없는 경로. */
+	missing: string[],
+};
+
+export type RulesHealth = {
+	/**  매 대화에 실리는 것만, 큰 것이 위. */
+	files: RuleFile[],
+	total: number,
+	/**  비어 있으면 볼 것이 없다. */
+	reasons: RulesReason[],
+	/**  가장 최근 대화의 모델. */
+	model: string | null,
+	/**  마지막으로 본 때의 크기. */
+	reviewed_total: number | null,
+};
+
+/**  다시 볼 까닭. */
+export type RulesReason = "heavy" | "grew" | "missing" | "new_model";
+
 export type Session = {
 	/**  `YYYYMMDD-NNN`. */
 	id: string,
@@ -2777,6 +2856,13 @@ export type TodayDigest = {
 
 /**  메뉴의 「처음 쓰는 법」 — 그 창의 프런트가 안내 모달을 연다. */
 export type TourRequested = Record<string, never>;
+
+/**  대화 기록을 읽을 수 있는가. */
+export type TrailReading = 
+/**  이 프로젝트의 기록이 없다 — Claude Code 를 여기서 안 썼거나 지워졌다. */
+"none" | "ok" | 
+/**  가장 새 기록에서 아무것도 못 알아봤다 — 형식이 바뀐 것이다. */
+"unreadable";
 
 export type TypeCounts = {
 	feature: number,

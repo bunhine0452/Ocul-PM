@@ -28,6 +28,7 @@ mod diff;
 pub(crate) mod head; // HEAD 를 git 없이 읽는다 — 커밋 oid 를 열쇠로 한 캐시들 (11-11)
 mod history;
 pub mod local_only; // 이 기기에만 있는 것 — 커밋 안 한 변경 · 안 올린 커밋 (11-13)
+pub mod made_during; // 어느 동안에 만들어진 커밋 — 대화 기록의 커밋 시각과 이력을 맞춘다 (12-22)
 pub mod nesting; // 루트 관계와 경로 되맞춤 ({#rebase-other-direction})
 mod path_form;
 pub mod race; // 같은 일을 worktree 여럿에서 (Orca 벤치마킹) — 레인 = `ocul-race/` 가지

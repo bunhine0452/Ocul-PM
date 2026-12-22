@@ -183,6 +183,8 @@ use crate::commands::{
     codex_mcp_unregister,
     codex_plugin_status,
     compute_diff,
+    // 자동 영수증 · 규칙 점검 (12-22)
+    conversation_receipts,
     create_project,
     db_compact,
     db_health,
@@ -293,6 +295,8 @@ use crate::commands::{
     // first-record-loop Phase 2 — 이어하기 자료 (Today 이어하기 카드)
     // F4 — 회고/인사이트 (+ PR-CI6 eval 추이, defer 원장)
     reveal_in_file_manager,
+    rules_health,
+    rules_reviewed,
     // 영수증 HTML 저장 (11-23, 저장 대화상자 · 자체완결 문서만)
     save_receipt_html,
     save_window_session,
@@ -364,6 +368,9 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             today_local_only,
             today_teammates,
             today_weakened,
+            conversation_receipts,
+            rules_health,
+            rules_reviewed,
             term_open,
             term_write,
             term_clipboard_files,

@@ -124,8 +124,9 @@ fn an_empty_project_gets_the_where_to_start_line_and_manifest_candidates() {
     write(p.path(), "Cargo.toml", "[package]\nname = \"x\"\n");
     let text = context(p.path());
     assert!(text.contains(EMPTY_LINE), "{text}");
+    // 일지를 쓰라고는 하지 않는다 (12-22) — 무엇을 했는지는 앱이 대화 기록에서 읽는다.
     assert!(
-        text.contains("plan_create(done_when·check)") && text.contains("journal_write"),
+        text.contains("plan_create(done_when·check)") && !text.contains("journal_write"),
         "{text}"
     );
     assert!(

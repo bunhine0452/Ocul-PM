@@ -140,10 +140,7 @@ fn templates_teach_the_unverified_line() {
 /// v24 — 마스터에서는 뺐다. `journal_write` 가 경로를 돌려주는 그 순간 도구 설명이 말한다.
 #[test]
 fn templates_teach_the_journal_trailer() {
-    for (name, t) in [
-        ("spec_ko", JOURNAL_SPEC_KO),
-        ("spec_en", JOURNAL_SPEC_EN),
-    ] {
+    for (name, t) in [("spec_ko", JOURNAL_SPEC_KO), ("spec_en", JOURNAL_SPEC_EN)] {
         assert!(t.contains("`Ocul-Journal: "), "{name}: 트레일러 열쇠 누락");
         assert!(
             t.contains(".oculpm/journal/"),

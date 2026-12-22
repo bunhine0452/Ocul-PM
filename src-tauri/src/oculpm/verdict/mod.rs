@@ -45,18 +45,23 @@
 pub mod actions;
 /// 확인 게이트 — 항목을 닫고도 확인 명령을 돌린 기록이 없는 대화 (배달 게이트의 짝).
 pub mod check;
+/// 확인 명령을 알아보고, 가려진 종료 코드 너머에서 무엇이 돌아왔는지 읽는다.
+pub mod checks;
 /// 증거 대조 — 일지의 검증 칸이 적은 명령이 그 대화의 실행 기록에 없는 대화 (확인 게이트의 둘째 사유).
 pub mod claims;
 pub mod cli;
 mod collect;
 /// 명령 원장 — 대화마다 돌린 명령 · 종료 상태 · 시각만 `.oculpm/index/commands/` 에 (대화가 정리돼도 대조가 돈다).
 pub mod command_ledger;
+/// 대화 하나의 사실 — 제목 · 바꾼 파일 · 확인 결과 · 커밋. 원장에 함께 남는다.
+pub mod facts;
 pub mod ledger;
 pub mod markers;
 /// 빨강 → 초록 — 같은 확인 명령이 그 대화 안에서 실패한 뒤 통과했다는 사실 (판정 줄은 건드리지 않는다).
 pub mod red_green;
 #[cfg(test)]
 mod tests;
+mod trail;
 mod transcript;
 
 pub use collect::{
@@ -126,6 +131,9 @@ pub struct VerdictInput {
     /// `Bash` 로만 고쳤거나, 트랜스크립트를 못 읽었다
     /// ([`transcript`](self::transcript) 모듈 문서).
     pub own_edits: BTreeSet<String>,
+    /// 이 대화의 기록을 앱이 읽었는가 — 도구 호출을 하나라도 알아봤으면 바꾼 파일 · 명령 결과가 원장에 남았다.
+    /// 다른 에이전트의 형식이거나 형식이 바뀌어 못 읽었으면 `false` 이고, 그때는 예전처럼 일지를 묻는다.
+    pub receipt: bool,
     /// 최근 일지들 (수집 창은 [`collect`] 가 정한다).
     pub journals: Vec<JournalRecord>,
     /// `sessions.json` 의 작업 세션들. 앱이 안 돌면 비어 있다.
@@ -152,6 +160,9 @@ pub enum RecordBasis {
     /// 4순위 — 마커 이후에 **아무** 일지나 생겼다. 프로젝트 전역 근사라
     /// 살아 있는 옆 대화가 있으면 쓰지 않는다.
     MarkerMtime,
+    /// 마지막 — 일지는 없지만 **앱이 이 대화의 기록을 읽었다.** 무엇을 바꾸고 무엇을 돌렸는지는 원장에 있으니
+    /// 에이전트에게 다시 적으라고 하지 않는다 (플랜 `read-the-trail-20261222` {#judge-receipt}).
+    Receipt,
 }
 
 /// 변경을 이 대화의 것으로 본 근거.
@@ -397,7 +408,9 @@ fn recorded_basis(input: &VerdictInput) -> Option<RecordBasis> {
         }
     }
 
-    None
+    // 이 칸이 맨 아래인 까닭: 일지가 있으면 그것이 더 많은 것을 말한다(왜 · 안 된 것). 여기까지 내려왔다는 것은
+    // 「일지는 없지만 한 일은 안다」 다. 읽지 못한 기록은 여기 걸리지 않아 아래의 이의로 간다.
+    input.receipt.then_some(RecordBasis::Receipt)
 }
 
 fn journal_filed_under(input: &VerdictInput, sessions: &BTreeSet<&str>) -> bool {
