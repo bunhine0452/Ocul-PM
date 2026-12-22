@@ -33,7 +33,13 @@ owner: claude-code
 ## 마무리 {#wrap}
 - [x] 약속 문서·README 를 바뀐 대로 {#promise}
 - [x] 안 쓰는 스킬 걷기 {#skills}
-- [~] PR CI 초록 뒤 머지 {#merge}
+- [x] PR CI 초록 뒤 머지 {#merge}
+
+
+## 눈으로 볼 것
+- [ ] 설치본에서 끝난 대화가 몇 초 안에 서는지 본다 {#eyes-receipt-live}
+- [ ] Windows 에서 대화 기록 폴더를 찾는지 본다 {#eyes-receipt-windows}
+- [ ] 한 달 뒤 재수정률을 다시 잰다 (55% → 30%) {#measure-refix}
 
 <!-- oculpm:plan-log begin v1 -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
@@ -52,4 +58,8 @@ owner: claude-code
 | 2026-12-22T18:14:33+09:00 | #promise | claude-code | ☐→x | .oculpm/journal/20261222/Refactors/1813_refactor_retire-redteam-skill.md |  |
 | 2026-12-22T18:14:33+09:00 | #skills | claude-code | ☐→x | .oculpm/journal/20261222/Refactors/1813_refactor_retire-redteam-skill.md |  |
 | 2026-12-22T18:14:33+09:00 | #merge | claude-code | ☐→~ |  |  |
+| 2026-12-22T18:24:16+09:00 | #merge | claude-code | ~→x | .oculpm/journal/20261222/Features_to_add/1813_feature_receipts-read-the-trail.md | 판정 ✓ typecheck · test 2611 passed · lint · build · cargo test 전부 exit 0 — PR #201 rebase 머지 · mac |
+| 2026-12-22T18:24:16+09:00 | #eyes-receipt-live | claude-code | →☐ |  | 추가 |
+| 2026-12-22T18:24:16+09:00 | #eyes-receipt-windows | claude-code | →☐ |  | 추가 |
+| 2026-12-22T18:24:16+09:00 | #measure-refix | claude-code | →☐ |  | 추가 |
 <!-- oculpm:plan-log end -->
