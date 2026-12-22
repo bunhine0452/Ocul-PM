@@ -841,6 +841,11 @@ export const commands = {
 	 */
 	agentLinkHealth: (projectId: number | null) => typedError<AgentLinkHealth, string>(__TAURI_INVOKE("agent_link_health", { projectId })),
 	/**
+	 *  셸의 PATH(터미널이 claude 를 띄우기 전에 셸이 찍어 준 글)에 claude 가 몇 벌이고 각각 무슨 판인가 (12-22).
+	 *  파일만 본다 — 자식 프로세스도 네트워크도 없다. 첫 것이 셸이 띄우는 것이다.
+	 */
+	claudeInstalls: (path: string) => typedError<ClaudeInstall[], string>(__TAURI_INVOKE("claude_installs", { path })),
+	/**
 	 *  이 프로젝트에서 Claude 가 사람을 기다리는 세션들 (플러그인 Notification 훅, #notify-hook).
 	 *  [`waiting::WAITING_STALE_MINUTES`] 보다 오래된 것은 지우고 돌려준다.
 	 */
@@ -1205,6 +1210,13 @@ export type ClaudeBlocked = {
 /**  그 프로젝트의 막힌 행동이 바뀌었다 — 오늘 화면이 다시 읽는다. */
 export type ClaudeBlockedChanged = {
 	project_id: number,
+};
+
+export type ClaudeInstall = {
+	/**  PATH 에서 보이는 자리(홈은 `~`) — 사람이 `which -a claude` 로 보는 그 경로. */
+	path: string,
+	/**  읽어 낸 판. 못 읽었으면 `None` — 화면은 모르는 판을 「다르다」 로 세지 않는다. */
+	version: string | null,
 };
 
 /**  이 프로젝트에서 플러그인이 어떤 상태인가 — 상태마다 다음 할 일(붙여 넣을 명령)이 다르다. */

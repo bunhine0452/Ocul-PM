@@ -334,8 +334,10 @@ fn script(shell: &str, launch: Launch<'_>) -> String {
     let run = match launch {
         Launch::Check(_) if shell == "fish" => format!("eval \"${CHECK_ENV}\""),
         Launch::Check(_) => format!("( eval \"${CHECK_ENV}\" )"),
-        other if shell == "fish" => format!("{}\n{MISSING_FISH}", other.command(false)),
-        other => format!("{}\n{MISSING_POSIX}", other.command(false)),
+        other if shell == "fish" => {
+            format!("{PATH_FISH}\n{}\n{MISSING_FISH}", other.command(false))
+        }
+        other => format!("{PATH_POSIX}\n{}\n{MISSING_POSIX}", other.command(false)),
     };
     match shell {
         "fish" => format!("{run}\n{BACK}"),
@@ -350,6 +352,11 @@ fn script(shell: &str, launch: Launch<'_>) -> String {
 /// 의 `LAUNCH_MISSING_MARK`). 「다음」 · 잇기의 claude 줄 뒤에만 붙는다 — 확인 명령의 127 은 claude 이야기가 아니다.
 const MISSING_POSIX: &str = "[ $? -ne 127 ] || printf '\\033]6973;ocul-launch=127\\007'";
 const MISSING_FISH: &str = "test $status -ne 127; or printf '\\x1b]6973;ocul-launch=127\\x07'";
+
+/// claude 줄 앞에 셸의 PATH 를 같은 번호의 표지로 찍는다(12-22) — 웹뷰가 읽어 claude 가 여러 벌 깔려 있고 판이
+/// 다른지 앱에 묻는다(`features/terminal/claudeInstalls.ts` · `oculpm/claude_installs.rs`). 화면에는 안 그려진다.
+const PATH_POSIX: &str = "printf '\\033]6973;ocul-path=%s\\007' \"$PATH\"";
+const PATH_FISH: &str = "printf '\\x1b]6973;ocul-path=%s\\x07' \"$PATH\"";
 
 /// 인자로 못 받는 셸에 쳐 넣는 한 줄 — 셸이 아직 프롬프트를 그리기 전이어도 tty 가 받아 둔다.
 pub(super) fn typed_line(launch: Launch<'_>) -> String {
@@ -498,7 +505,7 @@ mod tests {
         let run = Launch::of(Some("다음 항목"), false, false, None).unwrap();
         let args = launch_args("zsh", run).unwrap();
         assert_eq!(&args[..3], ["-l", "-i", "-c"]);
-        let claude = format!("claude \"${PROMPT_ENV}\"\n{MISSING_POSIX}");
+        let claude = format!("{PATH_POSIX}\nclaude \"${PROMPT_ENV}\"\n{MISSING_POSIX}");
         assert_eq!(
             args[3],
             format!("{ON_SIGNAL_BACK}\n{claude}\n{RESUME_ZSH}\n{BACK}")
@@ -509,7 +516,7 @@ mod tests {
         }
         assert_eq!(
             launch_args("fish", run).unwrap()[3],
-            format!("claude \"${PROMPT_ENV}\"\n{MISSING_FISH}\n{BACK}")
+            format!("{PATH_FISH}\nclaude \"${PROMPT_ENV}\"\n{MISSING_FISH}\n{BACK}")
         );
         assert!(launch_args("zsh", Launch::Resume).unwrap()[3].contains("\nclaude --continue\n"));
         let empty = Launch::of(Some(""), false, false, None).unwrap();

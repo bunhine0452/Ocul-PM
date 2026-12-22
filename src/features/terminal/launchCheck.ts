@@ -16,6 +16,7 @@ import { t } from "@/i18n";
 import { claudeCliInstall } from "@/lib/agentCommands";
 import { getPlatform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
+import { PATH_MARK_MAX, PATH_MARK_OPEN, takePathMark } from "./claudeInstalls";
 
 /** 셸 언어와 상관없는 표지 — 실행 줄 뒤 `$? == 127` 이면 셸이 찍는다(OSC 6973, xterm 은 그리지 않는다). */
 export const LAUNCH_MISSING_MARK = "\x1b]6973;ocul-launch=127\x07";
@@ -76,4 +77,21 @@ export function announceLaunchFailure(failure: LaunchFailure): void {
       },
     ],
   });
+}
+
+/**
+ * 세션 첫머리를 한 조각 더 읽는다 — 더 볼 것이 없으면 `null`. 셸이 찍은 PATH 표지는 꺼내 설치본을 묻고
+ * (`claudeInstalls.ts`) 첫머리에서 지운다: PATH 가 길면 그 글자가 볼 만큼(`LAUNCH_WATCH_CHARS`)을 다 써 버린다.
+ */
+export function watchLaunchHead(head: string): string | null {
+  const rest = takePathMark(head);
+  const failure = launchFailure(rest);
+  if (failure) {
+    announceLaunchFailure(failure);
+    return null;
+  }
+  // 아직 다 오지 않은 PATH 표지는 세지 않는다 — 긴 PATH 가 조각으로 오면 그것만으로 볼 만큼을 넘겼다.
+  const open = rest.indexOf(PATH_MARK_OPEN);
+  const seen = open < 0 || rest.length > PATH_MARK_MAX ? rest.length : open;
+  return seen > LAUNCH_WATCH_CHARS ? null : rest;
 }

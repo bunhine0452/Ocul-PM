@@ -15,6 +15,7 @@ import { call, subscribe, type Envelope } from "@/api/invoke";
 import type {
   AgentLinkHealth,
   ClaudeBlocked,
+  ClaudeInstall,
   ClaudeQuestion,
   ClaudeWaiting,
   JournalMissingSignal,
@@ -119,6 +120,9 @@ export const hooksApi = {
    */
   linkHealth: (projectId: number | null) =>
     unwrap<AgentLinkHealth>("agent_link_health", commands.agentLinkHealth(projectId)),
+
+  /** 셸의 PATH 에 claude 가 몇 벌이고 각각 무슨 판인가 (12-22) — PATH 순서대로, 첫 것이 셸이 띄우는 것. 파일만 본다. */
+  installs: (path: string) => unwrap<ClaudeInstall[]>("claude_installs", commands.claudeInstalls(path)),
 };
 
 /**

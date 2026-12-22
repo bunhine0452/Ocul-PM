@@ -316,6 +316,7 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
         : [],
     claude_blocked: () => [],
     agent_link_health:() => ({ claude_seen: true, hook_last_at: new Date().toISOString() }),
+    claude_installs: () => [],
     mcp_status: () => ({
       registered: true,
       binary_found: true,

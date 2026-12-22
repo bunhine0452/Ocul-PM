@@ -541,6 +541,7 @@ export const en: Record<keyof typeof ko, string> = {
   "terminal.launchFailed": "Couldn't find the claude command. Check that Claude Code is installed and on your login shell's PATH.",
   "terminal.launchBlocked": "PowerShell blocked claude.ps1 from running. Use the native installer or change the execution policy.",
   "terminal.launchCopyInstall": "Copy install command",
+  "terminal.installsDiffer": "claude is installed in two places with different versions. This terminal runs {path} {version}. {otherPath} is {otherVersion}.",
   "terminal.empty": "No sessions. A new session opens a shell in this project folder.",
   "terminal.state.working": "Working",
   "terminal.state.idle": "Waiting for input",

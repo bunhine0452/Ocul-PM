@@ -32,7 +32,7 @@ import { createFileRefProvider, openFileMenu } from "./fileRefs";
 import { peekEvent } from "./imagePeek";
 import { pushImeTrace } from "./imeTrace";
 import { attachImeBridge } from "./imeBridge";
-import { LAUNCH_WATCH_CHARS, announceLaunchFailure, launchFailure } from "./launchCheck";
+import { watchLaunchHead } from "./launchCheck";
 import { forgetTermActivity, isClaudeApp, noteTermActivity } from "./status";
 import { clearUsageLimit, forgetUsageLimit, noteUsageLimit } from "./usageLimit";
 import { afterFit, forgetCell, initialSize } from "./termSize";
@@ -330,16 +330,7 @@ export async function openTerm(
         flow.pending -= n;
         drawn(n);
       });
-      if (launchHead !== null) {
-        launchHead += ev.data;
-        const failure = launchFailure(launchHead);
-        if (failure) {
-          launchHead = null;
-          announceLaunchFailure(failure);
-        } else if (launchHead.length > LAUNCH_WATCH_CHARS) {
-          launchHead = null;
-        }
-      }
+      if (launchHead !== null) launchHead = watchLaunchHead(launchHead + ev.data);
       return;
     }
     if (ev.kind === "status") {

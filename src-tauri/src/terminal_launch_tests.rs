@@ -361,6 +361,9 @@ mod pty {
                     !present,
                     "{shell:?} present={present}: {out:?}"
                 );
+                // claude 줄 앞에서 셸이 자기 PATH 를 찍는다 — 웹뷰가 읽어 설치본이 여럿인지 묻는다(12-22).
+                let path_mark = format!("\x1b]6973;ocul-path={}:", bin.display());
+                assert!(out.contains(&path_mark), "{shell:?}: {out:?}");
             }
         }
     }
@@ -411,7 +414,7 @@ fn a_conversation_resumes_by_its_id_through_the_environment() {
     );
     assert!(zsh.contains(MISSING_POSIX) && zsh.ends_with(BACK), "{zsh}");
     assert!(
-        launch_args("fish", launch).unwrap()[3].starts_with("claude --resume \"$OCULPM_RESUME\"\n")
+        launch_args("fish", launch).unwrap()[3].contains("\nclaude --resume \"$OCULPM_RESUME\"\n")
     );
     assert_eq!(
         args_for("pwsh", launch, false).unwrap(),
