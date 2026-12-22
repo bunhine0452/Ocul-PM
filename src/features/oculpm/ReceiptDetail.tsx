@@ -4,7 +4,7 @@
  * 일지 상세(`JournalDetail`)와 같은 틀이다: 무엇이었나 → 동작 → 사실. 본문이 없다 — 왜 그렇게 했는지는 흔적에 없고,
  * 그것이 필요하면 그 대화를 이어서 묻는다. 읽음 표시도 없다(적힌 주장이 아니라 읽은 사실이다).
  */
-import { forwardRef, useCallback, useEffect, type MutableRefObject } from "react";
+import { forwardRef, useCallback, useLayoutEffect, type MutableRefObject } from "react";
 
 import { toAppError } from "@/api/invoke";
 import { SquareTerminal } from "@/components/Icons";
@@ -45,7 +45,7 @@ export const ReceiptDetail = forwardRef<HTMLDivElement, ReceiptDetailProps>(func
     );
   }, [resumable, projectId, id, t]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!actionsRef) return;
     actionsRef.current = { toggleVerified: nothing, stepFile: nothing, resume, send: nothing };
     return () => {

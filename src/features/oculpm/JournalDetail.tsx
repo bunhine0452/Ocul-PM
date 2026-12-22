@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useMemo, useState, type MutableRefObject } from "react";
+import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useState, type MutableRefObject } from "react";
 import { LoadingState } from "@/components/LoadingState";
 import { Markdown } from "@/components/Markdown";
 import { ChevronLeft, ChevronRight, SquareTerminal } from "@/components/Icons";
@@ -230,7 +230,8 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
 
   // 화면의 키(v · [ ] · r · ⌘↩)가 부를 동작. 렌더마다 갈아 끼운다 — 늘 지금 상태의 함수다. 검증 판이 없는
   // 일지(잡일 · 증거 0)에서 v 는 아무것도 하지 않는다 — 동작도 없이 디스크에 읽음을 쓰지 않게. r 은 대화가 있을 때만.
-  useEffect(() => {
+  // 화면에 서는 그 순간 이어진다 — useEffect 면 새 상세가 보인 뒤에도 잠깐 v 가 먹지 않았다(12-22).
+  useLayoutEffect(() => {
     if (!actionsRef) return;
     actionsRef.current = {
       toggleVerified: showVerify ? () => void toggleVerified() : () => {},
