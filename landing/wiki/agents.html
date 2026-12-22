@@ -62,11 +62,11 @@
   <main class="wk-main">
     <article class="wk-article">
       <h1>다른 에이전트 연동</h1>
-      <p class="wk-updated">마지막 수정 2026-11-15</p>
+      <p class="wk-updated">마지막 수정 2026-12-22</p>
       <nav class="wk-toc"><span>이 페이지에서</span><a href="#왜-agents-md-가-중심인가">왜 AGENTS.md 가 중심인가</a><a href="#지원하는-규칙-파일">지원하는 규칙 파일</a><a href="#여러분이-쓴-내용은-지켜집니다">여러분이 쓴 내용은 지켜집니다</a><a href="#규칙-원본-고치기">규칙 원본 고치기</a><a href="#규칙이-오래됐을-때">규칙이 오래됐을 때</a><a href="#지원-등급">지원 등급</a><a href="#여러-에이전트를-섞어-쓸-때">여러 에이전트를 섞어 쓸 때</a><a href="#스킬은-플러그인이-맡습니다">스킬은 플러그인이 맡습니다</a><a href="#다음-걸음">다음 걸음</a></nav>
       <p>Ocul 은 Claude Code 전용이 아닙니다. <b><code>AGENTS.md</code> 를 읽는 에이전트라면 무엇이든</b> 일지를 남길 수 있고, 그 파일을 안 읽는 에이전트를 위해서는 각자의 규칙 파일에 얇은 위임 stub 을 깔아 둡니다.</p>
 <h2 id="왜-agents-md-가-중심인가">왜 AGENTS.md 가 중심인가</h2>
-<p>프로젝트를 추가하면 루트에 <code>AGENTS.md</code> 가 생깁니다. 여기에 기록 규칙 <b>본문 전체</b>가 들어갑니다 — 언제 기록하는지, 파일을 어디에 어떤 이름으로 두는지, 머리말에 무엇이 필요한지.</p>
+<p>프로젝트를 추가하면 루트에 <code>AGENTS.md</code> 가 생깁니다. 여기에 기록 규칙 <b>본문 전체</b>가 들어갑니다 — 무엇을 일지로 남기는지(왜 · 안 된 것 · 확인 못 한 것), 계획을 어떻게 갱신하는지, 지킬 것이 무엇인지. 앱이 대화를 읽는 것은 Claude Code 뿐이라, 다른 에이전트에게는 무엇을 바꾸고 무엇으로 확인했는지도 일지로 남기라고 합니다.</p>
 <p>Claude Code·Codex CLI·Gemini CLI 를 비롯한 다수의 에이전트가 이 파일을 <b>네이티브로</b> 읽습니다. 그래서 별도 설치 없이도 규칙이 전달됩니다.</p>
 <div class="wk-callout note"><span class="wk-callout-tag">참고</span><div><p>초기에는 규칙 원본을 <code>.oculpm/agents/_template.md</code> 에만 두었는데, 외부 LLM 들이 그 파일을 자발적으로 읽지 않는다는 것이 도그푸딩에서 드러났습니다. 그래서 루트 <code>AGENTS.md</code> 를 1차 표면으로 삼고, 나머지 어댑터는 <code>@AGENTS.md</code> 를 가리키는 stub 으로 줄였습니다.</p></div></div>
 <h2 id="지원하는-규칙-파일">지원하는 규칙 파일</h2>
@@ -84,14 +84,14 @@
 <p>규칙 문구 자체를 바꾸고 싶다면 <code>.oculpm/agents/_template.md</code> 를 고칩니다. 이게 마스터고, 저장하면 켜 둔 어댑터 전부로 자동 전파됩니다 — 한 곳만 고치면 Cursor 도 Claude Code 도 새 규칙을 받습니다.</p>
 <p>특정 에이전트에게만 다른 문구를 주려면 <code>.oculpm/agents/per-agent/</code> 아래에 그 에이전트용 파일을 두면 됩니다. 규칙 템플릿의 언어는 <code>config.toml</code> 의 <code>[agents] template_language</code>(<code>ko</code> · <code>en</code>)가 정합니다.</p>
 <h2 id="규칙이-오래됐을-때">규칙이 오래됐을 때</h2>
-<p>앱을 업데이트하면 규칙 규격(템플릿 판)이 올라갈 수 있습니다. 설정 → <b>이 프로젝트</b>의 규칙 파일 줄에 「업데이트 있음 v19 → v20」 처럼 뜨면 <b>「업데이트」</b> 를 누릅니다. 4.0 의 템플릿 v20 은 「완료 조건은 결과로 · 판정은 네가 아닌 것이 · 원재료와 전문가의 도구 · 어려운 숫자 목표는 정상 · 실패도 기록」 다섯 줄을 작업 규율로 싣습니다.</p>
+<p>앱을 업데이트하면 규칙 규격(템플릿 판)이 올라갈 수 있습니다. 설정 → <b>이 프로젝트</b>의 규칙 파일 줄에 「업데이트 있음 v23 → v24」 처럼 뜨면 <b>「업데이트」</b> 를 누릅니다. 4.19 의 템플릿 v24 는 일하는 방법을 가르치던 줄과 앱이 읽을 수 있는 것을 적으라는 줄을 덜어냈습니다 — 매 대화에 실리는 글이 그만큼 짧아집니다.</p>
 <h2 id="지원-등급">지원 등급</h2>
 <p>같은 「일지를 남긴다」라도 약속의 세기가 다릅니다. 등급은 코드에서 읽었습니다 — 규칙 파일 어댑터 표, MCP 등록기, 훅. (앱 안 구동이던 4등급은 2026-10-28 에 화면과 함께, Claude Desktop 의 MCP 원클릭 등록은 4.0 에서 걷었습니다.)</p>
 <div class="wk-table"><table><thead><tr><th>등급</th><th>뜻</th></tr></thead><tbody><tr><td><b>1 · 규칙 호환</b></td><td>앱은 그 에이전트가 읽는 규칙 파일만 씁니다. 일지는 모델이 규칙을 지키는 만큼만 남습니다</td></tr><tr><td><b>2 · 구조화 기록</b></td><td>에이전트가 <code>oculpm</code> MCP 서버의 도구(<code>journal_write</code> · <code>plan_update</code> …)를 부를 수 있습니다. 등록은 플러그인이 하거나(Claude Code), 안내하거나(Codex), 설정에서 누르면 앱이 적습니다(Cursor · Gemini CLI)</td></tr><tr><td><b>3 · 세션 관측</b></td><td>세션 시작·종료를 훅으로 받고, 일지 없이 끝난 대화를 가려냅니다 (Stop 배달 게이트 · <code>sessions.json</code>)</td></tr></tbody></table></div>
 <div class="wk-table"><table><thead><tr><th>에이전트</th><th>등급</th><th>하는 일</th><th>검증</th></tr></thead><tbody><tr><td>Claude Code</td><td><b>3 세션 관측</b></td><td>oculpm 플러그인(훅 · MCP 도구 · 커맨드) · <code>AGENTS.md</code> + <code>.claude/CLAUDE.md</code> 블록</td><td>v3.0.0 · 2026-09-11</td></tr><tr><td>Codex</td><td><b>3 세션 관측</b></td><td>Codex 플러그인(훅 · <code>~/.codex/config.toml</code> MCP 등록 안내) · <code>AGENTS.md</code>(네이티브)</td><td>v2.37.0 · 2026-09-03</td></tr><tr><td>Gemini CLI</td><td>2 구조화 기록</td><td><code>AGENTS.md</code> + <code>GEMINI.md</code> 블록 · 설정에서 기록 도구(MCP)를 <code>.gemini/settings.json</code> 에 등록</td><td>—</td></tr><tr><td>Cursor</td><td>2 구조화 기록</td><td><code>.cursor/rules/ocul-pm.mdc</code> · 설정에서 기록 도구(MCP)를 <code>.cursor/mcp.json</code> 에 등록</td><td>—</td></tr><tr><td>GitHub Copilot</td><td>1 규칙 호환</td><td><code>.github/copilot-instructions.md</code> 블록</td><td>— (v2.0.0 출시)</td></tr><tr><td>Windsurf</td><td>1 규칙 호환</td><td><code>.windsurf/rules/ocul-pm.md</code></td><td>— (v2.0.0 출시)</td></tr><tr><td>Cline</td><td>1 규칙 호환</td><td><code>.clinerules/ocul-pm.md</code></td><td>— (v2.0.0 출시)</td></tr><tr><td>aider</td><td>1 규칙 호환</td><td><code>CONVENTIONS.md</code> 블록</td><td>— (v2.0.0 출시)</td></tr><tr><td>Zed</td><td>1 규칙 호환</td><td><code>.rules</code> 블록</td><td>— (v2.0.0 출시)</td></tr><tr><td>Antigravity</td><td>1 규칙 호환</td><td><code>.agent/rules/ocul-pm.md</code></td><td>— (v1.11.0 출시)</td></tr><tr><td>pi</td><td>1 규칙 호환</td><td><code>AGENTS.md</code> 만</td><td>— (v1.11.0 출시)</td></tr></tbody></table></div>
 <p><b>검증</b> 열은 저장소의 <code>CHANGELOG.md</code> 와 작업 일지에 그 등급이 <b>실제로 돌았다</b>고 적힌 마지막 근거(앱 버전 · 날짜)입니다. <code>—</code> 는 코드는 있지만 실측 기록이 없다는 뜻이고, 괄호의 「출시」는 CHANGELOG 에 실린 버전입니다.</p>
 <div class="wk-callout note"><span class="wk-callout-tag">참고</span><div><p>위 표의 검증 근거는 macOS 빌드에서 나왔습니다. Windows · Linux 는 베타입니다 — 4.12 부터는 Windows 에서도 Claude Code 플러그인의 MCP 서버가 뜹니다(그 전 판에서는 훅만 돌고 MCP 가 뜨지 않아, 에이전트가 기록 규격대로 파일을 직접 썼습니다).</p></div></div>
-<p>1등급이라면 <b>오늘 화면의 <a href="/wiki/journal">기록 없는 변경</a></b> 을 가끔 확인하세요. 빠뜨린 변경이 있으면 거기 뜹니다.</p>
+<p>1등급이라면 <b>「오늘」 의 <a href="/wiki/journal">기록 없는 변경</a></b> 을 가끔 확인하세요. 빠뜨린 변경이 있으면 거기 뜹니다.</p>
 <div class="wk-callout tip"><span class="wk-callout-tag">팁</span><div><p>Claude Code 를 쓴다면 플러그인 설치가 가장 큰 차이를 만듭니다 — <a href="/wiki/claude-code">Claude Code 연동</a>의 두 줄이면 끝납니다.</p></div></div>
 <h2 id="여러-에이전트를-섞어-쓸-때">여러 에이전트를 섞어 쓸 때</h2>
 <p>문제 없습니다. 일지 머리말에 <code>agent.id</code> 와 모델명이 함께 적히므로, 나중에 누가 무엇을 했는지 구분됩니다.</p>

@@ -62,22 +62,24 @@
   <main class="wk-main">
     <article class="wk-article">
       <h1>시작하기</h1>
-      <p class="wk-updated">마지막 수정 2026-11-15</p>
-      <nav class="wk-toc"><span>이 페이지에서</span><a href="#설치">설치</a><a href="#폴더-고르기와-기록-켜기">폴더 고르기와 기록 켜기</a><a href="#첫-일지-확인">첫 일지 확인</a><a href="#다음-걸음">다음 걸음</a></nav>
+      <p class="wk-updated">마지막 수정 2026-12-22</p>
+      <nav class="wk-toc"><span>이 페이지에서</span><a href="#설치">설치</a><a href="#폴더-고르기와-기록-켜기">폴더 고르기와 기록 켜기</a><a href="#동네-고르기">동네 고르기</a><a href="#첫-기록-확인">첫 기록 확인</a><a href="#다음-걸음">다음 걸음</a></nav>
       <h2 id="설치">설치</h2>
 <ol><li><a href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">GitHub Releases</a> 에서 OS 에 맞는 파일을 받습니다 — macOS(Apple Silicon) <code>.dmg</code>, 베타인 Windows x64 · Linux x64.</li><li>macOS 빌드는 Apple Developer ID 로 서명하고 공증(notarization)까지 마쳐 <b>경고 없이 열립니다</b>. 인터넷에서 받은 앱임을 알리는 확인 창이 한 번 뜨면 「열기」를 누릅니다.</li><li>이후 버전은 앱 안에서 자동으로 업데이트됩니다 (설정 → 앱 → 업데이트 줄의 「업데이트 확인」으로 수동 확인도 됩니다).</li></ol>
 <p>계정을 만들 필요가 없습니다 — 앱을 열면 바로 <b>시작 창</b>입니다.</p>
 <h2 id="폴더-고르기와-기록-켜기">폴더 고르기와 기록 켜기</h2>
-<p>처음 켜면 「처음 쓰는 법」 네 쪽(하는 일 · 다섯 화면 · 에이전트 연결 · 손에 익히기)이 뜹니다. 닫으면 시작 창 — 최근 프로젝트와 <b>폴더 열기</b>입니다. 폴더를 고르고 기록을 켜면 프로젝트 안에 두 가지가 생깁니다:</p>
-<ul><li><code>.oculpm/</code> — 일지 · 계획이 쌓이는 폴더 (전부 마크다운)</li><li><code>AGENTS.md</code> — 에이전트에게 "작업을 마치면 일지를 남겨라 · 판정은 네가 아닌 것이"라고 알려 주는 기록 규칙</li></ul>
+<p>처음 켜면 「처음 쓰는 법」 네 쪽(지도 · 화면 셋 · 에이전트 연결 · 자주 쓰는 단축키)이 뜹니다. 닫으면 시작 창 — 최근 프로젝트와 <b>폴더 열기</b>입니다. 폴더를 고르고 기록을 켜면 프로젝트 안에 두 가지가 생깁니다:</p>
+<ul><li><code>.oculpm/</code> — 일지 · 계획이 쌓이는 폴더 (전부 마크다운)</li><li><code>AGENTS.md</code> — 에이전트에게 "흔적에 남지 않는 것(왜 · 안 된 것 · 못 본 것)만 일지로 남겨라"라고 알려 주는 짧은 기록 규칙</li></ul>
 <p>시작 창에서 프로젝트를 고르면 <b>그 창이 곧 그 프로젝트</b>가 됩니다 (창 하나 = 프로젝트 하나).</p>
-<div class="wk-callout note"><span class="wk-callout-tag">참고</span><div><p><code>AGENTS.md</code> 는 Claude Code · Codex · Gemini CLI 등 대부분의 에이전트가 네이티브로 읽는 파일입니다. 이 파일이 있는 프로젝트에서 에이전트가 일하면, 별도 설정 없이도 일지를 남기기 시작합니다.</p></div></div>
-<h2 id="첫-일지-확인">첫 일지 확인</h2>
+<div class="wk-callout note"><span class="wk-callout-tag">참고</span><div><p><code>AGENTS.md</code> 는 Claude Code · Codex · Gemini CLI 등 대부분의 에이전트가 네이티브로 읽는 파일입니다. 이 파일이 있는 프로젝트에서 에이전트가 일하면, 별도 설정 없이도 일지를 남기기 시작합니다. Claude Code 의 대화는 일지가 없어도 앱이 읽어 한 줄로 세웁니다.</p></div></div>
+<h2 id="동네-고르기">동네 고르기</h2>
+<p>창을 열면 프로젝트가 서울 성수동의 <a href="/wiki/screens">지도</a> 위에 섭니다 — 폴더는 구역, 파일은 건물입니다. 지도 아래의 동네 이름을 눌러 원하는 곳을 찾으면 그리로 옮겨 섭니다.</p>
+<h2 id="첫-기록-확인">첫 기록 확인</h2>
 <p>터미널의 에이전트에게 아무 작업이나 시켜 보세요. 작업이 끝나면 몇 초 안에:</p>
-<ul><li><b>작업 일지</b>(⌘2)에 새 일지가 뜨고</li><li><b>오늘</b>(⌘1)의 「오늘 한 일」에 잡히고 — 검증 칸에 명령 증거가 없으면 「검증 없이 끝난 일지」에 섭니다</li><li><b>변경</b>(⌘4)에서 그 변경을 줄 단위로 확인할 수 있습니다</li></ul>
-<p>일지가 안 쌓인다면 <a href="/wiki/troubleshooting">문제 해결</a>의 첫 항목을 보세요.</p>
+<ul><li>지도에서 바뀐 파일의 건물이 칠해지고</li><li><b>오늘</b> 판의 「오늘 지나간 길」에 그 작업이 섭니다 — 일지를 남겼는데 검증 칸에 명령 증거가 없으면 「검증 없이 끝난 일지」에도 섭니다</li><li><b>작업 일지</b> 판에서 그 일지나, 일지가 없으면 앱이 읽은 「자동」 기록을 열어 봅니다</li><li><b>변경</b> 판에서 그 변경을 줄 단위로 확인할 수 있습니다</li></ul>
+<p>아무것도 안 뜬다면 <a href="/wiki/troubleshooting">문제 해결</a>의 첫 항목을 보세요.</p>
 <h2 id="다음-걸음">다음 걸음</h2>
-<ul><li>터미널 Claude Code 를 주로 쓴다면 → <a href="/wiki/claude-code">Claude Code 연동</a>에서 플러그인을 설치하세요. 기록이 "모델의 재량"에서 "자동"으로 바뀌고, 다음 대화가 계획과 마지막 확인 결과를 이어받습니다.</li><li>새 기능 영역을 시작한다면 → 터미널에서 <code>/oculpm:inception</code> — 첫 항목이 지금 빨간 확인 명령인 계획을 만듭니다.</li><li>데이터가 어디 어떻게 쌓이는지 궁금하면 → <a href="/wiki/data">데이터와 파일 구조</a></li></ul>
+<ul><li>터미널 Claude Code 를 주로 쓴다면 → <a href="/wiki/claude-code">Claude Code 연동</a>에서 플러그인을 설치하세요. 다음 대화가 계획과 마지막 확인 결과를 이어받고, 파일을 고치기 직전에 그 파일의 지난 버그와 이유를 건네받습니다.</li><li>새 기능 영역을 시작한다면 → 터미널에서 <code>/oculpm:inception</code> — 첫 항목이 지금 빨간 확인 명령인 계획을 만듭니다.</li><li>데이터가 어디 어떻게 쌓이는지 궁금하면 → <a href="/wiki/data">데이터와 파일 구조</a></li></ul>
     </article>
     <footer class="wk-pager"><a class="wk-pg prev" href="/wiki"><span>← 이전</span><b>Ocul 위키</b></a>
 <a class="wk-pg next" href="/wiki/faq"><span>다음 →</span><b>자주 묻는 질문</b></a></footer>

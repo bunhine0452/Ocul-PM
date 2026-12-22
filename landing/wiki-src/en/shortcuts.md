@@ -2,7 +2,7 @@
 title: Shortcuts
 desc: Screens, windows, and the keys on Today, Journal and Terminal.
 order: 16
-updated: 2026-11-15
+updated: 2026-12-22
 ---
 
 `⌘` numbers come from the top-bar tab order automatically — what each screen does is in the [Screens tour](/wiki/en/screens). On Windows · Linux, `Ctrl` replaces `⌘`. Press `⌘/` in the app for the full table — the keys inside the Plan and Diff screens are there too.
@@ -13,13 +13,14 @@ updated: 2026-11-15
 |---|---|
 | `⌘K` | Command palette — finds terminal sessions (waiting first) · screens · actions (all shortcuts · open folder · open in your editor · project color …) · projects · plans · entries and opens them. Korean initial consonants work too (`ㅇㅈ` → Journal) |
 | `⌘J` | Jump to the waiting session — the one that has waited longest first, again for the next. If none is in this window, it brings forward another project window that has one (`Ctrl+Shift+J` inside the terminal on Windows · Linux) |
-| `⌘1` – `⌘5` | Jump to a screen — `⌘1` Today · `⌘2` Journal · `⌘3` Plan · `⌘4` Diff · `⌘5` Terminal |
+| `⌘E` | Jump to the next thing to check — in Today's order, again for the one after (`Ctrl+Shift+E` inside the terminal on Windows · Linux) |
+| `⌘1` – `⌘3` | Jump to a tab — `⌘1` Map · `⌘2` Plan · `⌘3` Terminal |
 | `⌘,` | Settings |
 | `⌘[` / `⌘]` | Back / forward between screens — like a browser |
 | `⌘/` | Shortcut cheatsheet |
 | `?` | Keys for this screen — only the current screen's keys in a small sheet (a plain character inside text fields and the terminal). Press again to close; "All shortcuts" opens the full table |
 | `⇧⌘C` | Copy receipt — on Today, an entry's detail, and Diff (`Ctrl+Shift+C` on Windows · Linux). On an entry's detail it copies that one entry |
-| `⌃Tab` / `⌃⇧Tab` | Next / previous screen (cycles) |
+| `⌃Tab` / `⌃⇧Tab` | Next / previous screen — Today → Journal → Diff → Plan → Terminal |
 | Two-finger swipe | Back / forward between screens (trackpad) |
 
 ## Windows
@@ -36,15 +37,23 @@ One window is one project — there are no tabs.
 
 ## Today · Journal
 
-These keys listen only inside that screen.
+These are panels on the map. The keys listen only inside that panel.
 
 | Key | Action |
 |---|---|
 | `j` / `k` | Next / previous item |
 | `Enter` | Today — the row's first button (Check again · Open plan · View changes …; a question opens its answer box) · Journal — open the detail |
+| `⌘↩` | Today — the row's second button |
 | `v` | Mark read — on Today the unverified entry row, on Journal the selected entry (again to unmark) |
 | `r` | Today — run the next item in the terminal |
 | `/` · `⌘F` | Journal — journal search |
+
+## Map
+
+| Key | Action |
+|---|---|
+| Arrow keys | Move the map |
+| `+` / `−` | Zoom in / out |
 
 ## Terminal
 

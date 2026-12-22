@@ -149,7 +149,7 @@ html { scrollbar-color: #3a423e var(--ground); }
 .whatsnew:hover { color: var(--ink); }
 .ap-new { font-weight: 700; color: var(--accent-text); }
 
-/* 앱 창 — 실제 4.1 화면(이 저장소의 일지로 채운 데모)과 HTML 로 그린 윗줄 */
+/* 앱 창 — 실제 4.19 화면(이 저장소의 일지로 채운 데모)과 HTML 로 그린 윗줄 */
 .stage { margin-top: 40px; position: relative; }
 .app { scroll-margin-top: 76px;
   margin: 0; border-radius: 14px; overflow: hidden; background: var(--window);
@@ -172,6 +172,18 @@ html { scrollbar-color: #3a423e var(--ground); }
 .screen { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; visibility: hidden; transition: opacity 220ms var(--ease-out), visibility 0s linear 220ms; }
 .screen.on { opacity: 1; visibility: visible; transition: opacity 220ms var(--ease-out); }
 .screen img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+/* 지도 탭이 꺼지면 그 안에 켜 둔 판도 함께 — visibility 는 자식이 되살릴 수 있다 */
+.screen:not(.on) * { visibility: hidden; }
+
+/* 지도 위의 판 셋 — 사진에 그려진 판 탭 위에 진짜 단추를 얹는다. 변경 판은 넓게 펼쳐져 자리가 다르다 */
+.panes {
+  position: absolute; left: 2.034%; top: 2.96%; width: var(--w); height: 4.44%;
+  display: grid; grid-template-columns: var(--cols); gap: 0.34%;
+}
+.panes[data-pane="diff"] { left: 1.017%; top: 1.18%; }
+.pane { border: 0; padding: 0; border-radius: 7px; background: transparent; color: transparent; font: inherit; font-size: 0; cursor: pointer; }
+.pane:hover { background: rgba(52, 208, 149, 0.14); }
+.pane:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* 오늘 화면의 「Claude 가 물어요」 답 버튼 위에 얹은 진짜 버튼 */
 .hot {
@@ -187,11 +199,12 @@ html { scrollbar-color: #3a423e var(--ground); }
 .hint::before { content: ""; position: absolute; left: -5px; top: 50%; width: 10px; height: 10px; background: var(--accent); transform: translateY(-50%) rotate(45deg); border-radius: 2px; }
 .answered .hint, .answered .hot { display: none; }
 .sent {
-  position: absolute; display: none; align-items: center; gap: 0.35em; height: 4.6%; padding: 0 12px; border-radius: 7px;
+  position: absolute; display: none; align-items: center; gap: 0.35em; padding: 0 12px; border-radius: 7px;
   background: var(--card); color: var(--accent-text); font-size: clamp(9px, 0.95vw, 13px); font-weight: 650; white-space: nowrap;
   box-shadow: 0 0 0 1px var(--sep-2);
 }
-.answered .sent { display: inline-flex; animation: line-in 240ms var(--ease-out) both; }
+/* 움직임 없이 — 답하면 곧 터미널로 넘어가 숨은 채 돌고, 돌아왔을 때 반쯤 비친 채 굳는다(Chrome) */
+.answered .sent { display: inline-flex; }
 
 /* 모바일의 「Claude 가 물어요」 — 390px 창 안의 실제 화면은 글자가 너무 작아, 같은 질문을 읽히는 크기로 */
 .ask-m { display: none; }
@@ -336,6 +349,13 @@ kbd { display: inline-block; font-size: 12px; padding: 1px 6px; border-radius: 5
   .lights, .proj, .app-find { display: none; }
   .tab { padding: 0 9px; font-size: 13px; flex: none; }
   .hint, .hot, .sent { display: none !important; }
+  /* 사진 속 판 탭은 읽을 수 없게 작다 — 읽히는 단추로 사진 아래쪽에 */
+  .panes, .panes[data-pane="diff"] {
+    left: 50%; top: auto; bottom: 10px; width: auto; height: auto; transform: translateX(-50%);
+    display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--card); box-shadow: 0 0 0 1px var(--sep-2), 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+  }
+  .pane { min-height: 36px; padding: 0 12px; border-radius: 8px; color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+  .pane[aria-selected="true"] { background: var(--inset); color: var(--ink); font-weight: 650; }
   .stage { display: flex; flex-direction: column; }
   .ask-m { display: block; order: -1; margin: 0 0 14px; padding: 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--sep-2); }
   .hero h1 { font-size: clamp(34px, 9.4vw, 42px); }

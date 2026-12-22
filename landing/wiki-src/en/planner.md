@@ -2,7 +2,7 @@
 title: Plan
 desc: A plan document agents keep current — done condition · check command · last result, glyphs, the change log, decisions, and locking.
 order: 6
-updated: 2026-11-15
+updated: 2026-12-22
 ---
 
 If the journal is *what happened*, the plan is **the current plan**. With one difference: it isn't a to-do list you maintain, it's **a document agents update every time they finish something** (`plan_create` · `plan_update`).
@@ -104,7 +104,7 @@ The plan document itself has a status.
 
 Agents **will not modify** a `done` or `archived` plan. That keeps a finished plan from quietly coming back to life and muddying the history; when there's follow-on work, a new plan is created. In the Plan screen's rail they fold into one "Finished N" line.
 
-## The Plan screen (`⌘3`)
+## The Plan screen (`⌘2`)
 
 - **Rail** — each active plan with its done count (`3/5`) and its check result on one line (the same four states as Today — passed · failed · changed after pass · passed on another machine; "No check result" when there is none), most recently updated first
 - **Check-result card** — done condition · check command · last result (the card's "Last result" row — last line of output) right under the title; "Not run yet" when there is none. **[Run in shell]** beside the check command shows the full command in a confirm dialog and only then runs that one line in a new shell session — it leaves the plan's last result as it is (writing the result line is still the agent's job)

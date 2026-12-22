@@ -62,7 +62,7 @@
   <main class="wk-main">
     <article class="wk-article">
       <h1>FAQ</h1>
-      <p class="wk-updated">Last updated 2026-11-15</p>
+      <p class="wk-updated">Last updated 2026-12-22</p>
       <nav class="wk-toc"><span>On this page</span><a href="#what-does-it-do">What does it do</a><a href="#money-and-privacy">Money and privacy</a><a href="#git-and-teams">git and teams</a><a href="#confusing-concepts">Confusing concepts</a><a href="#day-to-day">Day to day</a><a href="#not-answered-here">Not answered here</a></nav>
       <p>The questions that actually come up in the first few days. The confusing concepts and the scary parts come first.</p>
 <h2 id="what-does-it-do">What does it do</h2>
@@ -71,15 +71,16 @@
 <p>A commit message only says <i>what changed</i>. Ocul records <i>why it was done that way, what was tried and failed, and how it was checked</i> — and the app unfolds only <b>what a person must see</b> from that record: failed check commands · entries without evidence · unrecorded changes. The goal is to trust what the agent did, and decide what's next, in three minutes.</p>
 <h3 id="do-i-have-to-write-the-entries">Do I have to write the entries?</h3>
 <p><b>No. Your agent writes them.</b> You just read.</p>
-<p>Turning recording on creates a rules file called <code>AGENTS.md</code> at the root, and agents like Claude Code, Codex, Cursor and Gemini CLI read it. "When you finish a unit of work, write an entry" is the rule. You don't even have to ask.</p>
+<p>Turning recording on creates a rules file called <code>AGENTS.md</code> at the root, and agents like Claude Code, Codex, Cursor and Gemini CLI read it. "Write an entry only for what leaves no trail: why it was done that way, what didn't work, what wasn't checked" is the rule. You don't even have to ask.</p>
+<p>Changed files, checks with their results and commits aren't something the agent is asked to write down. For Claude Code, the app reads them from the conversation record on this machine and from git, and shows the conversation on one line even without an entry.</p>
 <div class="wk-callout tip"><span class="wk-callout-tag">Tip</span><div><p>You can write one yourself if you like — it's just a markdown file. But that's not what the app is for.</p></div></div>
 <h3 id="does-the-app-run-the-ai-for-me">Does the app run the AI for me?</h3>
 <p>No. Your agent runs <b>in your own terminal, exactly as before</b>, and the app receives the record, the evidence and the plan of that work. Keep the app open and work done in the terminal gets picked up. The app itself calls no LLM, and it starts <code>claude</code> in its own terminal only when you press a button such as "Run in terminal".</p>
 <h2 id="money-and-privacy">Money and privacy</h2>
 <h3 id="does-it-cost-money">Does it cost money?</h3>
-<p><b>The app is free, and nothing in it costs money.</b> The 4.0 app calls no LLM, so it doesn't even take an API key — it watches file changes and reads the markdown your agent wrote, and that's all. The only cost is your agent's own subscription or usage in the terminal.</p>
+<p><b>The app is free, and nothing in it costs money.</b> The 4.0 app calls no LLM, so it doesn't even take an API key — it watches file changes and reads the markdown your agent wrote and the conversation records on this machine, and that's all. The only cost is your agent's own subscription or usage in the terminal.</p>
 <h3 id="where-does-my-code-go">Where does my code go?</h3>
-<p><b>Nowhere.</b> There is no LLM client in the app, and its screens reach no outside host. Only two things leave the machine, and you start both — the update check, and links you click (your OS browser opens them). One more exists only if you turn on Outside weather in settings: the latitude and longitude of the place you pick go to a weather server (open-meteo.com). It is off by default. No account server, no telemetry. (<a href="/wiki/en/data">details</a>)</p>
+<p><b>Nowhere.</b> There is no LLM client in the app, and its screens reach no outside host. Only three things leave the machine, and you start all of them — the update check, links you click (your OS browser opens them), and the name and tile numbers when you search for or pick a place for the map. One more exists only if you turn on Outside weather in settings: the latitude and longitude of the place you pick go to a weather server (open-meteo.com). It is off by default. No account server, no telemetry. (<a href="/wiki/en/data">details</a>)</p>
 <h3 id="does-it-work-offline">Does it work offline?</h3>
 <p>Yes. Entries, plans and diffs are all local. Only the update check doesn't work.</p>
 <h3 id="what-about-windows-linux">What about Windows / Linux?</h3>
@@ -118,12 +119,12 @@
 <p>Yes. The UI language (Settings → App → Language) is the app's text; the language of entries follows the agent writing them and the rules template. An English UI with Korean records is possible, and documents already written are never rewritten.</p>
 <h2 id="day-to-day">Day to day</h2>
 <h3 id="no-entries-are-piling-up">No entries are piling up</h3>
-<p>The most common cause is <b>using an agent in the terminal without the plugin</b>. With <code>AGENTS.md</code> alone a model can forget to record at the end of a long session. <a href="/wiki/en/claude-code">Install the plugin</a> and a session-end hook makes it structural.</p>
-<p><b>Today's "Needs your eyes"</b> tells you if anything's missing — it points at observed changes no entry records and at conversations that ended without an entry. (<a href="/wiki/en/troubleshooting">details</a>)</p>
+<p>If the work left nothing worth explaining, that's normal: the app reads such a conversation and shows it as one "Auto" line (Claude Code). It can't read conversations from Codex · Cursor · Gemini CLI, so if entries are missing there, check first that the rules file exists.</p>
+<p><b>"To check" on Today</b> tells you if anything's missing — it points at observed changes no entry records, and at conversations that ended without an entry and that the app couldn't read. (<a href="/wiki/en/troubleshooting">details</a>)</p>
 <h3 id="can-i-edit-entries">Can I edit entries?</h3>
 <p>Yes. They're plain markdown and the app re-reads them when you save. But <b>agents are told not to edit existing entries</b> — a history that changes quietly can't be trusted. An agent writes a new entry and links it with <code>related</code>.</p>
 <h3 id="what-if-there-are-too-many-entries">What if there are too many entries?</h3>
-<p>Today doesn't overflow even at 60 a day — work with evidence folds to one line per plan, and only what you must see unfolds. Journal groups by date, with journal search (<code>/</code>) and filters (type · Unverified only). And you can delete entries — they're just files.</p>
+<p>Today doesn't overflow even at 60 a day — what you must see comes first, and finished work follows in time order, one line each. Journal groups by date, with journal search (<code>/</code>) and filters (type · Unverified only). And you can delete entries — they're just files.</p>
 <h3 id="what-happens-to-my-records-if-i-uninstall">What happens to my records if I uninstall?</h3>
 <p><b>They stay.</b> Every record is markdown inside the project folder; the app's database is only a cache for drawing screens fast.</p>
 <h3 id="can-i-use-several-projects-at-once">Can I use several projects at once?</h3>

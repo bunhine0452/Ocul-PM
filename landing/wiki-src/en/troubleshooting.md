@@ -2,31 +2,38 @@
 title: Troubleshooting
 desc: When entries don't pile up, when you're looking for a screen 4.0 removed, when macOS asks for permission — common snags.
 order: 14
-updated: 2026-11-15
+updated: 2026-12-22
 ---
 
 ## No journal entries appear
 
+Since 4.19 **a missing entry may not be a fault**: the rules ask for one only when something leaves no trail (why, what didn't work, what wasn't checked), and the app reads the rest from Claude Code's conversation record and shows it as "Auto". If even that line doesn't appear, check the list below.
+
 Check these in order:
 
 1. **Is the project tracked?** The project root needs a `.oculpm/` folder and an `AGENTS.md`. If not, press "Turn on recording" in Settings → This project.
-2. **Is it terminal Claude Code?** With AGENTS.md alone the model can forget to record. [Install the plugin](/wiki/en/claude-code) and it becomes automatic.
+2. **Is it terminal Claude Code?** A line appears on Today and in Journal within seconds of the conversation ending. If you see "Can't read Claude Code's conversation records", the record format changed: update the app. To have the next conversation inherit the plan, [install the plugin](/wiki/en/claude-code).
 3. **Are the rules out of date?** When Settings → This project shows a newer version on the rules-file row, "Update" brings AGENTS.md to the latest spec.
-4. **Another agent (Cursor etc.)?** Anything that reads AGENTS.md works as-is. For a dedicated rules file, add it to `[agents] active` in `.oculpm/config.toml` ([details](/wiki/en/agents)).
+4. **Another agent (Cursor etc.)?** The app reads conversations from Claude Code only, so other agents' work is kept through entries. Anything that reads AGENTS.md works as-is. For a dedicated rules file, add it to `[agents] active` in `.oculpm/config.toml` ([details](/wiki/en/agents)).
 
 ## I can't find Search, Discussions, Branch or Skills
 
-4.0 removed them. The app has five screens: Today · Journal · Plan · Diff · Terminal (Settings opens with ⌘,).
+4.0 removed them. The app has three tabs, Map · Plan · Terminal, and Today · Journal · Diff are panels on the map (Settings opens with ⌘,).
 
-| You were looking for | In 4.0 |
+| You were looking for | Now |
 |---|---|
-| Journal search | `/` on Journal |
+| The Journal and Diff tabs (`⌘2` · `⌘4` up to 4.18) | panels on the map (`⌘1`) — click them, step with `⌃Tab`, or type the name in `⌘K` |
+| Journal search | `/` in Journal |
 | Code search | your agent's grep — the app's index is gone |
 | Discussions | a plan's decision block. `.oculpm/discussion/` files are still there |
 | A branch's recorded rate | "No entry" on Today and Diff |
 | Managing skills and rules | the plugin and Claude Code itself |
 | In-app AI · summaries · rollups | the agent in your terminal (`journal_search` · `journal_read`) |
 | Tabs · menu-bar tray | one window = one project, ⌘O · ⇧⌘N |
+
+## Not every file is on the map
+
+When the place you picked has fewer buildings than your project has files, the files that change most get theirs first and the map says "M of N files". A denser neighbourhood holds more. You need the internet only while searching for or fetching a place; one you already have keeps working offline.
 
 ## The app's data shrank after updating
 

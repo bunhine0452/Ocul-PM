@@ -2,14 +2,14 @@
 title: Other agents
 desc: Codex, Cursor, Gemini CLI, Copilot, Windsurf, Cline, Zed, aider, Antigravity — how one AGENTS.md drives them, the rules-file list, and support tiers.
 order: 10
-updated: 2026-11-15
+updated: 2026-12-22
 ---
 
 Ocul isn't Claude Code–only. **Any agent that reads `AGENTS.md`** can write entries, and for agents that don't read it, a thin delegating stub goes into their own rules file.
 
 ## Why AGENTS.md is the center
 
-Turning recording on creates `AGENTS.md` at the root. It holds **the whole body** of the recording rules — when to record, where and under what name, what the frontmatter needs, and the working discipline (template v20: done conditions as outcomes · the verdict comes from something that isn't you · raw material and an expert's tools · hard numeric goals are normal · record failures too).
+Turning recording on creates `AGENTS.md` at the root. It holds **the whole body** of the recording rules — what belongs in an entry (why, what didn't work, what wasn't checked), how to update a plan, and what to keep to. The app reads conversations from Claude Code only, so other agents are also asked to write down what changed and what checked it. Template v24 (4.19) dropped the lines that taught agents how to work and the ones that asked for what the app can read.
 
 Claude Code, Codex, Gemini CLI and many more read this file **natively**, so the rules reach them with no extra install.
 
@@ -60,7 +60,7 @@ To give one agent different wording, put a file for it under `.oculpm/agents/per
 
 ## When the rules are out of date
 
-An app update can raise the rules spec (template version). When Settings → **This project** shows something like "Update available v19 → v20" on the rules-file row, press **"Update"**.
+An app update can raise the rules spec (template version). When Settings → **This project** shows something like "Update available v23 → v24" on the rules-file row, press **"Update"**.
 
 ## Support tiers
 

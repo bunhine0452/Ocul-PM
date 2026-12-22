@@ -2,7 +2,7 @@
 title: Getting started
 desc: From installing Ocul to your first work-journal entry — five minutes of setup.
 order: 1
-updated: 2026-11-15
+updated: 2026-12-22
 ---
 
 ## Install
@@ -15,29 +15,34 @@ No account to create — the app opens straight into the **start window**.
 
 ## Pick a folder and turn recording on
 
-On first launch a four-page "Getting started" guide appears (what it does · five screens · connecting an agent · getting the feel). Close it and you're in the start window — recent projects and **Open folder**. Pick a folder and turn recording on, and two things appear in the project:
+On first launch a four-page "Getting started" guide appears (the map · three screens · connecting an agent · everyday shortcuts). Close it and you're in the start window — recent projects and **Open folder**. Pick a folder and turn recording on, and two things appear in the project:
 
 - `.oculpm/` — the folder where entries and plans accumulate (all markdown)
-- `AGENTS.md` — the recording rules that tell your agent "write an entry when you finish · the verdict comes from something that isn't you"
+- `AGENTS.md` — short recording rules that tell your agent "write an entry only for what leaves no trail: why, what didn't work, what wasn't checked"
 
 Pick a project in the start window and **that window becomes the project** (one window = one project).
 
 :::note
-`AGENTS.md` is read natively by most agents — Claude Code, Codex, Gemini CLI and more. In a project that has it, an agent starts writing entries with no extra setup.
+`AGENTS.md` is read natively by most agents — Claude Code, Codex, Gemini CLI and more. In a project that has it, an agent starts writing entries with no extra setup. A Claude Code conversation gets its line even without an entry, because the app reads it.
 :::
 
-## Check the first entry
+## Pick a place
+
+Open a window and your project stands on a [map](/wiki/en/screens) of Seongsu-dong, Seoul — folders are districts, files are buildings. Click the place name under the map, search for somewhere you like, and it moves there.
+
+## Check the first record
 
 Ask your agent in the terminal to do anything. Within seconds of it finishing:
 
-- a new entry appears in **Journal** (⌘2)
-- it shows up under "Done today" on **Today** (⌘1) — and if its verification section has no command evidence, it lands in "Finished without verification"
-- **Diff** (⌘4) shows that change line by line
+- the buildings of the changed files light up on the map
+- the work shows up under "Today's route" on the **Today** panel — and if it left an entry whose verification section has no command evidence, it also lands in "Finished without verification"
+- the **Journal** panel opens that entry or, when there is none, the "Auto" record the app read
+- the **Diff** panel shows the change line by line
 
-If no entry appears, see the first item in [Troubleshooting](/wiki/en/troubleshooting).
+If nothing appears, see the first item in [Troubleshooting](/wiki/en/troubleshooting).
 
 ## Next steps
 
-- Mostly terminal Claude Code? → install the plugin from [Claude Code](/wiki/en/claude-code). Recording goes from "if the model remembers" to automatic, and the next conversation inherits the plan and its last result.
+- Mostly terminal Claude Code? → install the plugin from [Claude Code](/wiki/en/claude-code). The next conversation inherits the plan and its last result, and right before it edits a file the agent gets that file's past bugs and the reasons on record.
 - Starting a new feature area? → run `/oculpm:inception` in the terminal — it builds a plan whose first item is a check command that is red right now.
 - Curious where data lives? → [Data & file layout](/wiki/en/data)

@@ -62,22 +62,24 @@
   <main class="wk-main">
     <article class="wk-article">
       <h1>Getting started</h1>
-      <p class="wk-updated">Last updated 2026-11-15</p>
-      <nav class="wk-toc"><span>On this page</span><a href="#install">Install</a><a href="#pick-a-folder-and-turn-recording-on">Pick a folder and turn recording on</a><a href="#check-the-first-entry">Check the first entry</a><a href="#next-steps">Next steps</a></nav>
+      <p class="wk-updated">Last updated 2026-12-22</p>
+      <nav class="wk-toc"><span>On this page</span><a href="#install">Install</a><a href="#pick-a-folder-and-turn-recording-on">Pick a folder and turn recording on</a><a href="#pick-a-place">Pick a place</a><a href="#check-the-first-record">Check the first record</a><a href="#next-steps">Next steps</a></nav>
       <h2 id="install">Install</h2>
 <ol><li>Grab the file for your OS from <a href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">GitHub Releases</a> — the macOS (Apple Silicon) <code>.dmg</code>, or the Windows x64 · Linux x64 beta.</li><li>The macOS build is signed with an Apple Developer ID and notarized, so it <b>opens without warnings</b>. If the one-time "downloaded from the internet" prompt appears, click Open.</li><li>Later versions update from inside the app (Settings → App → Updates → "Check for updates" checks by hand).</li></ol>
 <p>No account to create — the app opens straight into the <b>start window</b>.</p>
 <h2 id="pick-a-folder-and-turn-recording-on">Pick a folder and turn recording on</h2>
-<p>On first launch a four-page "Getting started" guide appears (what it does · five screens · connecting an agent · getting the feel). Close it and you're in the start window — recent projects and <b>Open folder</b>. Pick a folder and turn recording on, and two things appear in the project:</p>
-<ul><li><code>.oculpm/</code> — the folder where entries and plans accumulate (all markdown)</li><li><code>AGENTS.md</code> — the recording rules that tell your agent "write an entry when you finish · the verdict comes from something that isn't you"</li></ul>
+<p>On first launch a four-page "Getting started" guide appears (the map · three screens · connecting an agent · everyday shortcuts). Close it and you're in the start window — recent projects and <b>Open folder</b>. Pick a folder and turn recording on, and two things appear in the project:</p>
+<ul><li><code>.oculpm/</code> — the folder where entries and plans accumulate (all markdown)</li><li><code>AGENTS.md</code> — short recording rules that tell your agent "write an entry only for what leaves no trail: why, what didn't work, what wasn't checked"</li></ul>
 <p>Pick a project in the start window and <b>that window becomes the project</b> (one window = one project).</p>
-<div class="wk-callout note"><span class="wk-callout-tag">Note</span><div><p><code>AGENTS.md</code> is read natively by most agents — Claude Code, Codex, Gemini CLI and more. In a project that has it, an agent starts writing entries with no extra setup.</p></div></div>
-<h2 id="check-the-first-entry">Check the first entry</h2>
+<div class="wk-callout note"><span class="wk-callout-tag">Note</span><div><p><code>AGENTS.md</code> is read natively by most agents — Claude Code, Codex, Gemini CLI and more. In a project that has it, an agent starts writing entries with no extra setup. A Claude Code conversation gets its line even without an entry, because the app reads it.</p></div></div>
+<h2 id="pick-a-place">Pick a place</h2>
+<p>Open a window and your project stands on a <a href="/wiki/en/screens">map</a> of Seongsu-dong, Seoul — folders are districts, files are buildings. Click the place name under the map, search for somewhere you like, and it moves there.</p>
+<h2 id="check-the-first-record">Check the first record</h2>
 <p>Ask your agent in the terminal to do anything. Within seconds of it finishing:</p>
-<ul><li>a new entry appears in <b>Journal</b> (⌘2)</li><li>it shows up under "Done today" on <b>Today</b> (⌘1) — and if its verification section has no command evidence, it lands in "Finished without verification"</li><li><b>Diff</b> (⌘4) shows that change line by line</li></ul>
-<p>If no entry appears, see the first item in <a href="/wiki/en/troubleshooting">Troubleshooting</a>.</p>
+<ul><li>the buildings of the changed files light up on the map</li><li>the work shows up under "Today's route" on the <b>Today</b> panel — and if it left an entry whose verification section has no command evidence, it also lands in "Finished without verification"</li><li>the <b>Journal</b> panel opens that entry or, when there is none, the "Auto" record the app read</li><li>the <b>Diff</b> panel shows the change line by line</li></ul>
+<p>If nothing appears, see the first item in <a href="/wiki/en/troubleshooting">Troubleshooting</a>.</p>
 <h2 id="next-steps">Next steps</h2>
-<ul><li>Mostly terminal Claude Code? → install the plugin from <a href="/wiki/en/claude-code">Claude Code</a>. Recording goes from "if the model remembers" to automatic, and the next conversation inherits the plan and its last result.</li><li>Starting a new feature area? → run <code>/oculpm:inception</code> in the terminal — it builds a plan whose first item is a check command that is red right now.</li><li>Curious where data lives? → <a href="/wiki/en/data">Data &amp; file layout</a></li></ul>
+<ul><li>Mostly terminal Claude Code? → install the plugin from <a href="/wiki/en/claude-code">Claude Code</a>. The next conversation inherits the plan and its last result, and right before it edits a file the agent gets that file's past bugs and the reasons on record.</li><li>Starting a new feature area? → run <code>/oculpm:inception</code> in the terminal — it builds a plan whose first item is a check command that is red right now.</li><li>Curious where data lives? → <a href="/wiki/en/data">Data &amp; file layout</a></li></ul>
     </article>
     <footer class="wk-pager"><a class="wk-pg prev" href="/wiki/en"><span>← Previous</span><b>Ocul Wiki</b></a>
 <a class="wk-pg next" href="/wiki/en/faq"><span>Next →</span><b>FAQ</b></a></footer>

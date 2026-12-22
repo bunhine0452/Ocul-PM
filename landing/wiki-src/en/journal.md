@@ -2,25 +2,29 @@
 title: Journal
 desc: When and how entries accumulate, the file layout, the verification box and change diffs, journal search, and unrecorded changes.
 order: 5
-updated: 2026-11-15
+updated: 2026-12-22
 ---
 
 The work journal is why this app exists. It records what an agent did and why, as **markdown a human reads**. Longer than a commit message, shorter than meeting minutes.
 
-## When entries happen — five moments
+## When entries happen
 
-Agents record every time they finish a unit of work. The `AGENTS.md` rules define five moments:
+Records pile up in two ways.
 
-| Trigger | When |
+**What the app reads.** When a Claude Code conversation ends, the app reads the title, changed files, checks with the results that came back, and commits from the conversation record on this machine and from git, and shows them as one "Auto" line. The agent doesn't have to write anything. A result it can't read is never counted as a pass; it says "Result unknown". Prompts, replies and command output are not copied.
+
+**What the agent writes.** An entry only when something leaves no trail (rules template v24):
+
+| What | Why it's needed |
 |---|---|
-| **bug** | A reproducible defect is confirmed fixed |
-| **feature** | A new feature's first happy path works |
-| **refactor** | A batch that changed structure but not behavior lands, tests green |
-| **error** | One diagnose-and-fix cycle — **recorded even when it failed** |
-| **chore** | A non-functional change (config, docs) is done |
+| **Why** | Decisions and discarded options the code can't show |
+| **What didn't work** | Approaches that failed, and the reason |
+| **What wasn't checked** | One `Unverified:` line in the verification section |
+
+When a conversation left an entry, the list shows the entry and not a second "Auto" line. The app can't read conversations from Codex · Cursor · Gemini CLI, so those agents also write down what changed and what checked it each time they finish something.
 
 :::note
-`error` recording failures is the point. "What was tried and why it didn't work" has to survive, or the next session's agent walks into the same wall.
+Keeping what didn't work is the point. Right before the next agent edits that file, the plugin hands it those reasons and dead ends, so it doesn't walk into the same wall.
 :::
 
 ## File layout
@@ -98,13 +102,13 @@ Entries are grouped by which session produced them. Even when an agent can't kno
 
 ## Unrecorded changes
 
-The app reconciles the file changes it observed against `files_touched` in entries and points at **changes no entry anywhere records** — in Today's "Needs your eyes", and as the "No entry" group at the top of Diff (`⌘4`).
+The app reconciles the file changes it observed against `files_touched` in entries and points at **changes no entry anywhere records** — as a pin under "To check" on Today, and as the "No entry" group in Diff.
 
 - If everything changed today is recorded somewhere, **nothing shows** — no noise on clean days
 - Temp files, editor artifacts, and agent internal state are never counted
-- On Diff, **[Ask for an entry]** hands that file list to the in-app terminal's claude to record, and **[Record it myself]** opens the composer pre-filled with those files
+- On Diff, **[Ask for an entry]** hands that file list to the in-app terminal's claude to record, and **[Write it myself]** opens the composer pre-filled with those files
 
-If this shows up often, [installing the plugin](/wiki/en/claude-code) is the surest fix. Recording moves from "as much as the model remembers the rules" to "structurally, when the session ends."
+Today also counts files changed by a Claude Code conversation the app read as recorded, so what shows up there is usually something edited by hand or by another agent.
 
 ## Working with entries
 

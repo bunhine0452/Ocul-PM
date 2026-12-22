@@ -182,8 +182,9 @@
   border-bottom: 1px solid var(--hairline);
   white-space: nowrap;
 }
-.wk-table td { padding: 9px 14px; border-bottom: 1px solid var(--hairline); color: var(--ink-dim); vertical-align: top; }
+.wk-table td { padding: 9px 14px; border-bottom: 1px solid var(--hairline); color: var(--ink-dim); vertical-align: top; word-break: keep-all; }
 .wk-table tr:last-child td { border-bottom: none; }
+.wk-table td code { white-space: nowrap; }
 
 /* 페이지 내 목차 */
 .wk-toc {

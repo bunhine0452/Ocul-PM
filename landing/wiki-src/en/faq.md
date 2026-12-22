@@ -2,7 +2,7 @@
 title: FAQ
 desc: Where first-time users get stuck most — who writes the journal, does it cost money, should I commit it, what's a workday.
 order: 2
-updated: 2026-11-15
+updated: 2026-12-22
 ---
 
 The questions that actually come up in the first few days. The confusing concepts and the scary parts come first.
@@ -19,7 +19,9 @@ A commit message only says *what changed*. Ocul records *why it was done that wa
 
 **No. Your agent writes them.** You just read.
 
-Turning recording on creates a rules file called `AGENTS.md` at the root, and agents like Claude Code, Codex, Cursor and Gemini CLI read it. "When you finish a unit of work, write an entry" is the rule. You don't even have to ask.
+Turning recording on creates a rules file called `AGENTS.md` at the root, and agents like Claude Code, Codex, Cursor and Gemini CLI read it. "Write an entry only for what leaves no trail: why it was done that way, what didn't work, what wasn't checked" is the rule. You don't even have to ask.
+
+Changed files, checks with their results and commits aren't something the agent is asked to write down. For Claude Code, the app reads them from the conversation record on this machine and from git, and shows the conversation on one line even without an entry.
 
 :::tip
 You can write one yourself if you like — it's just a markdown file. But that's not what the app is for.
@@ -33,11 +35,11 @@ No. Your agent runs **in your own terminal, exactly as before**, and the app rec
 
 ### Does it cost money?
 
-**The app is free, and nothing in it costs money.** The 4.0 app calls no LLM, so it doesn't even take an API key — it watches file changes and reads the markdown your agent wrote, and that's all. The only cost is your agent's own subscription or usage in the terminal.
+**The app is free, and nothing in it costs money.** The 4.0 app calls no LLM, so it doesn't even take an API key — it watches file changes and reads the markdown your agent wrote and the conversation records on this machine, and that's all. The only cost is your agent's own subscription or usage in the terminal.
 
 ### Where does my code go?
 
-**Nowhere.** There is no LLM client in the app, and its screens reach no outside host. Only two things leave the machine, and you start both — the update check, and links you click (your OS browser opens them). One more exists only if you turn on Outside weather in settings: the latitude and longitude of the place you pick go to a weather server (open-meteo.com). It is off by default. No account server, no telemetry. ([details](/wiki/en/data))
+**Nowhere.** There is no LLM client in the app, and its screens reach no outside host. Only three things leave the machine, and you start all of them — the update check, links you click (your OS browser opens them), and the name and tile numbers when you search for or pick a place for the map. One more exists only if you turn on Outside weather in settings: the latitude and longitude of the place you pick go to a weather server (open-meteo.com). It is off by default. No account server, no telemetry. ([details](/wiki/en/data))
 
 ### Does it work offline?
 
@@ -116,9 +118,9 @@ Yes. The UI language (Settings → App → Language) is the app's text; the lang
 
 ### No entries are piling up
 
-The most common cause is **using an agent in the terminal without the plugin**. With `AGENTS.md` alone a model can forget to record at the end of a long session. [Install the plugin](/wiki/en/claude-code) and a session-end hook makes it structural.
+If the work left nothing worth explaining, that's normal: the app reads such a conversation and shows it as one "Auto" line (Claude Code). It can't read conversations from Codex · Cursor · Gemini CLI, so if entries are missing there, check first that the rules file exists.
 
-**Today's "Needs your eyes"** tells you if anything's missing — it points at observed changes no entry records and at conversations that ended without an entry. ([details](/wiki/en/troubleshooting))
+**"To check" on Today** tells you if anything's missing — it points at observed changes no entry records, and at conversations that ended without an entry and that the app couldn't read. ([details](/wiki/en/troubleshooting))
 
 ### Can I edit entries?
 
@@ -126,7 +128,7 @@ Yes. They're plain markdown and the app re-reads them when you save. But **agent
 
 ### What if there are too many entries?
 
-Today doesn't overflow even at 60 a day — work with evidence folds to one line per plan, and only what you must see unfolds. Journal groups by date, with journal search (`/`) and filters (type · Unverified only). And you can delete entries — they're just files.
+Today doesn't overflow even at 60 a day — what you must see comes first, and finished work follows in time order, one line each. Journal groups by date, with journal search (`/`) and filters (type · Unverified only). And you can delete entries — they're just files.
 
 ### What happens to my records if I uninstall?
 

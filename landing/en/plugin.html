@@ -28,7 +28,7 @@
 <nav class="nav">
   <div class="nav-inner">
     <a class="nav-brand" href="/en"><img src="/icon.svg" alt="" width="22" height="22" />Ocul</a>
-    <span class="nav-ver" data-version>v4.18.0</span>
+    <span class="nav-ver" data-version>v4.19.0</span>
     <div class="nav-links">
       <a href="/en#acts">Features</a>
       <a href="/wiki/en">Wiki</a>
@@ -122,7 +122,7 @@
         </div>
       </div>
       </div>
-      <p class="pg-quiet">The safety contract — what it reads, writes and never does — is pinned in the repository's <a href="https://github.com/bunhine0452/Ocul-PM/blob/main/docs/claude-integration/06-plugin-contract.md" target="_blank" rel="noreferrer">plugin contract document</a>, alongside tests. The hook is one local append with no network, and <code>.oculpm/hooks/</code>, which holds the conversation log, is blocked from commits by a gitignore-managed block. There's one more gate here — a <b>delivery gate</b>: if code changed and the session is about to end with no journal entry, it instructs the agent to write one, once per session (grounded in an internal benchmark that measured 0% headless-session recording compliance from rule injection alone). And a <b>re-fix warning</b>: just before the agent edits a file that a bug fix touched in the last 7 days, it tells the agent about that bug and the check command run back then. It never blocks, and fires once per file per conversation.</p>
+      <p class="pg-quiet">The safety contract — what it reads, writes and never does — is pinned in the repository's <a href="https://github.com/bunhine0452/Ocul-PM/blob/main/docs/claude-integration/06-plugin-contract.md" target="_blank" rel="noreferrer">plugin contract document</a>, alongside tests. The hook is one local append with no network, and <code>.oculpm/hooks/</code>, which holds the conversation log, is blocked from commits by a gitignore-managed block. There's one more gate here — a <b>delivery gate</b>: <b>only when the app can't read that conversation's record</b>, and code changed with no journal entry, it asks for one, once per conversation. A conversation the app could read is not held back (since 4.19). And a <b>re-fix warning</b>: just before the agent edits a file that a bug fix touched in the last 7 days, it tells the agent about that bug and the check command run back then. It never blocks, and fires once per file per conversation.</p>
     </section>
 
   </div>
