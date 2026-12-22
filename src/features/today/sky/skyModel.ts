@@ -6,7 +6,7 @@
  * 실제 날씨는 읽지 않는다 — 앱은 바깥에 닿지 않는다.
  */
 
-import { countedExceptions } from "../todayModel";
+import { countedExceptions, RED_KINDS } from "../todayModel";
 
 export type SkyWeather = "rain" | "cloud" | "clear";
 
@@ -17,9 +17,6 @@ export interface SkyState {
   count: number;
 }
 
-/** 비로 세는 행 — 탭의 수를 빨강으로 만드는 것과 같은 행이다. */
-const RAIN_KINDS = new Set(["verdict", "redEnd", "blocked"]);
-
 /** 아침 6시부터 저녁 6시 전까지가 낮이다. */
 export function isNight(hour: number): boolean {
   return hour < 6 || hour >= 18;
@@ -27,7 +24,7 @@ export function isNight(hour: number): boolean {
 
 export function skyStateOf(rows: readonly { kind: string }[] | null | undefined, hour: number): SkyState {
   const counted = countedExceptions(rows ?? []);
-  const weather: SkyWeather = counted.some((r) => RAIN_KINDS.has(r.kind)) ? "rain" : counted.length > 0 ? "cloud" : "clear";
+  const weather: SkyWeather = counted.some((r) => RED_KINDS.has(r.kind)) ? "rain" : counted.length > 0 ? "cloud" : "clear";
   return { weather, night: isNight(hour), count: counted.length };
 }
 

@@ -8,7 +8,7 @@
 //! 프로젝트의 마스킹 패턴으로 가린 뒤에 자른다.
 
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -90,9 +90,10 @@ impl Facts {
             let folded = text.split_whitespace().collect::<Vec<_>>().join(" ");
             clip(&redact::redact_text(&folded, patterns).0, max)
         };
+        let real = real_root(root);
         let mut files: Vec<String> = read
             .changed_paths()
-            .filter_map(|raw| in_project(root, raw))
+            .filter_map(|raw| in_project(root, raw).or_else(|| in_project(real.as_deref()?, raw)))
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
@@ -267,6 +268,15 @@ pub fn in_project(root: &Path, raw: &str) -> Option<String> {
         None => text,
     };
     (!text.is_empty() && !is_ours(&text)).then_some(text)
+}
+
+/// 링크를 푼 진짜 경로 — 고른 경로와 같으면 `None`. 링크로 연 프로젝트의 대화 기록은 폴더 이름도 파일 경로도 이
+/// 경로로 적힌다. Windows 의 `\\?\` 접두는 뗀다(기록에는 없다).
+pub fn real_root(root: &Path) -> Option<PathBuf> {
+    let real = std::fs::canonicalize(root).ok()?;
+    let text = real.to_str()?;
+    let real = PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(text));
+    (real != root).then_some(real)
 }
 
 /// 앱의 기록 폴더와 git 폴더 — 「바꾼 파일」 로 세지 않는다.

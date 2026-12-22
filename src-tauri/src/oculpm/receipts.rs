@@ -26,7 +26,7 @@ use super::paths::WorkdayResolver;
 use super::redact;
 use super::spec::OculpmConfig;
 use super::verdict::command_ledger::{self, Event, Ledger};
-use super::verdict::facts::{CheckRun, CommitRef, Facts, Stamp, FACTS_VERSION};
+use super::verdict::facts::{real_root, CheckRun, CommitRef, Facts, Stamp, FACTS_VERSION};
 use super::verdict::Transcript;
 use crate::git::made_during;
 
@@ -80,7 +80,7 @@ pub struct ConversationReceipts {
 /// 대화 기록을 옮기고 최근 `days` 일의 영수증을 낸다. 모든 실패는 「없다」 로 접힌다.
 pub fn recent(root: &Path, home: Option<&Path>, days: u32, now: i64) -> ConversationReceipts {
     let reading = home
-        .map(|h| refresh(root, &transcripts_dir(h, root), now))
+        .map(|h| refresh(root, &existing_dir(h, root), now))
         .unwrap_or(TrailReading::None);
     let resolver = resolver_for(root);
     let since = now - i64::from(days) * DAY_SECS;
@@ -170,6 +170,19 @@ pub fn transcripts_dir(claude_home: &Path, root: &Path) -> PathBuf {
         })
         .collect();
     claude_home.join("projects").join(slug)
+}
+
+/// 있는 쪽의 폴더 — Claude Code 는 링크를 푼 진짜 경로로 폴더를 짓는데, 앱은 사람이 고른 경로를 든다. 링크로 연
+/// 프로젝트가 「기록 없음」 으로 조용히 비지 않게 둘 다 본다.
+fn existing_dir(claude_home: &Path, root: &Path) -> PathBuf {
+    let chosen = transcripts_dir(claude_home, root);
+    if chosen.is_dir() {
+        return chosen;
+    }
+    real_root(root)
+        .map(|real| transcripts_dir(claude_home, &real))
+        .filter(|dir| dir.is_dir())
+        .unwrap_or(chosen)
 }
 
 /// 바뀐 기록만 다시 읽어 원장에 옮긴다. 한 번에 하나만 — 오늘 화면과 일지 화면이 함께 물어도 같은 기록을 두 번

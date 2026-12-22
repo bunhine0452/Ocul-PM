@@ -12,6 +12,8 @@ describe("today sky", () => {
   it("rains when a check failed or an item is blocked", () => {
     expect(skyStateOf(rows("question", "verdict"), 12)).toMatchObject({ weather: "rain", count: 2 });
     expect(skyStateOf(rows("blocked"), 12).weather).toBe("rain");
+    expect(skyStateOf(rows("redEnd"), 12).weather).toBe("rain");
+    expect(skyStateOf(rows("rules"), 12)).toMatchObject({ weather: "clear", count: 0 });
   });
 
   it("is cloudy when something waits but nothing failed", () => {
