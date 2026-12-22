@@ -11,8 +11,6 @@ import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { TodayScreenV2 } from "@/features/today/TodayScreenV2";
 import { WORKDAY } from "./todayFixture";
 
-export const DATE_LABEL = "DATE-LABEL";
-
 /** `extra` — 같은 공급자 안에 함께 그릴 것(배지처럼 같은 저장소를 구독하는 둘째 인스턴스). */
 export function renderToday(extra?: ReactNode) {
   const onNavigate = vi.fn();
@@ -20,7 +18,7 @@ export function renderToday(extra?: ReactNode) {
   const tree = (
     <SettingsProvider>
       <WorkspaceProvider projectId={1}>
-        <TodayScreenV2 projectId={1} workday={WORKDAY} oculpmReady onNavigate={onNavigate} onOpenEntry={onOpenEntry} dateLabel={DATE_LABEL} />
+        <TodayScreenV2 projectId={1} workday={WORKDAY} oculpmReady onNavigate={onNavigate} onOpenEntry={onOpenEntry} />
         {extra}
       </WorkspaceProvider>
     </SettingsProvider>

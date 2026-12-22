@@ -57,6 +57,7 @@ vi.mock("@/features/terminal/TerminalScreen", () => ({ TerminalScreen: () => <di
 import ShellV2 from "@/features/shell/ShellV2";
 import { TopBar } from "@/features/shell/TopBar";
 import { navBadgesOf } from "@/features/shell/useNavBadges";
+import { SettingsProvider } from "@/contexts/SettingsContext";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { useUiPrefs } from "@/contexts/WorkspaceContext";
@@ -84,11 +85,14 @@ function Harness() {
 
 async function mountShell() {
   const r = render(
-    <WorkspaceProvider projectId={1}>
-      <Harness />
-    </WorkspaceProvider>,
+    <SettingsProvider>
+      <WorkspaceProvider projectId={1}>
+        <Harness />
+      </WorkspaceProvider>
+    </SettingsProvider>,
   );
-  await act(async () => {});
+  // 화면 본문(지도 · 터미널)은 늦게 싣는 조각이라 설 때까지 기다린다.
+  await screen.findByTestId("screen", undefined, { timeout: 5000 });
   return r;
 }
 
@@ -105,8 +109,8 @@ afterEach(() => {
   __resetLangForTests();
 });
 
-describe("윗줄 — 프로젝트 · 탭 넷 · 찾기 · 설정 (사이드바 없음)", () => {
-  it("탭은 오늘 · 작업 일지 · 계획 · 변경이고, 설정은 윗줄 끝의 톱니다", async () => {
+describe("윗줄 — 프로젝트 · 탭 셋 · 찾기 · 설정 (사이드바 없음)", () => {
+  it("탭은 지도 · 계획 · 터미널이고, 설정은 윗줄 끝의 톱니다", async () => {
     const { container } = await mountShell();
     // 사이드바는 없다 — 그 옆에 목록 칸이 또 서면 왼쪽이 두 겹이었다.
     expect(container.querySelector("nav.sidebar")).toBeNull();
@@ -114,7 +118,7 @@ describe("윗줄 — 프로젝트 · 탭 넷 · 찾기 · 설정 (사이드바 �
     const labels = within(nav)
       .getAllByRole("button")
       .map((b) => b.querySelector(".topnav-label")?.textContent);
-    expect(labels).toEqual(["오늘", "작업 일지", "계획", "변경", "터미널"]);
+    expect(labels).toEqual(["지도", "계획", "터미널"]);
     expect(screen.getByRole("button", { name: t("sidebar.settings") })).toBeInTheDocument();
     // 머리는 프로젝트 이름 버튼 하나 — 최근 프로젝트 목록을 띄운다.
     expect(screen.getByRole("button", { name: t("sidebar.switchProjectAria", { name: "ai-pm" }) })).toHaveAttribute(
@@ -123,7 +127,7 @@ describe("윗줄 — 프로젝트 · 탭 넷 · 찾기 · 설정 (사이드바 �
     );
   });
 
-  it("배지는 예외만 — 확인할 것은 경고색, 오늘 기록 수는 조용한 색", async () => {
+  it("배지는 예외만 — 지도 탭이 볼 것의 수를, 다른 탭은 수가 없다", async () => {
     render(
       <TopBar
         view="today"
@@ -136,11 +140,7 @@ describe("윗줄 — 프로젝트 · 탭 넷 · 찾기 · 설정 (사이드바 �
         slotRef={() => {}}
       />,
     );
-    const today = screen.getByRole("button", { name: /오늘/ });
-    expect(today.querySelector(".nav-badge")?.textContent).toBe("2");
-    // 작업 일지에는 수가 없다 — 오늘 기록 수는 예외가 아니다.
-    expect(screen.getByRole("button", { name: /작업 일지/ }).querySelector(".nav-badge")).toBeNull();
-    expect(screen.getByRole("button", { name: /변경/ }).querySelector(".nav-badge")?.textContent).toBe("2");
+    expect(screen.getByRole("button", { name: /지도/ }).querySelector(".nav-badge")?.textContent).toBe("2");
     expect(screen.getByRole("button", { name: /계획/ }).querySelector(".nav-badge")).toBeNull();
   });
 
@@ -183,43 +183,39 @@ describe("윗줄 — 프로젝트 · 탭 넷 · 찾기 · 설정 (사이드바 �
   });
 });
 
-describe("라우터 — 다섯 화면", () => {
-  it("윗줄 탭을 누르면 그 화면이 서고, 활성 탭이 aria-current 를 갖는다", async () => {
+describe("라우터 — 지도의 판 셋 · 계획 · 터미널 · 설정", () => {
+  it("탭을 누르면 그 화면이 서고, 활성 탭이 aria-current 를 갖는다 — 지도의 판도 탭이다", async () => {
     await mountShell();
     expect(current()).toBe("today");
     for (const [label, view] of [
       ["작업 일지", "journal"],
-      ["계획", "planner"],
       ["변경", "diff"],
+      ["계획", "planner"],
+      ["지도", "today"],
       ["설정", "settings"],
-      ["오늘", "today"],
     ] as const) {
       const row =
         view === "settings"
           ? screen.getByRole("button", { name: t("sidebar.settings") })
-          : screen.getAllByRole("button").find((b) => b.querySelector(".topnav-label")?.textContent === label)!;
+          : screen.getAllByRole("button").find((b) => (b.querySelector(".topnav-label") ?? (b.matches(".map-tab") ? b : null))?.textContent === label)!;
       fireEvent.click(row);
       expect(await screen.findByText(view)).toBeInTheDocument();
       expect(row).toHaveAttribute("aria-current", "page");
     }
   });
 
-  it("⌘1~⌘5 는 탭 순서, ⌘, 는 설정, ⌘6 은 아무것도 아니다", async () => {
+  it("⌘1~⌘3 은 탭 순서, ⌘, 는 설정, ⌘4 는 아무것도 아니다", async () => {
     await mountShell();
     const press = (key: string) => act(() => void fireEvent.keyDown(window, { key, metaKey: true }));
     press("2");
-    expect(current()).toBe("journal");
-    press("3");
     expect(current()).toBe("planner");
-    press("4");
-    expect(current()).toBe("diff");
     press(",");
     expect(await screen.findByText("settings")).toBeInTheDocument();
-    press("5");
+    press("3");
     expect(await screen.findByText("terminal")).toBeInTheDocument();
     press("1");
     expect(current()).toBe("today");
-    press("6");
+    press("4");
     expect(current()).toBe("today");
   });
 });

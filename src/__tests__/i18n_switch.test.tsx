@@ -30,15 +30,15 @@ describe("언어 전환 → 리렌더", () => {
   it("useT 로 그린 라벨은 언어를 바꾸면 즉시 갱신된다", () => {
     setLangSetting("ko");
     render(<NavLabels />);
-    expect(screen.getByText("작업 일지")).toBeInTheDocument();
-    expect(screen.queryByText("Journal")).not.toBeInTheDocument();
+    expect(screen.getByText("지도")).toBeInTheDocument();
+    expect(screen.queryByText("Map")).not.toBeInTheDocument();
 
     // 설정 변경은 React 트리 밖(모듈 스토어)에서 일어난다 —
     // useSyncExternalStore 구독이 살아 있어야 이 전환이 화면에 도달한다.
     act(() => setLangSetting("en"));
 
-    expect(screen.getByText("Journal")).toBeInTheDocument();
-    expect(screen.queryByText("작업 일지")).not.toBeInTheDocument();
+    expect(screen.getByText("Map")).toBeInTheDocument();
+    expect(screen.queryByText("지도")).not.toBeInTheDocument();
   });
 
   it("훅이 노출하는 lang 도 함께 바뀐다", () => {

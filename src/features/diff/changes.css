@@ -114,12 +114,15 @@
   display: flex; flex-direction: column; gap: var(--space-1);
   width: 100%; margin: 0; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-1);
   appearance: none; -webkit-appearance: none; border: none; border-radius: var(--radius-s);
-  box-shadow: 0 1px 0 var(--sep); background: transparent;
+  position: relative; background: transparent;
   font-family: var(--font); color: var(--text); text-align: left; cursor: pointer;
   transition: background-color var(--dur-1) var(--ease-out);
 }
 .chg-item:hover { background: var(--bg-hover); }
-.chg-item[aria-current="true"] { background: var(--bg-active); box-shadow: none; }
+/* 선은 둥근 면과 따로 긋는다 — 그림자로 그으면 모서리를 따라 끝이 휜다 (12-22). */
+.chg-item::after { content: ""; position: absolute; left: var(--space-1); right: var(--space-1); bottom: -1px; height: 1px; background: var(--sep); }
+.chg-item[aria-current="true"] { background: var(--bg-active); }
+.chg-item[aria-current="true"]::after { background: transparent; }
 .chg-item:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
 /* 묶음 안의 파일 — 일지 행보다 한 단 들어간다. 바탕은 같은 면이다(바탕 하나). */
 .chg-item.nested { padding-left: var(--space-6); }

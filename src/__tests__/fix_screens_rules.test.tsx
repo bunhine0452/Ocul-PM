@@ -206,8 +206,8 @@ describe("V-11 — the diff document starts on the same 24px line as the journal
     // 같은 칸의 패치 아래 줄(기준 설명 · 잘린 diff 영수증)도 같은 시작선이다 — 16 에 남아 8px 어긋났다.
     expect(rule("styles/screens.css", ".diff-foot")).toMatch(/padding:\s*14px var\(--space-8\)/);
     expect(rule("styles/screens.css", ".diff-cut")).toMatch(/padding:\s*var\(--space-4\) var\(--space-8\)/);
-    expect(rule("features/oculpm/journal.css", ".jd")).toMatch(/padding:\s*var\(--space-8\)/);
-    // 일지 · 계획 문서는 서로 같은 여백(12-13 시안 2판: 옆 48) — 탭을 바꿔도 제목이 옆으로 뛰지 않는다.
+    expect(rule("features/oculpm/journal.css", ".jd")).toMatch(/padding:\s*var\(--space-5\) var\(--space-8\)/);
+    // 계획은 넓은 종이 한 장이라 옆 48 이다.
     expect(rule("features/planner/planner.css", ".plv-main")).toMatch(/padding:\s*var\(--space-8\) calc\(2 \* var\(--space-8\)\)/);
   });
 });

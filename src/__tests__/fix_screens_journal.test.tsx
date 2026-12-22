@@ -38,7 +38,7 @@ function renderDetail(e = entry({ type: "bug", evidence: 2 }), planLinks: Parame
 function renderJournal() {
   return render(
     <WorkspaceProvider projectId={1}>
-      <JournalScreenV2 projectId={1} todayKey="20260531" oculpmReady onOpenDiff={vi.fn()} focusPath={null} onFocusConsumed={vi.fn()} />
+      <JournalScreenV2 projectId={1} todayKey="20260531" oculpmReady onOpenDiff={vi.fn()} />
     </WorkspaceProvider>,
   );
 }

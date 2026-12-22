@@ -98,7 +98,7 @@ export function PlanRail({
     <RailRow key={p.plan_id} plan={p} selected={p.plan_id === selectedId} onSelect={() => onSelect(p.plan_id)} />
   );
   return (
-    <nav className="plv-rail" aria-label={t("plan.list.aria")}>
+    <nav className="plv-rail paper" aria-label={t("plan.list.aria")}>
       <div className="plv-rail-h sec-head">{t("plan.list.active", { n: active.length })}</div>
       {groups.length > 1 ? (
         groups.map((g) => (

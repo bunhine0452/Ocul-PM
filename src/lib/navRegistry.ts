@@ -1,10 +1,10 @@
-import { Sunrise, NotebookText, TargetIcon, GitCompareArrows, SquareTerminal } from "@/components/Icons";
+import { GitCompareArrows, MapIcon, NotebookText, SquareTerminal, TargetIcon } from "@/components/Icons";
 import type { UiV2View } from "@/contexts/WorkspaceContext";
 import type { I18nKey } from "@/i18n";
 import { modLabel } from "@/lib/kbd";
 
 // 내비게이션 단일 소스 (v2 01-ux-spec.md §1 → 4.0).
-// 사이드바·⌘K 팔레트·⌘번호 단축키가 전부 이 배열에서 파생된다. ⌘1~⌘4 는 배열
+// 사이드바·⌘K 팔레트·⌘번호 단축키가 전부 이 배열에서 파생된다. ⌘1~⌘3 은 배열
 // 순서(=사이드바 표시 순서)에 자동 부여되므로 "팔레트에서 화면 누락 / 번호와 표시
 // 순서 불일치" 류의 드리프트가 구조적으로 재발하지 않는다.
 
@@ -31,27 +31,26 @@ export interface NavEntry {
 }
 
 /**
- * 사이드바 행 넷 (4.0, 2026-10-29) — 오늘 · 작업 일지 · 계획 · 변경. 설정은 행이 아니라
- * 사이드바 바닥에 선다(⌘,).
- *
- * 순서가 곧 하루의 흐름이다: 오늘 무엇을 볼 것인가 → 뭐라고 적혔나 → 다음에 뭘
- * 하나 → 코드가 어떻게 바뀌었나. 검색은 작업 일지에 합쳤고, 스킬·논의·브랜치는
- * 걷었다 — 화면의 크기는 에이전트가 한 양이 아니라 사람이 볼 것에 비례한다.
+ * 윗줄 탭 셋 (12-22) — 지도 · 계획 · 터미널. 오늘 · 작업 일지 · 변경은 지도 위의 판 셋이 됐다: 지도 탭의 id 는
+ * `today` 그대로라 저장된 화면 · 딥링크가 이어지고, `journal` · `diff` 는 지도 탭의 다른 판이다
+ * (`features/map/screenModel.isMapPane`). 설정은 탭이 아니라 윗줄 끝에 선다(⌘,).
  */
 export const NAV_ENTRIES: NavEntry[] = [
-  { id: "today", labelKey: "nav.today", aliasKey: "nav.today.alias", icon: Sunrise },
-  { id: "journal", labelKey: "nav.journal", aliasKey: "nav.journal.alias", icon: NotebookText },
+  { id: "today", labelKey: "nav.map", aliasKey: "nav.map.alias", icon: MapIcon },
   { id: "planner", labelKey: "nav.planner", aliasKey: "nav.planner.alias", icon: TargetIcon },
-  { id: "diff", labelKey: "nav.diff", aliasKey: "nav.diff.alias", icon: GitCompareArrows },
   // 4.0 다시 (10-29 사용자 결정) — 앱 안 세션, 「다음」 이 여기서 claude 를 연다.
   { id: "terminal", labelKey: "nav.terminal", aliasKey: "nav.terminal.alias", icon: SquareTerminal },
 ];
 
-/** ⌘K 팔레트가 싣는 화면 목적지 — 사이드바 행과 같다. */
-export const NAV_DESTINATIONS: NavEntry[] = NAV_ENTRIES;
+/** ⌘K 팔레트가 싣는 화면 목적지 — 탭과, 탭이 없는 지도의 다른 판 둘. */
+export const NAV_DESTINATIONS: NavEntry[] = [
+  ...NAV_ENTRIES,
+  { id: "journal", labelKey: "nav.journal", aliasKey: "nav.journal.alias", icon: NotebookText },
+  { id: "diff", labelKey: "nav.diff", aliasKey: "nav.diff.alias", icon: GitCompareArrows },
+];
 
-/** ⌘번호 키 → 배열 앞에서부터 (⌘1~⌘5). */
-export const NAV_SHORTCUT_KEYS = ["1", "2", "3", "4", "5"] as const;
+/** ⌘번호 키 → 배열 앞에서부터 (⌘1~⌘3). */
+export const NAV_SHORTCUT_KEYS = ["1", "2", "3"] as const;
 
 export function navViewForKey(key: string): UiV2View | undefined {
   const idx = (NAV_SHORTCUT_KEYS as readonly string[]).indexOf(key);

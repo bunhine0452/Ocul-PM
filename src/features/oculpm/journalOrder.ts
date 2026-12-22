@@ -78,7 +78,7 @@ export function visibleOrder(
   return { views, order, drawn, total };
 }
 
-/** 오늘의 원장 합계(`TodayWork`)와 같은 셈 — 증거를 말할 것이 있는 일지(judged) 가운데 명령 · 사람 확인이 선 것(proven). */
+/** 오늘의 지나간 길(`TodayRoute`)과 같은 셈 — 증거를 말할 것이 있는 일지(judged) 가운데 명령 · 사람 확인이 선 것(proven). */
 function provenOf(entries: readonly JournalEntrySummary[]): { judged: number; proven: number } {
   let judged = 0;
   let proven = 0;

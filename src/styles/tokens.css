@@ -16,6 +16,14 @@
    ============================================================ */
 
 :root {
+  /* 지도 (12-22, features/map) — 땅 · 길 · 물은 차분하게, 칠은 뜻이 있는 건물에만 든다. 강조색(`data-accent`)을 따르지
+     않는다: 초록은 바뀜, 빨강은 실패, 노랑은 어느 대화에도 없음이다. */
+  --map-land: #eef2e9; --map-road: #ffffff; --map-rail: #d3dacd; --map-green: #cfe8c4; --map-water: #a5d8ee;
+  --map-empty: #e2e8dc; --map-home: #c3cdbb;
+  --map-done: #12a06b; --map-bad: #ef4b35; --map-loose: #f2a900;
+  --map-heat-1: #f3d892; --map-heat-2: #f0a63f; --map-heat-3: #dc5a26;
+  --map-ink: #24312b; --map-water-ink: #1f6282; --map-green-ink: #2f7044; --map-road-ink: #66756d;
+  --map-pin-ink: #ffffff; --map-pin-ask-ink: #2c1f00;
   /* surfaces (light) — 「숲 안개」 (2026-12-06 사용자가 고른 시안): 따뜻한 미색(2026-07-16 "Atelier Ivory")을
      초록 기운이 도는 서늘한 바탕으로 바꿨다. 미색 바탕 + 초록은 요즘 흔한 모습이라 「낡아 보인다」 는 말을 들었다.
      바탕 · 선 · 글자가 모두 숲색(#0f5b43)과 같은 쪽으로 기운다.
@@ -441,6 +449,13 @@
 }
 
 [data-theme="dark"] {
+  /* 지도 — 밤의 동네. */
+  --map-land: #161d1b; --map-road: #2a3431; --map-rail: #333f3a; --map-green: #1b3427; --map-water: #123a4c;
+  --map-empty: #202926; --map-home: #36423d;
+  --map-done: #3fcf97; --map-bad: #ff6d56; --map-loose: #ffc13d;
+  --map-heat-1: #7a6428; --map-heat-2: #cf8423; --map-heat-3: #ff6a3d;
+  --map-ink: #e3eae6; --map-water-ink: #7dbdd8; --map-green-ink: #83c79a; --map-road-ink: #93a29b;
+  --map-pin-ink: #14201b; --map-pin-ask-ink: #2c1f00;
   /* "Deep Forest" — 초록기가 도는 딥 차콜 (전면 리스킨 2026-07-16). 12-13 시안 2판: 바탕 하나(#141a18) · 종이
      (#1c2421)는 떠 있는 것에만 · 꺼진 면(#252e2a). 선은 단색. */
   --bg-window: #141a18;

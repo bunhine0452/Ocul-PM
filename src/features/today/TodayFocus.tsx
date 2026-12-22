@@ -1,13 +1,13 @@
 /**
- * 편 볼 것 하나 (12-13 시안 2판 `#focus-one`) — 맨 위 볼 것만 종이 한 장 위에 크게 선다.
+ * 편 볼 것 하나 (12-13 `#focus-one` → 12-22 지도의 판) — 맨 위 볼 것만 판과 채운 단추까지 편다.
  *
- *   머리   칩 · 출처(계획 「…」 · 확인 명령 / 그 줄의 메타) · 시각 · 「1 / N」
- *   제목   확인 명령의 결과 끝 줄(기계 글씨, 굵게) — 그 밖의 볼 것은 그 줄의 제목(사람 글)
+ *   제목   확인 명령의 결과 끝 줄(기계 글씨) — 그 밖의 볼 것은 그 줄의 제목(사람 글)
+ *   아래   상태 이름 · 출처 · 시각
  *   판     기계 글씨 판 — 돌린 명령 · 바뀐 파일 · 약해진 파일 · 막힌 행동 · 붙여 넣을 명령(있는 것만)
  *   동작   첫 동작이 화면의 채운 단추(↩), 둘째는 조용한 단추(⌘↩), 나머지도 조용한 단추
  *
- * 나머지 볼 것은 종이 없이 원장 줄로 그 아래 선다(`TodayExceptions`). 순서는 공용 모델 그대로다(⌘E 「다음 볼 것」 이
- * 같은 차례를 따른다) — 맨 위가 질문이면 질문이 편다. 이 줄도 키보드 목록의 첫 줄(`.tdy-row`)이라 j/k · ↩ · ⌘↩ 가 같다.
+ * 순서는 공용 모델 그대로다(⌘E 「다음 볼 것」 이 같은 차례를 따른다). 이 줄도 키보드 목록의 첫 줄(`.tdy-row`)이라
+ * j/k · ↩ · ⌘↩ 가 같다.
  */
 
 import type { ReactNode } from "react";
@@ -23,7 +23,7 @@ import { whenLabel } from "@/lib/whenLabel";
 import type { TodayException } from "./todayModel";
 import { QuestionAnswer } from "./TodayQuestion";
 import { formatBytes } from "@/lib/format";
-import { PILL, WEAKENED_KEY, rowProps, rulesMissing, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
+import { PILL, RowKind, RowPin, WEAKENED_KEY, metaLine, rowProps, rulesMissing, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
 
 /** 판에 세우는 줄 수 — 넘으면 「외 N」 한 줄(영수증 규칙 5). */
 const PANEL_MAX = 4;
@@ -115,7 +115,6 @@ function FocusActions({ actions }: { actions: RowAction[] }) {
 export function TodayFocus({
   ex,
   nav,
-  total,
   actions,
   onAnswer,
   sentAt,
@@ -123,8 +122,6 @@ export function TodayFocus({
 }: {
   ex: TodayException;
   nav: RowNav;
-  /** 볼 것의 줄 수 — 머리 오른쪽의 「1 / N」. */
-  total: number;
   actions: RowAction[];
   onAnswer: (id: string, answer: string) => Promise<boolean>;
   sentAt?: string;
@@ -148,42 +145,32 @@ export function TodayFocus({
   }
   return (
     <li {...rowProps(nav)} className="tdy-row tdy-focus" data-kind={ex.kind} aria-label={`${t(pill.key)}: ${verdict ? verdict.verdict.summary || title : title}`}>
-      <div className="tdy-f-h">
-        <span className={"chip " + pill.tone}>{t(pill.key)}</span>
-        {source ? (
-          <span className="tdy-f-src" title={sourceTitle}>
-            {source}
-          </span>
+      <RowPin ex={ex} />
+      <div className="tdy-row-t">
+        {verdict ? (
+          <div className="tdy-f-t is-machine" title={verdict.verdict.summary || undefined}>
+            {verdict.verdict.summary ? <MachineText text={verdict.verdict.summary} /> : t("today.check.noSummary")}
+          </div>
+        ) : (
+          <div className="tdy-f-t">{titleNode ?? title}</div>
+        )}
+        <div className="tdy-meta tdy-f-src" title={sourceTitle}>
+          {metaLine([<RowKind ex={ex} />, source, when ? <span className="mono">{when}</span> : null])}
+        </div>
+        {verdict ? <VerdictPanel ex={verdict} /> : null}
+        {lines.length > 0 ? (
+          <div className="tdy-f-ev">
+            {lines.map((line, i) => (
+              <div key={i} className="tdy-f-ev-r" title={[line.text, line.note].filter(Boolean).join(" · ")}>
+                {line.text}
+                {line.note ? <span className="tdy-f-note">{line.note}</span> : null}
+              </div>
+            ))}
+          </div>
         ) : null}
-        {when ? <span className="tdy-f-when mono">{when}</span> : null}
-        {/* 이름은 가린 글로 — 역할 없는 span 의 `aria-label` 은 화면 읽기가 읽지 않아 「1 / 4」 만 들렸다(오늘 한 일의 파일 수와 같은 모양). */}
-        <span className="tdy-f-pos mono">
-          <span className="tdy-sr">{t("today.focus.pos", { n: 1, of: total })}</span>
-          <span aria-hidden="true">1 / {total}</span>
-        </span>
+        {ex.kind === "question" ? <QuestionAnswer ex={ex} onAnswer={onAnswer} sentAt={sentAt} sending={sending} lead /> : null}
+        {actions.length > 0 ? <FocusActions actions={actions} /> : null}
       </div>
-      {verdict ? (
-        <div className="tdy-f-t is-machine" title={verdict.verdict.summary || undefined}>
-          {verdict.verdict.summary ? <MachineText text={verdict.verdict.summary} /> : t("today.check.noSummary")}
-        </div>
-      ) : (
-        <div className={"tdy-f-t" + (ex.kind === "question" ? " tdy-wrap" : "")} title={ex.kind === "question" ? undefined : title}>
-          {titleNode ?? title}
-        </div>
-      )}
-      {verdict ? <VerdictPanel ex={verdict} /> : null}
-      {lines.length > 0 ? (
-        <div className="tdy-f-ev">
-          {lines.map((line, i) => (
-            <div key={i} className="tdy-f-ev-r" title={[line.text, line.note].filter(Boolean).join(" · ")}>
-              {line.text}
-              {line.note ? <span className="tdy-f-note">{line.note}</span> : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {ex.kind === "question" ? <QuestionAnswer ex={ex} onAnswer={onAnswer} sentAt={sentAt} sending={sending} lead /> : null}
-      {actions.length > 0 ? <FocusActions actions={actions} /> : null}
     </li>
   );
 }

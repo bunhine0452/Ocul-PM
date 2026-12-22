@@ -55,7 +55,8 @@ describe("today · what conversations did, without a journal entry", () => {
     fx.receipts = { rows: [today({ checks: [failing] })], reading: "ok", latest_model: null };
     renderToday();
     const el = await row("redEnd");
-    expect(el.querySelector(".chip")?.className).toContain("danger");
+    expect(el.querySelector(".tdy-kind")?.getAttribute("data-tone")).toBe("danger");
+    expect(el.querySelector(".pin")?.getAttribute("data-tone")).toBe("bad");
     expect(within(el).getByText(t("today.check.redEndTitle", { what: t("receipt.kind.test") }))).toBeInTheDocument();
     fireEvent.click(within(el).getByRole("button", { name: t("today.check.fix") }));
     await waitFor(() => expect(runPrompt).toHaveBeenCalledTimes(1));
@@ -74,7 +75,8 @@ describe("today · the rules every conversation loads", () => {
     fx.rules = RULES;
     renderToday();
     const el = await row("rules");
-    expect(el.querySelector(".chip")?.className).not.toMatch(/warn|danger/);
+    expect(el.querySelector(".tdy-kind")?.hasAttribute("data-tone")).toBe(false);
+    expect(el.querySelector(".pin")?.getAttribute("data-tone")).toBe("plain");
     expect(within(el).getByText(t("today.rules.missing", { n: 1 }))).toBeInTheDocument();
     fireEvent.click(within(el).getByRole("button", { name: t("today.rules.trim") }));
     await waitFor(() => expect(fx.reviewed).toEqual(["claude-opus-5-6"]));

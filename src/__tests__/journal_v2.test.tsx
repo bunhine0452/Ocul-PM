@@ -214,7 +214,7 @@ const pick = (group: "type" | "period", name: string) =>
 
 function renderJournal(props: Partial<React.ComponentProps<typeof JournalScreenV2>> = {}) {
   const onOpenDiff = vi.fn();
-  const onFocusConsumed = vi.fn();
+  const onOpenEntryConsumed = vi.fn();
   const utils = render(
     <WorkspaceProvider projectId={1}>
       <JournalScreenV2
@@ -222,13 +222,12 @@ function renderJournal(props: Partial<React.ComponentProps<typeof JournalScreenV
         todayKey="20260531"
         oculpmReady
         onOpenDiff={onOpenDiff}
-        focusPath={null}
-        onFocusConsumed={onFocusConsumed}
+        onOpenEntryConsumed={onOpenEntryConsumed}
         {...props}
       />
     </WorkspaceProvider>,
   );
-  return { ...utils, onOpenDiff, onFocusConsumed };
+  return { ...utils, onOpenDiff, onOpenEntryConsumed };
 }
 
 const rowTitles = (c: HTMLElement) => Array.from(c.querySelectorAll(".jl-item .jl-ti")).map((e) => e.textContent);
@@ -410,7 +409,7 @@ describe("작업 일지 — 사라진 코드의 일지는 날마다 한 줄로 �
 
   it("고른 일지가 접힌 쪽이면 펴 둔다", async () => {
     seed();
-    const { findByRole } = renderJournal({ focusPath: "20260531/B/0900_b.md" });
+    const { findByRole } = renderJournal({ openEntryPath: "20260531/B/0900_b.md" });
     const fold = await findByRole("button", { name: "사라진 코드의 일지 1" });
     await waitFor(() => expect(fold.getAttribute("aria-expanded")).toBe("true"));
   });
@@ -532,14 +531,15 @@ describe("작업 일지 — 키보드와 열기 경로", () => {
     ];
     const onOpenEntryConsumed = vi.fn();
     const onReturnToOrigin = vi.fn();
-    const { container, findByLabelText } = renderJournal({
+    const { container, findByRole } = renderJournal({
       openEntryPath: ".oculpm/journal/20250101/Bugs/0900_bug_old.md",
       onOpenEntryConsumed,
       onReturnToOrigin,
+      returnLabel: t("journal.back.planner"),
     });
     await waitFor(() => expect(detailTitle(container)).toBe("아주 옛 일지"));
     await waitFor(() => expect(onOpenEntryConsumed).toHaveBeenCalled());
-    fireEvent.click(await findByLabelText("계획으로 돌아가기"));
+    fireEvent.click(await findByRole("button", { name: t("journal.back.planner") }));
     expect(onReturnToOrigin).toHaveBeenCalled();
   });
 
@@ -548,9 +548,9 @@ describe("작업 일지 — 키보드와 열기 경로", () => {
       summary({ relative_path: "20260531/F/1000_a.md", title: "첫째" }),
       summary({ relative_path: "20260531/F/0900_b.md", title: "둘째" }),
     ];
-    const { container, onFocusConsumed } = renderJournal({ focusPath: "20260531/F/0900_b.md" });
+    const { container, onOpenEntryConsumed } = renderJournal({ openEntryPath: "20260531/F/0900_b.md" });
     await waitFor(() => expect(detailTitle(container)).toBe("둘째"));
-    await waitFor(() => expect(onFocusConsumed).toHaveBeenCalled());
+    await waitFor(() => expect(onOpenEntryConsumed).toHaveBeenCalled());
   });
 
   it("열어 둔 일지가 디스크에서 바뀌면 상세의 diff 도 따라 바뀐다", async () => {

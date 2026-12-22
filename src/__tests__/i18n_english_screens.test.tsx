@@ -196,7 +196,7 @@ describe("영어 모드 전 화면 순회 — 한글이 남지 않는다", () =>
         />
       </Wrap>,
     );
-    await expectEnglish(container, "Today");
+    await expectEnglish(container, "Map");
   });
 
   it("Today", async () => {
@@ -204,10 +204,7 @@ describe("영어 모드 전 화면 순회 — 한글이 남지 않는다", () =>
       <Wrap>
         <TodayScreenV2
           projectId={1}
-          projectRoot="/repo"
           workday="20260911"
-          dateLabel="Sep 11"
-          tz="Asia/Seoul"
           oculpmReady
           onNavigate={noop}
         />
@@ -225,8 +222,6 @@ describe("영어 모드 전 화면 순회 — 한글이 남지 않는다", () =>
           todayKey="20260911"
           oculpmReady
           onOpenDiff={noop}
-          focusPath={null}
-          onFocusConsumed={noop}
           openEntryPath={null}
           onOpenEntryConsumed={noop}
         />

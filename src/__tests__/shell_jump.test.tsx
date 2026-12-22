@@ -47,6 +47,7 @@ vi.mock("@/features/terminal/TerminalScreen", () => ({ TerminalScreen: () => <di
 import ShellV2 from "@/features/shell/ShellV2";
 import { __resetJumpForTests, jumpToWaiting } from "@/features/shell/jumpWaiting";
 import { requestTermFocus, takeTermFocus } from "@/features/terminal/focusRequest";
+import { SettingsProvider } from "@/contexts/SettingsContext";
 import { WorkspaceProvider, useProjectRuntime, useUiPrefs } from "@/contexts/WorkspaceContext";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { t } from "@/i18n";
@@ -91,11 +92,14 @@ let nextProject = 100;
 
 async function mount() {
   render(
-    <WorkspaceProvider projectId={nextProject++}>
-      <Harness />
-    </WorkspaceProvider>,
+    <SettingsProvider>
+      <WorkspaceProvider projectId={nextProject++}>
+        <Harness />
+      </WorkspaceProvider>
+    </SettingsProvider>,
   );
-  await act(async () => {});
+  // 화면 본문(지도 · 터미널)은 늦게 싣는 조각이라 설 때까지 기다린다.
+  await screen.findByTestId("screen", undefined, { timeout: 5000 });
 }
 
 const current = () => screen.getByTestId("screen").textContent;
@@ -169,13 +173,13 @@ describe("tab badges — wired from the real rows", () => {
       journal_plan: [],
     };
     await mount();
-    await waitFor(() => expect(tab(t("nav.today")).querySelector(".nav-badge")).toHaveAttribute("data-tone", "danger"));
+    await waitFor(() => expect(tab(t("nav.map")).querySelector(".nav-badge")).toHaveAttribute("data-tone", "danger"));
     expect(tab(t("nav.terminal")).querySelector(".nav-dot")).not.toBeNull();
   });
 
   it("the Terminal dot does not wait for .oculpm — a window that is not ready still shows it", async () => {
     await mount();
     await waitFor(() => expect(tab(t("nav.terminal")).querySelector(".nav-dot")).not.toBeNull());
-    expect(tab(t("nav.today")).querySelector(".nav-badge")).toBeNull();
+    expect(tab(t("nav.map")).querySelector(".nav-badge")).toBeNull();
   });
 });

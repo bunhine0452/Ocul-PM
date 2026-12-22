@@ -31,6 +31,7 @@ import { DeepLinkSheet } from "@/features/deeplink/DeepLinkSheet";
 import { TourDialog } from "@/features/tour/TourDialog";
 import { useConfirm } from "@/hooks/useConfirm";
 import { t } from "@/i18n";
+import { isMapPane } from "@/features/map/screenModel";
 import { NAV_ENTRIES } from "@/lib/navRegistry";
 import { requestCheatsheet } from "@/lib/projectActions";
 import { buildShortcutGroups } from "@/lib/shortcutRegistry";
@@ -68,8 +69,16 @@ function fakeTopbar(view: string) {
   nav.className = "topnav";
   for (const e of NAV_ENTRIES) {
     const b = document.createElement("button");
-    if (e.id === view) b.setAttribute("aria-current", "page");
+    if (e.id === view || (e.id === "today" && isMapPane(view))) b.setAttribute("aria-current", "page");
     nav.appendChild(b);
+  }
+  // 지도의 판 — 지도 탭 안에서 고른 것(MapScreen 의 `.map-tab`).
+  if (isMapPane(view)) {
+    const pane = document.createElement("button");
+    pane.className = "map-tab";
+    pane.dataset.pane = view;
+    pane.setAttribute("aria-current", "page");
+    bar.appendChild(pane);
   }
   bar.appendChild(nav);
   document.body.appendChild(bar);

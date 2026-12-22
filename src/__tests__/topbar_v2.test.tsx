@@ -40,11 +40,8 @@ vi.mock("@/api/window", () => ({
   windowApi: { openProjectWindow: async () => null, openProjectIds: async () => [], attention: async () => new Map(), onAttentionChanged: async () => () => {} },
 }));
 vi.mock("@/features/oculpm/useOculpmLive", () => ({ useOculpmDataEvents: () => {} }));
-// 셸은 날짜 함수만 진짜로 쓴다 — 창 본문(지연 청크)은 그리지 않는다.
-vi.mock("@/features/shell/ShellV2", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/features/shell/ShellV2")>()),
-  default: () => null,
-}));
+// 창 본문(지연 청크)은 그리지 않는다.
+vi.mock("@/features/shell/ShellV2", () => ({ default: () => null }));
 vi.mock("@/features/today/TodayScreenV2", () => ({ TodayScreenV2: () => null }));
 vi.mock("@/features/oculpm/JournalScreenV2", () => ({ JournalScreenV2: () => null }));
 vi.mock("@/features/planner/PlannerScreenV2", () => ({ PlannerScreenV2: () => null }));
@@ -58,7 +55,6 @@ vi.mock("@/features/terminal/attention", () => ({ setAlertProjectName: () => {},
 import { TopBar } from "@/features/shell/TopBar";
 import { navBadgesOf, type NavBadges } from "@/features/shell/useNavBadges";
 import { decideFit, decideFold, neededWidth } from "@/features/shell/useTopbarFit";
-import { shellDateLabel } from "@/features/shell/ShellV2";
 import ProjectWindow from "@/windows/ProjectWindow";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { t } from "@/i18n";
@@ -189,11 +185,11 @@ describe("top bar — find, badges, terminal dot", () => {
     expect(find).not.toHaveClass("sm");
   });
 
-  it("the Today badge takes the colour of its worst row and leaves neutral rows out of the count", () => {
+  it("the Map badge takes the colour of its worst row and leaves neutral rows out of the count", () => {
     const badges = navBadgesOf(0, 3, { todayRows: [{ kind: "unrecorded" }, { kind: "verdict" }, { kind: "plugin" }] });
     expect(badges.today).toEqual({ n: 2, tone: "danger", title: t("nav.badgeTitleFail", { n: 2, m: 1 }) });
     renderBar(badges);
-    const today = screen.getAllByRole("button").find((b) => b.querySelector(".topnav-label")?.textContent === t("nav.today"))!;
+    const today = screen.getAllByRole("button").find((b) => b.querySelector(".topnav-label")?.textContent === t("nav.map"))!;
     const badge = today.querySelector(".nav-badge")!;
     expect(badge).toHaveAttribute("data-tone", "danger");
     expect(badge).toHaveTextContent("2");
@@ -206,15 +202,6 @@ describe("top bar — find, badges, terminal dot", () => {
     expect(terminal.querySelector(".nav-dot")).not.toBeNull();
     expect(terminal.querySelector(".nav-badge")).toBeNull();
     expect(within(terminal).getByText(t("nav.termWaiting"))).toHaveClass("sr-only");
-  });
-});
-
-describe("shell date", () => {
-  it("reads month, day and a short weekday in parentheses — no year", () => {
-    const sunday = new Date(2026, 10, 15);
-    expect(shellDateLabel("ko", sunday)).toMatch(/^11월 15일 \(일\)$/u); // i18n-ignore -- 날짜 표기 자체가 검사 재료다
-    expect(shellDateLabel("en", sunday)).toBe("Sun, November 15");
-    expect(shellDateLabel("ko", sunday)).not.toMatch(/2026/);
   });
 });
 

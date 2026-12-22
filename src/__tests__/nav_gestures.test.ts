@@ -18,8 +18,10 @@ afterEach(() => {
 });
 
 describe("⌃Tab 화면 순환", () => {
-  it("다섯 화면을 돌고 끝에서 처음으로, 설정에서는 첫 · 끝 화면으로", () => {
+  it("보이는 차례로 돌고 — 지도의 판 셋 · 계획 · 터미널 — 끝에서 처음으로, 설정에서는 첫 · 끝 화면으로", () => {
     expect(nextScreen("today", 1)).toBe("journal");
+    expect(nextScreen("journal", 1)).toBe("diff");
+    expect(nextScreen("diff", 1)).toBe("planner");
     expect(nextScreen("terminal", 1)).toBe("today");
     expect(nextScreen("today", -1)).toBe("terminal");
     expect(nextScreen("settings", 1)).toBe("today");
@@ -33,7 +35,7 @@ describe("⌃Tab 화면 순환", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", ctrlKey: true, shiftKey: true }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", metaKey: true }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
-    expect(setView.mock.calls).toEqual([["diff"], ["journal"]]);
+    expect(setView.mock.calls).toEqual([["terminal"], ["diff"]]);
     document.body.innerHTML = '<div role="dialog" aria-modal="true"></div>';
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", ctrlKey: true }));
     expect(setView).toHaveBeenCalledTimes(2);

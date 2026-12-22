@@ -26,10 +26,10 @@ import { receipt } from "./receiptFixture";
 const WROTE = "20260531/Features_to_add/1000_feature_x.md";
 const day = { workday: "20260531", started_at: "2026-05-31T00:00:00Z", ended_at: "2026-05-31T00:30:00Z" };
 
-function renderJournal(focusPath: string | null = null) {
+function renderJournal(openEntryPath: string | null = null) {
   return render(
     <WorkspaceProvider projectId={1}>
-      <JournalScreenV2 projectId={1} todayKey="20260531" oculpmReady onOpenDiff={vi.fn()} focusPath={focusPath} onFocusConsumed={vi.fn()} />
+      <JournalScreenV2 projectId={1} todayKey="20260531" oculpmReady onOpenDiff={vi.fn()} openEntryPath={openEntryPath} />
     </WorkspaceProvider>,
   );
 }

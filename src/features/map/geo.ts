@@ -19,6 +19,8 @@ export interface Building extends Pt {
 
 export interface Ground {
   place: string;
+  /** 가운데에서 어느 쪽으로든 자료가 있는 거리(미터). */
+  reach: number;
   buildings: Building[];
   roads: { cls: number; line: number[] }[];
   /** 덩어리마다 바깥 고리와 구멍들 (짝홀 채우기). */
@@ -83,6 +85,7 @@ export function inside(ring: readonly number[], x: number, y: number): boolean {
 export function groundOf(region: Region): Ground {
   return {
     place: region.place,
+    reach: region.reach / 10,
     buildings: region.buildings.map((b) => {
       const ring = unpack(b);
       return { ring, ...centroid(ring) };

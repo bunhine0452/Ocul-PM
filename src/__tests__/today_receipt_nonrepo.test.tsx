@@ -32,7 +32,7 @@ afterEach(() => {
 describe("today's receipt button follows git", () => {
   it("stands in a git repository", async () => {
     renderToday();
-    await screen.findByRole("region", { name: t("today.work.title") });
+    await screen.findByRole("region", { name: t("today.trail.title") });
     await waitFor(() => expect(fx.calls.gitStatus).toBe(1));
     expect(copyButton()).not.toBeNull();
   });
@@ -40,7 +40,7 @@ describe("today's receipt button follows git", () => {
   it("is gone in a folder that is not a repository, and ⇧⌘C does nothing there", async () => {
     fx.isRepo = false;
     renderToday();
-    await screen.findByRole("region", { name: t("today.work.title") });
+    await screen.findByRole("region", { name: t("today.trail.title") });
     await waitFor(() => expect(copyButton()).toBeNull());
     chord();
     await new Promise((r) => setTimeout(r, 20));
@@ -51,7 +51,7 @@ describe("today's receipt button follows git", () => {
   it("stays when the answer cannot be read — not knowing is not a reason to hide", async () => {
     fx.fail.add("gitStatus");
     renderToday();
-    await screen.findByRole("region", { name: t("today.work.title") });
+    await screen.findByRole("region", { name: t("today.trail.title") });
     await waitFor(() => expect(fx.calls.gitStatus).toBe(1));
     expect(copyButton()).not.toBeNull();
   });

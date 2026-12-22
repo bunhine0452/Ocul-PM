@@ -56,7 +56,7 @@ describe("global shortcuts behind a modal", () => {
     expect(s.onJumpWaiting).not.toHaveBeenCalled();
     modal.remove();
     press("2");
-    expect(s.uiV2Nav).toHaveBeenCalledWith("journal");
+    expect(s.uiV2Nav).toHaveBeenCalledWith("planner");
     press("j");
     expect(s.onJumpWaiting).toHaveBeenCalledTimes(1);
   });
@@ -77,7 +77,7 @@ describe("global shortcuts behind a modal", () => {
     fireEvent.keyDown(input, { key: "2", code: "Digit2", ctrlKey: true });
     expect(s.uiV2Nav).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: "2", code: "Digit2", metaKey: true });
-    expect(s.uiV2Nav).toHaveBeenCalledWith("journal");
+    expect(s.uiV2Nav).toHaveBeenCalledWith("planner");
   });
 });
 

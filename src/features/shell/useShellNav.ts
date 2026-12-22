@@ -43,9 +43,6 @@ export interface ShellNavOptions {
 }
 
 export interface ShellNav {
-  /** 일지 타임라인의 ring-highlight 목표 (Today MiniEntry → 작업 일지). */
-  journalFocus: string | null;
-  setJournalFocus: (path: string | null) => void;
   /** 상세 뷰로 곧장 열 일지 경로 — 날짜 창 밖의 오래된 일지도 닿는다. */
   journalOpenEntry: string | null;
   setJournalOpenEntry: (path: string | null) => void;
@@ -68,15 +65,8 @@ export function useShellNav({
   // 바꾸는 쪽 절반. 설정 쪽이 그 칸으로 스크롤하고, 셸은 화면만 옮긴다.
   useEffect(() => onOpenSettingsRequest(() => setUiV2View("settings")), [setUiV2View]);
 
-  // One-shot focus handoff: Today's MiniEntry → 작업 일지 ring-highlight. Kept
-  // as shell-local ephemeral state (focus is not persisted; it's a single
-  // event, mirroring the diffActivePath one-shot handoff in DiffScreenV2).
-  const [journalFocus, setJournalFocus] = useState<string | null>(null);
-
-  // Planner 📓 → open a specific journal entry's detail view directly. Distinct
-  // from `journalFocus` (timeline ring-highlight): this resolves the entry by
-  // path even when it's older than the loaded day window, so completed plans
-  // whose work is weeks old still navigate. Cleared once the journal consumes it.
+  // 일지 하나를 상세로 연다 (오늘 · 계획 · 변경 · 팔레트). 경로로 찾으므로 목록의 날짜 창보다 오래된 일지도 열린다.
+  // 일지 화면이 받으면 비운다.
   const [journalOpenEntry, setJournalOpenEntry] = useState<string | null>(null);
   const clearJournalOpenEntry = useCallback(() => setJournalOpenEntry(null), []);
 
@@ -150,8 +140,6 @@ export function useShellNav({
   // 이 훅으로 들어온다.
 
   return {
-    journalFocus,
-    setJournalFocus,
     journalOpenEntry,
     setJournalOpenEntry,
     clearJournalOpenEntry,

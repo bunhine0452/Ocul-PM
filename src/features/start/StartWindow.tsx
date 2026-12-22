@@ -50,6 +50,7 @@ import "./start.css";
 export { whereOf } from "@/features/shell/ProjectRow";
 
 const StartSettings = lazy(() => import("./StartSettings"));
+const MapBackdrop = lazy(() => import("@/features/map/MapBackdrop"));
 
 /** 칸에 바로 넣는 글자 — 공백을 뺀 라틴 · 숫자 · 기호 한 자(공백은 줄 단추의 「열기」 다). */
 const ASCII_CHAR = /^[\x21-\x7e]$/;
@@ -386,7 +387,12 @@ export function StartWindow() {
   };
 
   return (
-    <div className={"start" + (isMac() ? " is-mac" : "")}>
+    <div className={"start on-land" + (isMac() ? " is-mac" : "")}>
+      {loaded ? (
+        <Suspense fallback={null}>
+          <MapBackdrop projectId={rows[0]?.project.id ?? null} />
+        </Suspense>
+      ) : null}
       <header className="start-bar" {...drag}>
         <span className="start-bar-title" {...drag}>
           Ocul
@@ -406,7 +412,7 @@ export function StartWindow() {
 
       {view === "settings" ? (
         <div className="start-body is-settings">
-          <div className="start-col">
+          <div className="start-col paper">
             <button type="button" className="btn ghost sm start-back" onClick={() => setView("list")}>
               <ArrowLeft size={15} aria-hidden="true" />
               {t("start.recent")}
@@ -418,7 +424,7 @@ export function StartWindow() {
         </div>
       ) : (
         <div className="start-body">
-          <section className="start-col" aria-labelledby="start-recent-title">
+          <section className="start-col paper" aria-labelledby="start-recent-title">
             <div className="start-head">
               <h2 id="start-recent-title">{t("start.recent")}</h2>
               {rows.length > 0 ? <span className="start-count">{rows.length}</span> : null}

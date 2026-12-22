@@ -19,6 +19,7 @@ import { planApi } from "@/api/plan";
 import { CopyCommand } from "@/components/CopyCommand";
 import { EmptyState } from "@/components/EmptyState";
 import { KeyHints } from "@/components/KeyHints";
+import { KeyBarSlotContext } from "@/components/toolbarSlot";
 import { ErrorCard } from "@/components/ErrorCard";
 import { StaleNote } from "@/components/StaleNote";
 import { Toolbar } from "@/components/Toolbar";
@@ -153,6 +154,8 @@ export function PlannerScreenV2({ projectId, onNavigate, onOpenJournal }: Planne
 
   // 확인 명령을 셸에서 (X-02, 11-15 「누를 때만 돌리기」) — 판정 카드의 단추가 거른 한 줄을 넘기면 여기서 묻고,
   // 「돌리기」 를 눌러야만 새 셸 세션을 연다. 취소 · Esc 면 아무것도 쓰지 않는다.
+  /** 키 안내의 자리 — 문서 종이의 바닥. */
+  const [foot, setFoot] = useState<HTMLDivElement | null>(null);
   const [checkLine, setCheckLine] = useState<string | null>(null);
   const runCheck = (line: string) => {
     setCheckLine(null);
@@ -261,11 +264,11 @@ export function PlannerScreenV2({ projectId, onNavigate, onOpenJournal }: Planne
   return (
     <>
       <Toolbar title={t("nav.planner")} find />
-      <div className="plv-body" ref={bodyRef} tabIndex={-1} onKeyDown={onKeyDown}>
+      <div className="plv-body on-land" ref={bodyRef} tabIndex={-1} onKeyDown={onKeyDown}>
         {empty ? (
           // 계획이 없으면 막다른 문장이 아니라 한 길 — 본문 바탕 · 본문 왼쪽 선에서, 레일 없이 (일지 빈 화면과
           // 같은 자리 · 같은 꼴). 예전엔 한 단 밝은 문서 칸(--bg-card) 안에 문장만 있었다.
-          <div className="scroll">
+          <div className="scroll paper">
             <div className="page">
               <EmptyState
                 density="rich"
@@ -285,7 +288,7 @@ export function PlannerScreenV2({ projectId, onNavigate, onOpenJournal }: Planne
             </div>
           </div>
         ) : (
-          <>
+          <KeyBarSlotContext.Provider value={foot}>
             {plan.plans && plan.plans.length > 0 ? (
               <PlanRail
                 plans={plan.plans}
@@ -296,8 +299,11 @@ export function PlannerScreenV2({ projectId, onNavigate, onOpenJournal }: Planne
                 footer={<KeyHints className="plv-keys" text={t("plan.keysHint")} />}
               />
             ) : null}
-            <div className="plv-main">{main}</div>
-          </>
+            <div className="plv-sheet paper">
+              <div className="plv-main">{main}</div>
+              <div ref={setFoot} className="key-bar" />
+            </div>
+          </KeyBarSlotContext.Provider>
         )}
       </div>
 

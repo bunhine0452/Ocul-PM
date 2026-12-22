@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowLeft, ChevronDown } from "@/components/Icons";
+import { ChevronDown } from "@/components/Icons";
 import { RadioSeg, type RadioSegOption } from "@/components/RadioSeg";
 import { useT, type I18nKey } from "@/i18n";
 import type { EntryType } from "@/lib/bindings";
@@ -123,7 +123,6 @@ export function JournalHead({
   rank,
   onRank,
   countText,
-  onBack,
 }: {
   searchRef: RefObject<HTMLInputElement | null>;
   onQuery: (query: string) => void;
@@ -153,19 +152,12 @@ export function JournalHead({
   onRank: (rank: boolean) => void;
   /** 숫자 한 줄 — 「조건에 맞는 312 · 표시 200」. 거르지 않으면 없다. */
   countText: string | null;
-  /** 다른 화면에서 건너왔을 때 — 출발 화면으로. */
-  onBack?: () => void;
 }) {
   const { t } = useT();
   const kind = FILTERS.find((f) => f.id === filter) ?? FILTERS[0];
   return (
     <div className="jl-head">
       <div className="jl-head-row">
-        {onBack ? (
-          <button type="button" className="iconbtn sm" onClick={onBack} aria-label={t("journal.backToPlan")} title={t("journal.backToPlan")}>
-            <ArrowLeft size={15} />
-          </button>
-        ) : null}
         <JournalSearchInput inputRef={searchRef} onQuery={onQuery} onFirst={onFirst} onLeave={onLeaveSearch} />
         {searching ? (
           <FilterPop

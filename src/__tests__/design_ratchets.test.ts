@@ -245,11 +245,10 @@ describe("드릴다운 머리", () => {
 // 했는데 320 은 없고 실제 네 번째는 `.acp-panel`(244)이다 — 그리고 그건 왼쪽
 // 목록 열이 아니라 오른쪽에서 밀려 나오는 세션 패널이라 대상이 아니다.
 describe("좌측 목록 열", () => {
-  it("목록 열이 한 토큰을 쓴다 (편집기·논의 열은 걷었고, 일지·변경의 두 칸은 4.0 시안의 400·340px 이다)", () => {
+  it("목록 열이 한 토큰을 쓴다 (일지는 12-22 부터 지도 위의 한 칸이라 목록 열이 없다)", () => {
     expect(read("styles/tokens.css")).toContain("--panel-w: clamp(232px, 30vw, 320px);"); // 11-23: 넓으면 320, 좁으면 줄어든다
     // 4.0 시안이 정한 두 칸 — 목록 폭은 시안 그대로이고, 좁은 창에서는 45% 로 양보한다.
-    // 일지 목록 칸은 머리(검색 · 종류) + 목록이라 폭은 칸(`.jl-col`)이 쥔다 (4.0 윗줄 개편).
-    expect(read("features/oculpm/journal.css")).toMatch(/\.jl-col\s*\{[^}]*width: var\(--panel-w\);[^}]*max-width: 45%/);
+    expect(read("features/planner/planner.css")).toMatch(/\.plv-rail\s*\{[^}]*width: var\(--panel-w\);[^}]*max-width: 45%/);
     expect(read("features/diff/changes.css")).toMatch(/\.chg-list\s*\{[^}]*width: var\(--panel-w\);[^}]*max-width: 45%/);
   });
 });
@@ -265,8 +264,8 @@ describe("좌측 목록 열", () => {
 // 걷어낸다" 는 하지 않았다 — 없는 문제였다.
 describe("Today 세로 리듬", () => {
   it("부모가 gap 을 소유한다", () => {
-    // 4.0 — 두 칼럼(`.tdy-col`)이 리듬을 쥔다 (features/today/today.css). 12-05 원장: 상자를 걷어 한 단 넓다(--space-6).
-    expect(read("features/today/today.css")).toMatch(/\.tdy-col \{[^}]*gap: var\(--space-6\)/);
+    // 12-22 — 한 칸짜리 판이라 화면 뿌리가 리듬을 쥔다 (features/today/today.css).
+    expect(read("features/today/today.css")).toMatch(/\.page\.tdy \{[^}]*gap: var\(--space-7\)/);
   });
 
   it("자식이 세로 간격을 인라인으로 들지 않는다", () => {

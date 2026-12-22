@@ -1,7 +1,7 @@
 /**
  * 처음 쓰는 법 (ocul-next #tour-modal) — 네 쪽짜리 첫 실행 안내.
  *
- * 하는 일 → 다섯 화면 → 에이전트 연결 → 손에 익히기. 처음 한 번은 저절로 뜨고(`TourHost`),
+ * 하는 일 → 화면 셋 → 에이전트 연결 → 손에 익히기. 처음 한 번은 저절로 뜨고(`TourHost`),
  * 도움말 메뉴 · ⌘K 「처음 쓰는 법」에서 다시 연다. 시작 창의 「처음 쓰는 방법」 세 단계 칸을
  * 대신한다(#tour-retire) — 폴더를 고르면 그 창이 곧 프로젝트가 되고, 기록 파일은 프로젝트 창이
  * 열리며 만든다(오늘의 첫 활성화 카드가 무엇을 만들었는지 보여 준다).
@@ -22,10 +22,8 @@ const PAGES = 4;
 
 /** 화면마다 한 줄 — 무엇을 보러 가는 곳인가. */
 const SCREEN_LINE: Partial<Record<UiV2View, I18nKey>> = {
-  today: "tour.screen.today",
-  journal: "tour.screen.journal",
+  today: "tour.screen.map",
   planner: "tour.screen.planner",
-  diff: "tour.screen.diff",
   terminal: "tour.screen.terminal",
 };
 
@@ -87,6 +85,7 @@ export function TourDialog({ open, onClose }: { open: boolean; onClose: () => vo
           );
         })}
       </ul>
+      <p className="tour-text tour-quiet">{t("tour.p2.place")}</p>
     </>,
     <>
       <h3 className="tour-title">{t("tour.p3.title")}</h3>
