@@ -112,6 +112,13 @@ export function journalEventPath(payload: JournalPayload): string | null {
 
 const DATA_CHANNELS = [events.oculpmDataChanged] as const;
 
+const RECEIPT_CHANNELS: readonly ProjectEvent<{ project_id: number }>[] = [...JOURNAL_CHANNELS, events.oculpmSessionEnded];
+
+/** 자동 영수증이 달라질 수 있는 때 — 일지가 바뀌거나(그 대화가 일지를 얻었다) 세션이 끝나면. */
+export function useReceiptEvents(projectId: number | null, enabled: boolean, onChange: () => void): void {
+  useOculpmEventRefresh(RECEIPT_CHANNELS, projectId, enabled, onChange);
+}
+
 /** 작업 일지가 추가/변경/삭제되면 `onChange` 를 부른다 (250ms 병합). */
 export function useJournalEvents(
   projectId: number | null,

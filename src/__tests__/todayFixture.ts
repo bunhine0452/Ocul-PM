@@ -8,7 +8,7 @@
  * 픽스처 글자는 영어다 — 시험 파일의 한글 리터럴은 lint:i18n 의 허용 목록을 늘려야 한다. 화면 문장은
  * 시험이 `t()` 로 사전에서 읽는다.
  */
-import type { ClaudePluginStatus, DigestPlan, JournalEntrySummary, TodayDigest, WeakenedFile } from "@/lib/bindings";
+import type { ClaudePluginStatus, ConversationReceipts, DigestPlan, JournalEntrySummary, RulesHealth, TodayDigest, WeakenedFile } from "@/lib/bindings";
 
 export const WORKDAY = (() => {
   const d = new Date();
@@ -42,6 +42,10 @@ function defaults() {
     arrived: null as unknown,
     /** 검증을 약하게 만든 변경 (`today_weakened`). */
     weakened: [] as WeakenedFile[],
+    /** 자동 영수증 (`conversation_receipts`) 과 규칙 점검 (`rules_health`). */
+    receipts: { rows: [], reading: "ok", latest_model: null } as ConversationReceipts,
+    rules: null as RulesHealth | null,
+    reviewed: [] as Array<string | null>,
     /** 명령 이름(camelCase) → 부른 횟수. */
     calls: {} as Record<string, number>,
     /** 이 명령은 실패한다. */
@@ -168,6 +172,17 @@ export function bindingsMock() {
             return () => respond(name, () => fx.arrived);
           case "todayWeakened":
             return () => respond(name, () => fx.weakened);
+          case "conversationReceipts":
+            return () => respond(name, () => fx.receipts);
+          case "rulesHealth":
+            return () => respond(name, () => fx.rules);
+          case "rulesReviewed":
+            return (_p: number, model: string | null) =>
+              respond(name, () => {
+                fx.reviewed.push(model);
+                fx.rules = null;
+                return null;
+              });
           case "oculpmCompareWorkday":
             return () =>
               respond(name, () => ({

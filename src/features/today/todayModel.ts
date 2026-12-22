@@ -9,12 +9,14 @@
  */
 
 import { evidenceStateOf, type EvidenceState } from "@/features/oculpm/evidenceState";
+import type { RedEnd } from "@/features/oculpm/receiptModel";
 import type {
   DigestItem,
   DigestPlan,
   JournalEntrySummary,
   JournalMissingSignal,
   PlanVerdict,
+  RulesHealth,
   ClaudeBlocked,
   ClaudeQuestion,
   ClaudeWaiting,
@@ -35,6 +37,8 @@ export type TodayException =
   | { kind: "waiting"; key: string; session: TermInfo }
   | { kind: "hookWaiting"; key: string; item: ClaudeWaiting }
   | { kind: "verdict"; key: string; plan: DigestPlan; verdict: PlanVerdict }
+  /** 확인 명령이 실패한 채 끝난 대화 — 앱이 대화 기록에서 읽었다 (`oculpm/receiptModel.redEnds`). */
+  | { kind: "redEnd"; key: string; end: RedEnd }
   /** 오늘 변경이 검증을 약하게 만들었다 — 시험 건너뛰기 · 시험 줄 순감소 · 실패 삼키기 · 문턱 낮춤 (`git/weakened.rs`). */
   | { kind: "weakened"; key: string; files: WeakenedFile[] }
   | { kind: "stale"; key: string; plan: DigestPlan; verdict: PlanVerdict; files: string[] }
@@ -43,10 +47,14 @@ export type TodayException =
   | { kind: "evidence"; key: string; entry: JournalEntrySummary; /** 검증 칸에 적혔는데 그 대화의 실행 기록에 없는 명령 (훅의 증거 대조). */ unseen?: readonly string[] }
   /** 대화가 한 큰 행동을 그 대화의 일지 어디에도 적지 않았다 (훅, 증거 대조의 반대 방향) — 몇 건이든 한 줄, 새것이 앞. */
   | { kind: "actions"; key: string; signals: UnreportedActionSignal[] }
+  /** 대화 기록의 형식이 바뀌어 앱이 읽지 못한다 — 빈 화면을 「한 일이 없다」 로 보이게 두지 않는다. */
+  | { kind: "unreadable"; key: string }
   | { kind: "unrecorded"; key: string; files: string[] }
   | { kind: "silent"; key: string; signals: JournalMissingSignal[] }
   | { kind: "blocked"; key: string; planId: string; planTitle: string; items: DigestItem[] }
   | { kind: "decision"; key: string; planId: string; planTitle: string; items: DigestItem[] }
+  /** 매 대화에 실리는 규칙을 다시 볼 때 — 크다 · 없는 파일을 가리킨다 · 처음 보는 모델 (`rules_health.rs`). */
+  | { kind: "rules"; key: string; health: RulesHealth }
   /** 플러그인과 앱의 판이 어긋남 — `ahead` 면 플러그인이 앱보다 새 판이라 올릴 것은 앱이다. */
   | { kind: "plugin"; key: string; installed: string; bundled: string; ahead: boolean };
 
@@ -58,16 +66,19 @@ export const EXCEPTION_ORDER: readonly ExceptionKind[] = [
   "waiting",
   "hookWaiting",
   "verdict",
+  "redEnd",
   "weakened",
   "stale",
   "elsewhere",
   "autoBlocked",
   "evidence",
   "actions",
+  "unreadable",
   "unrecorded",
   "silent",
   "blocked",
   "decision",
+  "rules",
   "plugin",
 ];
 
@@ -97,6 +108,12 @@ export interface ExceptionInput {
   /** 대화가 한 큰 행동을 그 대화의 일지 어디에도 적지 않은 일지 (Stop 훅), 새것이 앞. */
   weakened?: readonly WeakenedFile[] | null;
   unreportedActions?: readonly UnreportedActionSignal[];
+  /** 확인 명령이 실패한 채 끝난 오늘의 대화, 새것이 앞. */
+  redEnds?: readonly RedEnd[];
+  /** 대화 기록을 읽지 못한다(형식이 바뀌었다). */
+  trailUnreadable?: boolean;
+  /** 규칙 점검 — 다시 볼 까닭이 있을 때만 줄이 된다. */
+  rules?: RulesHealth | null;
 }
 
 /** 같은 계획의 항목끼리 — 사람 몫이 열 개여도 계획마다 한 행이다. 순서는 처음 본 순서. */
@@ -134,6 +151,11 @@ export function buildExceptions(input: ExceptionInput): TodayException[] {
     if (plan.last_verdict && !plan.last_verdict.passed) {
       out.push({ kind: "verdict", key: `verdict:${plan.plan_id}`, plan, verdict: plan.last_verdict });
     }
+  }
+  // 계획의 확인 명령이 아니어도, 대화가 실패를 남기고 끝났으면 사람이 알아야 한다 — 다음 대화는 그 사실을 모른 채
+  // 시작한다. 대화 하나에 한 줄.
+  for (const end of input.redEnds ?? []) {
+    out.push({ kind: "redEnd", key: `red-end:${end.receipt.conversation}`, end });
   }
   // 검증을 약하게 만든 변경 — 실패는 아니지만 다음 ✓ 가 무엇을 말하는지를 바꾼다(건너뛴 시험은 통과로 센다). 실패
   // 다음에 한 줄, 파일이 몇이든. 판정은 그대로다.
@@ -174,6 +196,9 @@ export function buildExceptions(input: ExceptionInput): TodayException[] {
   if (actions.length > 0) {
     out.push({ kind: "actions", key: "actions", signals: actions });
   }
+  if (input.trailUnreadable) {
+    out.push({ kind: "unreadable", key: "unreadable" });
+  }
   if (input.unrecorded && input.unrecorded.length > 0) {
     out.push({ kind: "unrecorded", key: "unrecorded", files: [...input.unrecorded] });
   }
@@ -187,6 +212,9 @@ export function buildExceptions(input: ExceptionInput): TodayException[] {
   for (const items of byPlan(input.digest.needs_user)) {
     const first = items[0];
     out.push({ kind: "decision", key: `decision:${first.plan_id}`, planId: first.plan_id, planTitle: first.plan_title, items });
+  }
+  if (input.rules && input.rules.reasons.length > 0) {
+    out.push({ kind: "rules", key: "rules", health: input.rules });
   }
   if (input.plugin) {
     const { installed, bundled, ahead = false } = input.plugin;
@@ -242,8 +270,8 @@ export function splitExceptions(list: readonly TodayException[]): TodaySplit {
   return { first, unread, mine };
 }
 
-/** 수에 넣지 않는 행 — 플러그인 새 판처럼 지금 손댈 일이 아닌 것. */
-const NEUTRAL_KINDS: ReadonlySet<string> = new Set(["plugin"]);
+/** 수에 넣지 않는 행 — 플러그인 새 판 · 규칙 다시 보기처럼 지금 손댈 일이 아닌 것. */
+const NEUTRAL_KINDS: ReadonlySet<string> = new Set(["plugin", "rules"]);
 
 /**
  * 「먼저 볼 것」 의 수가 세는 행 (11-23) — 오늘 카드 머리와 윗줄 탭 배지가 이 한 규칙으로 센다. 예전엔 머리는 플러그인

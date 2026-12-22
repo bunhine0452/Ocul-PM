@@ -198,6 +198,15 @@
 .jd-vrest li { margin: var(--space-1) 0; overflow-wrap: anywhere; }
 .jd-vrest .mono { font-family: var(--mono); font-size: var(--fs-4); font-variant-numeric: tabular-nums; font-variant-ligatures: none; }
 
+/* 자동 영수증의 사실 — 이름 칸과 값 칸. 커밋 · 파일은 한 줄에 하나, 넘치는 글은 말줄임(영수증 규칙 5: 나머지는 수로). */
+.jd-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-4) var(--space-6); margin: 0; font-size: var(--fs-4); line-height: 20px; }
+.jd-facts dt { color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.jd-facts dd { margin: 0; min-width: 0; }
+.jd-facts ul { margin: 0; padding: 0; list-style: none; }
+.jd-facts li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jd-facts .mono { font-family: var(--mono); font-variant-ligatures: none; }
+@container (max-width: 460px) { .jd-facts { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+
 /* 인라인 diff — 기존 렌더러(PatchView)를 그대로 얹는다. 안쪽 세로 스크롤은 없다(휠이 갇히지 않게) —
    긴 패치는 상세가 통째로 스크롤한다. */
 .jd-diff { border: 1px solid var(--border-card); border-radius: var(--radius-m); overflow: hidden; }

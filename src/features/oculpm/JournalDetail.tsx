@@ -13,7 +13,7 @@ import { buildJournalReceipt } from "@/features/diff/receipt";
 import { countPatchStats, langFromPath } from "@/features/diff/diffParse";
 import { agentLabel } from "@/features/today/agentColor";
 import { useT, type Lang } from "@/i18n";
-import type { EntryFileDiff, JournalEntry, JournalEntrySummary, JournalPlanLink } from "@/lib/bindings";
+import type { ConversationReceipt, EntryFileDiff, JournalEntry, JournalEntrySummary, JournalPlanLink } from "@/lib/bindings";
 import { splitPath } from "@/lib/filePath";
 import { kbd } from "@/lib/kbd";
 import { toast } from "@/lib/toast";
@@ -23,6 +23,7 @@ import { EvidenceMark, plainTitle } from "./JournalRow";
 import { JournalRelated } from "./JournalRelated";
 import { JournalVerify } from "./JournalVerify";
 import { PaletteOnly } from "./PaletteOnly";
+import { ReceiptFacts } from "./ReceiptFacts";
 import { RedGreenChip } from "./RedGreenChip";
 import { evidenceStateOf, saysUnchecked } from "./evidenceState";
 import { TriggerBadge } from "./triggerMeta";
@@ -75,10 +76,12 @@ interface JournalDetailProps {
   actionsRef?: MutableRefObject<JournalDetailActions | null>;
   /** 읽음이 바뀌었다 — 화면이 목록(「검증 없는 것만」)에 바로 반영한다. */
   onVerifiedChange?: (relativePath: string, verified: boolean) => void;
+  /** 앱이 대화 기록에서 읽은 것들 — 이 일지를 쓴 대화의 것이 있으면 적힌 검증 옆에 나란히 선다 (12-22). */
+  receipts?: readonly ConversationReceipt[];
 }
 
 export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(function JournalDetail(
-  { projectId, entry, planLinks, onOpenDiff, onOpenRelated, actionsRef, onVerifiedChange },
+  { projectId, entry, planLinks, onOpenDiff, onOpenRelated, actionsRef, onVerifiedChange, receipts },
   ref,
 ) {
   const { t, lang } = useT();
@@ -178,6 +181,9 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
     }
   }, [conversation, projectId, t]);
 
+  // 적은 것(에이전트의 말) 옆에 읽은 것(기록) — 일지의 경로로 찾는다: 대화 번호를 안 적은 일지도 이어진다.
+  const receipt = receipts?.find((r) => r.journals.includes(entry.relative_path));
+
   const body = detail?.body_markdown ?? "";
   const level = detail?.evidence ?? entry.evidence;
   // 등급 1 의 이유 — 명령 없음 · 명령은 있는데 안 봤다고 적음 (12-12 #no-command-wording).
@@ -258,8 +264,8 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
       }),
     );
 
-  const receipt = useReceiptActions(() => buildJournalReceipt(projectId, entry, t, planLinks));
-  useReceiptKey(() => void receipt.copy());
+  const share = useReceiptActions(() => buildJournalReceipt(projectId, entry, t, planLinks));
+  useReceiptKey(() => void share.copy());
 
   // ⌘K 의 읽음 동작 이름 — 지금 누르면 하는 일(표시 · 다시 읽기 · 지우기). 상태는 메타 줄이 말한다.
   const readAction = stale ? t("entry.reverify") : confirmed ? t("journal.palette.unread") : t("entry.verify");
@@ -353,8 +359,8 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
         <PaletteOnly
           actions={[
             { label: t("journal.openFile"), run: () => void openInEditor() },
-            { label: t("diff.receipt.copy"), shortcut: kbd("⇧⌘C"), run: () => void receipt.copy() },
-            { label: t("journal.palette.saveReceipt"), run: () => void receipt.saveHtml() },
+            { label: t("diff.receipt.copy"), shortcut: kbd("⇧⌘C"), run: () => void share.copy() },
+            { label: t("journal.palette.saveReceipt"), run: () => void share.saveHtml() },
             showVerify && { label: readAction, shortcut: "v", run: () => void toggleVerified() },
           ]}
         />
@@ -454,6 +460,8 @@ export const JournalDetail = forwardRef<HTMLDivElement, JournalDetailProps>(func
           </>
         )}
       </section>
+
+      {receipt ? <ReceiptFacts receipt={receipt} title={t("receipt.thisConversation")} onOpenFile={(p) => editor.open(p)} /> : null}
 
       {/* 본문을 읽은 뒤에 — 적어 둔 링크(frontmatter)를 모른 채 추천부터 세웠다가 다시 늘어놓지 않게. */}
       {detail ? (

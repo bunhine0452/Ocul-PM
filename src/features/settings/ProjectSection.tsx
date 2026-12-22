@@ -23,6 +23,7 @@ import { getPlatform } from "@/lib/platform";
 import { requestOculpmActivate } from "@/lib/projectActions";
 import { toast } from "@/lib/toast";
 import { PrefsCard, PrefsRow, useReportFix } from "./prefsUi";
+import { RulesWeightRow } from "./RulesWeightRow";
 
 type Template =
   | { state: "loading" }
@@ -141,6 +142,7 @@ export function ProjectSection({ id, arrived }: { id: string; arrived?: number }
         <span className="mono">AGENTS.md</span>
         {rules}
       </PrefsRow>
+      {recording && projectId != null ? <RulesWeightRow projectId={projectId} /> : null}
       <PrefsRow
         label={t("prefs.project.where")}
         actions={

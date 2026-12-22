@@ -11,6 +11,7 @@
  *   - 플러그인 상태 · 판        `claude_plugin_status`              — 창으로 돌아오면, 오늘 화면에 들어오면, 「다시 시도」
  *     (11-23 #today-plugin-read-once: 처음 한 번만 읽어서 설치 · 업데이트 명령을 돌리고 와도 「에이전트 연결」 이
  *     끝나지 않았다. 앱 안 터미널에서 돌렸으면 창 포커스는 그대로라, 터미널 탭에서 오늘로 돌아오는 것도 센다.)
+ *   - 자동 영수증 · 규칙 점검     `conversation_receipts` → `rules_health` — 일지가 바뀌거나 세션이 끝나면, 창으로 돌아오면
  *   - 바깥 터미널의 기다림 · Claude 의 질문                        — 바뀌었다는 사건이 오면
  *
  * **프로젝트마다 저장소 하나** (11-15 `{#today-store}`). 셸(배지)과 화면이 같은 값을 구독한다. 예전에는
@@ -33,12 +34,15 @@ import { claudeInstallApi, hooksApi } from "@/api/claudeSurface";
 import { toAppError } from "@/api/invoke";
 import { oculpmApi } from "@/api/oculpm";
 import { planApi } from "@/api/plan";
+import { receiptsApi } from "@/api/receipts";
 import type { TermInfo } from "@/api/terminal";
+import { redEnds } from "@/features/oculpm/receiptModel";
 import { useJournalEvents, useOculpmDataEvents } from "@/features/oculpm/useOculpmLive";
 import { useWindowTerms } from "@/features/terminal/status";
 import { tError } from "@/i18n/errors";
 import { createStore, type Store } from "@/lib/createStore";
 import { safeUnlisten } from "@/lib/unlisten";
+import { useMinuteTick } from "@/hooks/useSecondTick";
 import { useRefetchOnWake } from "@/lib/useRefetchOnWake";
 import type {
   Arrived,
@@ -49,6 +53,9 @@ import type {
   JournalEntrySummary,
   JournalMissingSignal,
   LocalOnly,
+  ConversationReceipt,
+  ConversationReceipts,
+  RulesHealth,
   TodayDigest,
   UnreportedActionSignal,
   UnseenClaimSignal,
@@ -57,6 +64,7 @@ import type {
 import { buildExceptions, countedExceptions, splitExceptions, workdayStartMs, type TodayException } from "./todayModel";
 
 const NO_TEAM: ReadonlyMap<string, string> = new Map();
+const NO_RECEIPTS: readonly ConversationReceipt[] = [];
 
 const EMPTY_DIGEST: TodayDigest = { plans: [], needs_user: [], blocked: [], journal_plan: [] };
 
@@ -80,6 +88,13 @@ interface Values {
   /** 대화가 한 큰 행동을 그 대화의 일지 어디에도 적지 않은 일지 (12-12). */
   weakened: WeakenedFile[];
   actions: UnreportedActionSignal[];
+  /** 자동 영수증과 규칙 점검 (12-22) — 점검은 영수증이 말해 준 모델을 쓰므로 한 번에 읽는다. */
+  trail: Trail;
+}
+
+interface Trail {
+  receipts: ConversationReceipts;
+  rules: RulesHealth | null;
 }
 
 type Key = keyof Values;
@@ -99,20 +114,22 @@ type TodayState = { [K in Key]: Slot<Values[K]> } & {
   verified: ReadonlyMap<string, number>;
 };
 
-const ALL_KEYS: readonly Key[] = ["brief", "digest", "unrecorded", "silent", "team", "local", "arrived", "plugin", "waiting", "questions", "blocked", "unseen", "weakened", "actions"];
+const ALL_KEYS: readonly Key[] = ["brief", "digest", "unrecorded", "silent", "team", "local", "arrived", "plugin", "waiting", "questions", "blocked", "unseen", "weakened", "actions", "trail"];
 /** 날이 바뀌면 비우고 다시 읽는 것. */
 const DAY_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "arrived", "weakened"];
-const JOURNAL_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "local", "arrived", "unseen", "weakened", "actions"];
+const JOURNAL_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "local", "arrived", "unseen", "weakened", "actions", "trail"];
 const PLAN_KEYS: readonly Key[] = ["digest", "local"];
 /** 「다시 시도」 — 다 다시 읽는다(플러그인도: 설치하고 와서 누르는 단추다). */
 const REFRESH_KEYS: readonly Key[] = ALL_KEYS;
 const PLUGIN_KEYS: readonly Key[] = ["plugin"];
+/** 창으로 돌아올 때 — 바깥 터미널에서 일하는 동안 앱이 못 들은 것. */
+const WAKE_KEYS: readonly Key[] = ["plugin", "trail"];
 
 const EMPTY_SLOT: Slot<never> = { value: undefined, settled: false, error: null, okAt: null };
 
 function emptyState(): TodayState {
   const e = EMPTY_SLOT;
-  return { brief: e, digest: e, unrecorded: e, silent: e, team: e, local: e, arrived: e, plugin: e, waiting: e, questions: e, blocked: e, unseen: e, weakened: e, actions: e, verified: new Map() };
+  return { brief: e, digest: e, unrecorded: e, silent: e, team: e, local: e, arrived: e, plugin: e, waiting: e, questions: e, blocked: e, unseen: e, weakened: e, actions: e, trail: e, verified: new Map() };
 }
 
 type Loader<T> = (projectId: number, workday: string | null) => (() => Promise<T>) | null;
@@ -166,6 +183,12 @@ const LOADERS: { [K in Key]: Loader<Values[K]> } = {
   },
   unseen: (pid) => () => hooksApi.claimsUnseen(pid, 2),
   actions: (pid) => () => hooksApi.actionsUnreported(pid, 2),
+  // 규칙 점검이 실패하면 그 줄만 안 선다. 영수증을 못 읽으면 앞 값을 둔다(`settle`).
+  trail: (pid) => async () => {
+    const receipts = await receiptsApi.recent(pid);
+    const rules = await receiptsApi.rulesHealth(pid, receipts.latest_model).catch(() => null);
+    return { receipts, rules };
+  },
   waiting: (pid) => () => hooksApi.waiting(pid),
   questions: (pid) => async () => {
     const list = await hooksApi.questions(pid);
@@ -285,7 +308,7 @@ function listen(projectId: number): () => void {
       .catch(() => {});
   // 세션이 끝나면 「일지 없이 끝난 대화」가 새로 생길 수 있고, 일지 없는 파일(그 세션의 파일 사건)도 다시 센다 —
   // 일지 없이 끝난 세션 뒤에는 일지 사건이 오지 않아, 앱 안 터미널에서 일했다면 창 복귀도 없이 늦었다.
-  keep(oculpmApi.onSessionEnded((p) => p.project_id === projectId && request(projectId, ["silent", "unrecorded", "unseen", "weakened", "actions"])));
+  keep(oculpmApi.onSessionEnded((p) => p.project_id === projectId && request(projectId, ["silent", "unrecorded", "unseen", "weakened", "actions", "trail"])));
   keep(hooksApi.onWaitingChanged((pid) => pid === projectId && request(projectId, ["waiting"])));
   keep(hooksApi.onQuestionsChanged((pid) => pid === projectId && request(projectId, ["questions"])));
   keep(hooksApi.onBlockedChanged((pid) => pid === projectId && request(projectId, ["blocked"])));
@@ -353,6 +376,8 @@ export interface TodayData {
   localOnly: LocalOnly | null;
   /** 오늘 받아 온 일지 · 리모트와 마지막으로 주고받은 때. 가지 위가 아니거나 못 읽으면 `null`. */
   arrived: Arrived | null;
+  /** 자동 영수증 — 최근 대화가 한 일. 아직이거나 못 읽으면 빈 목록. */
+  receipts: readonly ConversationReceipt[];
   /** 이 창의 터미널 세션 — 「지금 일하는 중」 이 그 세션으로 보낸다. */
   terms: readonly TermInfo[];
 }
@@ -373,6 +398,8 @@ export interface TodayExceptionsResult {
   refresh: () => void;
   /** 플러그인 상태만 다시 읽는다 — 오늘 화면에 들어올 때. */
   recheckPlugin: () => void;
+  /** 자동 영수증과 규칙 점검을 다시 읽는다 — 규칙을 「이대로 둘게요」 한 뒤. */
+  recheckTrail: () => void;
   /** 「읽음」 뒤 — 확정된 일지의 낙관적 표시를 다음 일지 읽기에 맡기고 일지만 다시 읽는다. */
   reloadEntries: (confirmed?: readonly string[]) => void;
   /** 「읽음」 을 누른 직후 — 다시 읽기 전에 그 행을 뺀다. 실패하면 되돌린다. */
@@ -392,7 +419,7 @@ export function useTodayExceptions(
   const onPlan = useCallback(() => bumpFrom(projectId, holder, PLAN_KEYS), [projectId, holder]);
   useJournalEvents(projectId, enabled, onJournal);
   useOculpmDataEvents("planner", projectId, enabled, onPlan);
-  const onWake = useCallback(() => bumpFrom(projectId, holder, PLUGIN_KEYS), [projectId, holder]);
+  const onWake = useCallback(() => bumpFrom(projectId, holder, WAKE_KEYS), [projectId, holder]);
   useRefetchOnWake(onWake, enabled);
 
   const s = entry.store.useValue();
@@ -400,6 +427,7 @@ export function useTodayExceptions(
 
   const refresh = useCallback(() => request(projectId, REFRESH_KEYS), [projectId]);
   const recheckPlugin = useCallback(() => request(projectId, PLUGIN_KEYS), [projectId]);
+  const recheckTrail = useCallback(() => request(projectId, ["trail"]), [projectId]);
   const markVerified = useCallback(
     (path: string, on: boolean) => {
       entry.store.update((prev) => {
@@ -441,6 +469,9 @@ export function useTodayExceptions(
   const sideSettled = s.unrecorded.settled && s.silent.settled && s.plugin.settled && s.weakened.settled;
   const brief = s.brief.value;
   const digest = s.digest.value;
+  const trail = s.trail.value;
+  // 끝난 지 얼마 안 된 대화의 실패는 기다린다(`redEnds`) — 그 문턱이 지나면 저절로 서도록 분마다 다시 본다.
+  const now = useMinuteTick(enabled);
   const exceptions = useMemo(() => {
     if (!enabled || !brief || !digest || !sideSettled) return null;
     return buildExceptions({
@@ -457,8 +488,11 @@ export function useTodayExceptions(
       unseenClaims: s.unseen.value ?? [],
       weakened: s.weakened.value ?? null,
       unreportedActions: s.actions.value ?? [],
+      redEnds: redEnds(trail?.receipts.rows ?? NO_RECEIPTS, workday, now),
+      trailUnreadable: trail?.receipts.reading === "unreadable",
+      rules: trail?.rules ?? null,
     });
-  }, [enabled, brief, digest, sideSettled, s.unrecorded.value, s.silent.value, pluginDrift, verifiedLocally, terms, s.waiting.value, s.questions.value, s.blocked.value, s.unseen.value, s.weakened.value, s.actions.value]);
+  }, [enabled, brief, digest, sideSettled, s.unrecorded.value, s.silent.value, pluginDrift, verifiedLocally, terms, s.waiting.value, s.questions.value, s.blocked.value, s.unseen.value, s.weakened.value, s.actions.value, trail, workday, now]);
 
   const on = enabled;
   const data: TodayData = {
@@ -472,6 +506,7 @@ export function useTodayExceptions(
     teammates: (on && s.team.value) || NO_TEAM,
     localOnly: on ? (s.local.value ?? null) : null,
     arrived: on ? (s.arrived.value ?? null) : null,
+    receipts: (on && trail?.receipts.rows) || NO_RECEIPTS,
     terms,
   };
 
@@ -488,6 +523,7 @@ export function useTodayExceptions(
     staleSince,
     refresh,
     recheckPlugin,
+    recheckTrail,
     reloadEntries,
     markVerified,
   };
