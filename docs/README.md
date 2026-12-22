@@ -25,7 +25,7 @@
 
 | 폴더 | 무엇 |
 |---|---|
-| [`PROMISE.md`](PROMISE.md) | **약속 문서.** 한 문장 · 약속 10문장 · 4.0 에서 걷은 것과 그 근거 · 측정 목표 · 약속을 지키는 장치. 랜딩·README 첫 화면이 이 문서와 어긋나면 그쪽을 고친다 |
+| [`PROMISE.md`](PROMISE.md) | **약속 문서.** 한 문장 · 약속 11문장 · 4.0 에서 걷은 것과 그 근거 · 측정 목표 · 약속을 지키는 장치. 랜딩·README 첫 화면이 이 문서와 어긋나면 그쪽을 고친다 |
 | [`RELEASE.md`](RELEASE.md) | **릴리스 체크리스트.** 버전 6파일 · CHANGELOG · README ko/en · 랜딩 ko/en. 릴리스 전에 반드시 연다 |
 | [`20260923_cross-platform/`](20260923_cross-platform/) | **Windows · Linux 출시.** CI 러너가 실기기(D1) · 파동 W0~W5 · 병렬 레인 브리프와 파일 소유 표. Mac App Store 는 **하지 않기로 결정**(2026-09-23) — 근거 표만 `03-mas-feasibility.md` 에. 플랜 `cross-platform-port` |
 | [`optimization/`](optimization/) | **최적화 원장.** 앞으로의 최적화는 라운드 폴더를 새로 파지 않고 여기 적는다 — 고친 것 · 확정했지만 안 고친 것 · 재 봤더니 아니었던 것 · 잔고 표. 임베딩·색인 항목은 4.0 에서 그 기능과 함께 끝났다 |

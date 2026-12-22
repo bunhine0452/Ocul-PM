@@ -396,9 +396,7 @@ pub(crate) fn close_nudge(md: &str, plan_id: &str, new_status: ItemStatus) -> Op
             "이 플랜에는 완료 조건이 없다 — 무엇이 참이 되어야 끝인지 사용자에게 한 줄로 확인받아라. ",
         ),
     }
-    s.push_str(&format!(
-        "합류·릴리스 전이면 /oculpm:redteam {plan_id} 로 반례를 한 번 찾는다. 플랜을 닫는 것(status: done)은 사용자의 결정이다."
-    ));
+    s.push_str("플랜을 닫는 것(status: done)은 사용자의 결정이다.");
     Some(s)
 }
 

@@ -34,7 +34,7 @@ AGENTS.md 규칙만으로도 일지를 남기지만, 그건 **모델이 규칙�
 - **끝 훅** — 일지 없이 끝났는지 살핍니다
 - **알림 훅** — Claude 가 사람을 기다리면(Notification) 앱 오늘 화면 「먼저 볼 것」 에 「기다림」 행(「바깥 터미널」)이 서고, 창이 뒤에 있으면 OS 알림이 옵니다
 - **MCP 도구 8종** — `journal_search` · `journal_read` · `journal_write` · `plan_status` · `plan_update` · `plan_create` · `project_init` · `ask_user`(사람의 결정을 앱 오늘 화면에 묻고 답을 기다림, 25분 안)
-- **커맨드** — `/oculpm:inception`(그다음 → 깊이 네 질문 → 분야의 방법 → 어려운 숫자 목표 → 첫 항목이 지금 빨간 확인 명령인 계획) · `/oculpm:next`(잡은 항목을 `[~]` 로 먼저 선점 → 구현 → 확인 명령 → 일지 → 계획, `until-done` 이면 확인 명령이 통과할 때까지) · `/oculpm:redteam`(주장을 직접 돌려 반례만) · `/oculpm:help`
+- **커맨드** — `/oculpm:inception`(그다음 → 깊이 네 질문 → 분야의 방법 → 어려운 숫자 목표 → 첫 항목이 지금 빨간 확인 명령인 계획) · `/oculpm:next`(잡은 항목을 `[~]` 로 먼저 선점 → 구현 → 확인 명령 → 일지 → 계획, `until-done` 이면 확인 명령이 통과할 때까지) · `/oculpm:help`
 
 전부 `~/.claude` 전역에 설정되므로 **모든 프로젝트에서** 동작합니다(`.oculpm/` 이 있는 프로젝트에서만 기록합니다). `.oculpm/` 폴더는 앱에서 기록을 켜야 생기고 기록 도구(MCP)도 앱에 들어 있으니, 처음 한 번은 앱이 필요합니다. 필요한 것은 Claude Code · git(Windows 는 Git Bash)이고, 일지가 안 오면 앱 설정 → 에이전트의 「일지가 안 와요」 를 보세요. 자세한 것은 [플러그인 페이지](/plugin)에.
 

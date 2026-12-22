@@ -76,7 +76,7 @@
     "One window = one project — ⌘1–⌘5 · ⌃Tab screens, a two-finger swipe back · forward, ⌘K terminal sessions · screens · actions · projects · plans · entries (Hangul initial consonants too), ⌘J the waiting session, ⌘O recent projects, ⌥⌘1–9 project windows in most-recent order (the current project has no number), ⇧⌘N new window, ⌘W close window. On macOS the app stays alive after the last window closes",
     "Getting started — a four-page first-run guide (what it does · five screens · connecting an agent · getting the feel), reopened from the Help menu or ⌘K",
     "A review bound to the content — verifying an entry stores a fingerprint of the body at that moment, and if an agent edits the body afterwards it stops counting as verified",
-    "Claude Code plugin — two lines in /plugin for a hook bridge · 8 MCP tools · /oculpm:inception · /oculpm:next · /oculpm:redteam · /oculpm:help. next claims its item as [~] first and, with until-done, keeps going until the check command passes",
+    "Claude Code plugin — two lines in /plugin for a hook bridge · 8 MCP tools · /oculpm:inception · /oculpm:next · /oculpm:help. next claims its item as [~] first and, with until-done, keeps going until the check command passes",
     "Rules template v20 — done conditions as outcomes · the verdict comes from something that isn't you · raw material and an expert's tools · hard numeric goals are normal · record failures too",
     "Codex · Cursor · Gemini CLI record through one rules file (AGENTS.md) — Codex with plugin hooks too, and Cursor · Gemini CLI get the recording tool (MCP) registered from Settings in one click",
     "Settings tells you first — whether the plugin is really attached to this project (off · only in other projects · app not found), a \"Journal entries not arriving\" diagnosis, and \"Keep awake\" so the machine stays up only while Claude works (macOS · Windows)",
@@ -374,7 +374,7 @@
         <tr><td>Give it something that passes or fails</td><td>“Give it something that returns pass or fail”<cite>Anthropic</cite></td><td>The check command's result becomes one <code>verdict ✓|✗</code> line. A plan ends when the check command passes, not when the boxes do.</td></tr>
         <tr><td>Output, not claims</td><td>“‘All tests pass’ tells you almost nothing”<cite>Anthropic</cite></td><td>An entry with no command and last result line rises to the top of Today.</td></tr>
         <tr><td>The verdict comes from something that isn't you</td><td>“Tests passing doesn't mean the server starts”<cite>Simon Willison</cite></td><td>The rules template has the agent write the check command first, and record failures too.</td></tr>
-        <tr><td>An outside judge</td><td>96% of developers don't trust AI code; only 48% always check it. Feeling faster is not the same as being faster.<cite>Sonar 2026 · METR</cite></td><td><code>/oculpm:redteam</code> looks for counterexamples before a merge.</td></tr>
+        <tr><td>An outside judge</td><td>96% of developers don't trust AI code; only 48% always check it. Feeling faster is not the same as being faster.<cite>Sonar 2026 · METR</cite></td><td>The app reads check commands and their results straight from the conversation record. One that ended on a failure is first on Today.</td></tr>
         <tr class="limit"><td>What it can't give: ambition itself</td><td></td><td>It never writes the done condition for you and never decides pass or fail. It asks and points, and doesn't block.</td></tr>
       </tbody>
     </table>
@@ -429,7 +429,7 @@ AGENTS.md     <span class="dim">the one rules file agents read</span></pre>
       <button class="cmd" type="button" data-copy="/plugin marketplace add bunhine0452/Ocul-PM"><code>/plugin marketplace add bunhine0452/Ocul-PM</code><span class="copy">Copy</span></button>
       <button class="cmd" type="button" data-copy="/plugin install oculpm@oculpm"><code>/plugin install oculpm@oculpm</code><span class="copy">Copy</span></button>
     </div>
-    <p class="plugin-note">Hooks, 8 MCP tools and four commands, across every project. Entries and plans pile up in <code>.oculpm/</code>, a folder that exists once you turn recording on in the app — the recording tools ship inside it. You also need Claude Code and git (Git Bash on Windows). If entries don't arrive, see “Journal entries not arriving” in Settings → Agents. For Codex: <code>codex plugin add oculpm-codex@oculpm</code>. <a href="/en/plugin">Full plugin docs</a></p>
+    <p class="plugin-note">Hooks, 8 MCP tools and three commands, across every project. Entries and plans pile up in <code>.oculpm/</code>, a folder that exists once you turn recording on in the app — the recording tools ship inside it. You also need Claude Code and git (Git Bash on Windows). If entries don't arrive, see “Journal entries not arriving” in Settings → Agents. For Codex: <code>codex plugin add oculpm-codex@oculpm</code>. <a href="/en/plugin">Full plugin docs</a></p>
   </div>
 </section>
 

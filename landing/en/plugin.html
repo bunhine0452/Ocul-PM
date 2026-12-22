@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Plugin — Ocul</title>
-<meta name="description" content="The full surface of the Ocul plugin for Claude Code: 4 slash commands, 8 MCP tools, 1 bundled skill, and the done condition · check command · last result the start hook carries." />
+<meta name="description" content="The full surface of the Ocul plugin for Claude Code: 3 slash commands, 8 MCP tools, 1 bundled skill, and the done condition · check command · last result the start hook carries." />
 <meta name="robots" content="index, follow" />
 <meta name="theme-color" content="#0a0f0c" />
 <link rel="canonical" href="https://oculpm.com/en/plugin" />
@@ -72,7 +72,7 @@
     </section>
 
     <section class="pg-sec">
-      <h2 id="commands">4 slash commands</h2>
+      <h2 id="commands">3 slash commands</h2>
       <p>Things you call with one typed line.</p>
       <div class="pg-cards">
       <div class="pg-card">
@@ -84,12 +84,8 @@
         <p>Picks up the next open item on the active plan, <b>marks it in progress (<code>[~]</code>) first</b> so a parallel session won't take it too, and drives one cycle: <b>implement → run the check → journal → update the plan.</b> The check's result goes into the plan log as <code>verdict ✓</code>/<code>verdict ✗</code>, and the next session's start hook ships it as the plan's last result. With <code>/oculpm:next until-done</code> it keeps taking items until the check passes, something blocks it, a decision needs you, or no approach is left to try. It's the plugin's counterpart to the app planner's ▶ Run. To target a specific item: <code>/oculpm:next login-happy-path</code></p>
       </div>
       <div class="pg-card">
-        <h3><code>/oculpm:redteam</code><span class="when">Before merging or shipping — "what's wrong here?"</span></h3>
-        <p>Checks the claims in a plan or entry against the raw material (tests, logs, diffs), <b>runs them</b>, and reports counter-examples, unverifiable claims and claims that held. It does what a short seller does rather than writing like one — your own judgment is not evidence. It never edits.</p>
-      </div>
-      <div class="pg-card">
         <h3><code>/oculpm:help</code><span class="when">When you've forgotten what's there</span></h3>
-        <p>Shows the entire plugin surface (4 commands · 8 MCP tools · 1 skill · hooks) as one reference card, and recommends the next step for where you are now.</p>
+        <p>Shows the entire plugin surface (3 commands · 8 MCP tools · 1 skill · hooks) as one reference card, and recommends the next step for where you are now.</p>
       </div>
       </div>
     </section>

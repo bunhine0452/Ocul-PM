@@ -527,7 +527,7 @@ fn bundled_skills_and_commands_stay_within_budget() {
 const KNOWLEDGE_SKILLS: &[&str] = &["oculpm-journal"];
 
 /// 예전 `commands/` 의 슬래시 커맨드 — 이름(`/oculpm:<이름>`)은 그대로다.
-const COMMAND_SKILLS: &[&str] = &["help", "inception", "next", "redteam"];
+const COMMAND_SKILLS: &[&str] = &["help", "inception", "next"];
 
 /// oculpm.com/plugin 문서 페이지가 플러그인의 실제 표면과 동기 —
 /// 새 커맨드/도구를 추가하고 문서를 빼먹으면 여기서 게이트가 실패한다
