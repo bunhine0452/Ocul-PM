@@ -39,9 +39,9 @@ const kinds = (weakened: WeakenedFile[] | null) => {
 };
 
 describe("weakened checks in the exception order", () => {
-  it("stands right after a failed check, before 'changed after a pass' and changes with no journal", () => {
+  it("stands right after the failed checks, before 'changed after a pass' and changes with no journal", () => {
     expect(kinds(FILES)).toEqual(["verdict", "weakened", "stale", "unrecorded"]);
-    expect(EXCEPTION_ORDER.indexOf("weakened")).toBe(EXCEPTION_ORDER.indexOf("verdict") + 1);
+    expect(EXCEPTION_ORDER.indexOf("weakened")).toBe(EXCEPTION_ORDER.indexOf("redEnd") + 1);
   });
 
   it("is one row however many files, and none when nothing weakened or unknown", () => {

@@ -14,15 +14,28 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { ChevronDown, ChevronRight } from "@/components/Icons";
 import { RadioSeg } from "@/components/RadioSeg";
-import { evidenceStateOf } from "@/features/oculpm/evidenceState";
+import { evidenceStateOf, type EvidenceState } from "@/features/oculpm/evidenceState";
 import { EvidenceMark } from "@/features/oculpm/JournalRow";
+import { checksState } from "@/features/oculpm/receiptModel";
 import { TRIGGER_META } from "@/features/oculpm/triggerMeta";
 import { useT } from "@/i18n";
-import type { JournalEntrySummary, TodayDigest } from "@/lib/bindings";
+import type { ConversationReceipt, JournalEntrySummary, TodayDigest } from "@/lib/bindings";
 import { clockOf } from "@/lib/whenLabel";
 import { FOLD_MIN, groupByPlan, initialFold, type GroupFold, type WorkGroup } from "./todayModel";
 
 type WorkView = "plan" | "time";
+
+/** 자동 영수증 (경로 → 영수증) — 일지를 남기지 않은 대화의 줄이 무엇을 말할지. */
+export type ReceiptMap = ReadonlyMap<string, ConversationReceipt>;
+const NO_RECEIPTS: ReceiptMap = new Map();
+
+/** 영수증 줄의 표시 — 실패한 채 끝났으면 빨간 칩, 돌린 확인이 전부 통과면 일지와 같은 ✓, 모르면 아무것도. */
+function ReceiptMark({ receipt }: { receipt: ConversationReceipt }) {
+  const { t } = useT();
+  const state = checksState(receipt);
+  if (state === "fail") return <span className="chip sm danger">{t("receipt.fail")}</span>;
+  return <EvidenceMark state={state === "pass" ? ("command" satisfies EvidenceState) : "none"} />;
+}
 
 /** 편 목록 하나가 한 번에 그리는 줄 수 — 넘는 만큼은 「N건 더 보기」 가 이만큼씩 더 그린다. */
 export const WORK_LIMIT = 30;
@@ -33,17 +46,21 @@ export const WORK_LIMIT = 30;
  * 한 줄 행처럼 줄에 쓰지 않는다 — 제목이 「영역: 무엇을 했다」 로 이미 말하고, 이름은 툴팁에 있다. 파일 수는 숫자만
  * (뜻은 툴팁 · 화면 읽기).
  */
-function EntryRow({ entry, onOpen }: { entry: JournalEntrySummary; onOpen: (e: JournalEntrySummary) => void }) {
+function EntryRow({ entry, receipt, onOpen }: { entry: JournalEntrySummary; receipt?: ConversationReceipt; onOpen: (e: JournalEntrySummary) => void }) {
   const { t } = useT();
   const meta = TRIGGER_META[entry.type] ?? TRIGGER_META.chore;
   const files = t("today.work.files", { n: entry.files_count });
   return (
     <li>
-      <button type="button" className="tdy-ent" title={`${t(meta.labelKey)} · ${entry.title}`} onClick={() => onOpen(entry)}>
+      <button type="button" className="tdy-ent" title={`${receipt ? t("receipt.autoTitle") : t(meta.labelKey)} · ${entry.title}`} onClick={() => onOpen(entry)}>
         <span className="tdy-ent-tm mono">{clockOf(entry.created_at)}</span>
         <span className="tdy-ent-ti">{entry.title}</span>
         <span className="tdy-ent-ev">
-          <EvidenceMark state={evidenceStateOf(entry)} level={entry.evidence} gap={entry.evidence_gap} />
+          {receipt ? (
+            <ReceiptMark receipt={receipt} />
+          ) : (
+            <EvidenceMark state={evidenceStateOf(entry)} level={entry.evidence} gap={entry.evidence_gap} />
+          )}
         </span>
         <span className="tdy-ent-ln mono" title={files}>
           <span className="tdy-sr">{files}</span>
@@ -77,7 +94,7 @@ function GroupHead({ group, open, onToggle }: { group: WorkGroup; open: boolean;
  * 바꾸면 처음 줄 수로 돌아간다(목록이 새로 선다). 손잡이를 키보드로 눌렀으면 포커스는 새로 그린 첫 줄로 간다 —
  * 마지막 묶음에서는 손잡이가 사라져 포커스가 body 로 떨어졌다.
  */
-function EntryList({ entries, onOpen }: { entries: JournalEntrySummary[]; onOpen: (e: JournalEntrySummary) => void }) {
+function EntryList({ entries, receipts, onOpen }: { entries: JournalEntrySummary[]; receipts: ReceiptMap; onOpen: (e: JournalEntrySummary) => void }) {
   const { t } = useT();
   const [limit, setLimit] = useState(WORK_LIMIT);
   const listRef = useRef<HTMLUListElement>(null);
@@ -94,7 +111,7 @@ function EntryList({ entries, onOpen }: { entries: JournalEntrySummary[]; onOpen
     <>
       <ul className="tdy-ents" ref={listRef}>
         {shown.map((e) => (
-          <EntryRow key={e.relative_path} entry={e} onOpen={onOpen} />
+          <EntryRow key={e.relative_path} entry={e} receipt={receipts.get(e.relative_path)} onOpen={onOpen} />
         ))}
       </ul>
       {hidden > 0 ? (
@@ -114,12 +131,14 @@ function EntryList({ entries, onOpen }: { entries: JournalEntrySummary[]; onOpen
 }
 
 interface TodayWorkProps {
+  /** 오늘 일지와, 일지를 남기지 않은 대화의 영수증(`receiptEntry`) — 최신 먼저. */
   entries: JournalEntrySummary[];
+  receipts?: ReceiptMap;
   digest: TodayDigest;
   onOpenEntry: (e: JournalEntrySummary) => void;
 }
 
-export function TodayWork({ entries, digest, onOpenEntry }: TodayWorkProps) {
+export function TodayWork({ entries, receipts = NO_RECEIPTS, digest, onOpenEntry }: TodayWorkProps) {
   const { t } = useT();
   const [view, setView] = useState<WorkView>("plan");
   // 사람이 누른 접힘만 기억한다 — 나머지는 매번 규칙(initialFold)이 정한다.
@@ -151,14 +170,14 @@ export function TodayWork({ entries, digest, onOpenEntry }: TodayWorkProps) {
         ) : null}
       </header>
       {flat || view === "time" ? (
-        <EntryList entries={entries} onOpen={onOpenEntry} />
+        <EntryList entries={entries} receipts={receipts} onOpen={onOpenEntry} />
       ) : (
         groups.map((g) => {
           const open = foldOf(g) === "open";
           return (
             <div key={g.key} className="tdy-grp-wrap">
               <GroupHead group={g} open={open} onToggle={() => toggle(g)} />
-              {open && g.entries.length > 0 ? <EntryList entries={g.entries} onOpen={onOpenEntry} /> : null}
+              {open && g.entries.length > 0 ? <EntryList entries={g.entries} receipts={receipts} onOpen={onOpenEntry} /> : null}
             </div>
           );
         })

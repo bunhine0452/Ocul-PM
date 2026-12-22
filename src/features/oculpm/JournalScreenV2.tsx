@@ -5,7 +5,8 @@ import { KeyHints } from "@/components/KeyHints";
 import { Toolbar } from "@/components/Toolbar";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { oculpmApi } from "@/api/oculpm";
-import type { EntryFilters, JournalEntrySummary } from "@/lib/bindings";
+import { receiptsApi } from "@/api/receipts";
+import type { ConversationReceipt, EntryFilters, JournalEntrySummary } from "@/lib/bindings";
 import { useT } from "@/i18n";
 import { isModChord, isModalOpen, isTextEntry, kbd, readChord } from "@/lib/kbd";
 import { requestOculpmActivate } from "@/lib/projectActions";
@@ -17,6 +18,8 @@ import { FILTERS, JournalHead, type Filter } from "./JournalHead";
 import { JournalList } from "./JournalList";
 import { ManualEntryModalV2 } from "./ManualEntryModalV2";
 import { PaletteOnly } from "./PaletteOnly";
+import { ReceiptDetail } from "./ReceiptDetail";
+import { conversationOfPath, receiptEntry, receiptPath, withReceipts } from "./receiptModel";
 import { isEvidenceMissing } from "./evidenceState";
 import { foldedDayOf, ROW_LIMIT, visibleOrder } from "./journalOrder";
 import { rememberedJournal, rememberJournal } from "./journalMemory";
@@ -26,6 +29,7 @@ import { normalizeJournalRef, useJournalPlanLinks } from "./useJournalPlanLinks"
 import { useGoneJournals } from "./useGoneJournals";
 import { SEARCH_LIMIT, useJournalSearch } from "./useJournalSearch";
 import { useJournalTotal } from "./useJournalTotal";
+import { useReceipts } from "./useReceipts";
 import "./journal.css";
 
 /** 시험이 화면 사이에 남은 모듈 기억을 비운다 (`journalMemory`). */
@@ -153,6 +157,12 @@ export function JournalScreenV2({
   const total = useJournalTotal(projectId, oculpmReady);
   const planLinks = useJournalPlanLinks(projectId, oculpmReady);
   const gone = useGoneJournals(projectId, oculpmReady);
+  // 일지를 남기지 않은 대화의 자동 영수증 (12-22) — 거르거나 찾지 않는 평소 목록에만 선다. 거르기는 일지의 칸으로 한다.
+  const receipts = useReceipts(projectId, oculpmReady);
+  const receiptAt = useMemo<ReadonlyMap<string, ConversationReceipt>>(
+    () => new Map(receipts.map((r) => [receiptPath(r.conversation), r])),
+    [receipts],
+  );
 
   // 검색 중 기본 순서는 백엔드가 준 관련도 그대로 — 날짜 머리 없이 한 묶음이다.
   const rawDays: JournalDay[] | null = useMemo(() => {
@@ -179,13 +189,15 @@ export function JournalScreenV2({
               return v === undefined ? e : { ...e, verified_by_user: v, verified_stale: false };
             }),
           }));
-    if (!onlyMissing) return mapped;
+    // 전체 기간에서 아직 못 받은 쪽이 있으면, 받은 것보다 앞선 날에는 영수증만 홀로 서지 않게 한다.
+    const since = feed.canLoadMore ? (mapped[mapped.length - 1]?.workday ?? null) : null;
+    if (!onlyMissing) return searching || filter !== "all" ? mapped : withReceipts(mapped, receipts, t("receipt.untitled"), since);
     // 날 좁힘은 일지마다 본다 — 관련도 순 검색은 날 머리 없는 한 묶음(`workday: ""`)이라, 묶음의 날로 거르면 맞는
     // 일지가 있어도 0줄이었다.
     return mapped
       .map((d) => ({ ...d, entries: d.entries.filter((e) => isEvidenceMissing(e) && (scopeDay == null || e.workday === scopeDay)) }))
       .filter((d) => d.entries.length > 0);
-  }, [rawDays, onlyMissing, localVerified, scopeDay]);
+  }, [rawDays, onlyMissing, localVerified, scopeDay, searching, filter, receipts, feed.canLoadMore, t]);
   const allEntries = useMemo(() => (days ?? []).flatMap((d) => d.entries), [days]);
 
   const filtered = searching || filter !== "all" || onlyMissing;
@@ -284,7 +296,16 @@ export function JournalScreenV2({
     async (rawPath: string, external: boolean, isCancelled: () => boolean) => {
       const path = normalizeJournalRef(rawPath);
       const workday = path.split("/")[0];
+      const conversation = conversationOfPath(rawPath);
       try {
+        if (conversation) {
+          const { rows } = await receiptsApi.recent(projectId);
+          const hit = rows.find((r) => r.conversation === conversation);
+          if (isCancelled()) return;
+          if (hit) choose(receiptEntry(hit, t("receipt.untitled")), { pin: true, external });
+          else toast.warning(t("journal.linkNotFound"));
+          return;
+        }
         if (!/^\d{8}$/.test(workday)) {
           toast.warning(t("journal.resolveFailed"));
           return;
@@ -584,7 +605,7 @@ export function JournalScreenV2({
   ) : null;
 
   const nothingYet =
-    oculpmReady && !loading && !error && rawDays != null && rawDays.length === 0 && !searching && filter === "all" && !onlyMissing && !showAll;
+    oculpmReady && !loading && !error && days != null && days.length === 0 && !searching && filter === "all" && !onlyMissing && !showAll;
 
   // 「자동으로 기록합니다」 는 거짓이었다 — 일지를 쓰는 것은 에이전트다. 예전 기록이 있으면 그리로, 정말 처음이면
   // 오늘 화면과 같은 첫걸음(터미널에서 첫 작업 맡기기)이 채운 단추다 — `JournalFirstDay`.
@@ -600,6 +621,7 @@ export function JournalScreenV2({
 
   const showAgent = useMemo(() => new Set(allEntries.map((e) => e.agent_id)).size > 1, [allEntries]);
   const ranked = searching && rank;
+  const picked = selected ? receiptAt.get(selected.relative_path) : undefined;
 
   return (
     <>
@@ -668,6 +690,7 @@ export function JournalScreenV2({
               listRef={listRef}
               onScroll={onListScroll}
               showAgent={showAgent}
+              receipts={receiptAt}
               excerpts={searching ? found.excerpts : undefined}
               query={searching ? query : undefined}
               notice={error ? <ErrorCard title={t("journal.loadFailed")} error={error} onRetry={refresh} style={{ margin: 12 }} /> : null}
@@ -699,7 +722,9 @@ export function JournalScreenV2({
                 그대로다 — 키를 바꾸면 사전의 「journal.keysHint」 도. */}
             <KeyHints className="jl-keys" text={t("journal.keysHint")} />
           </div>
-          {selected ? (
+          {picked ? (
+            <ReceiptDetail key={picked.conversation} ref={detailRef} projectId={projectId} receipt={picked} actionsRef={detailActions} />
+          ) : selected && !conversationOfPath(selected.relative_path) ? (
             <JournalDetail
               key={selected.relative_path}
               ref={detailRef}
@@ -710,6 +735,7 @@ export function JournalScreenV2({
               onOpenRelated={(p) => void openByPath(p, false, () => false)}
               actionsRef={detailActions}
               onVerifiedChange={onVerifiedChange}
+              receipts={receipts}
             />
           ) : (
             <div className="jd-empty">{t("journal.pickOne")}</div>

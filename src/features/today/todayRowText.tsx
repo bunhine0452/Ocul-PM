@@ -8,10 +8,13 @@
 import type { ReactNode } from "react";
 
 import { useT, type I18nKey } from "@/i18n";
-import type { WeakenedFile, WeakenedKind } from "@/lib/bindings";
+import type { RulesHealth, WeakenedFile, WeakenedKind } from "@/lib/bindings";
 import { stripUserTag } from "@/features/planner/planMeta";
 import { sessionWord } from "@/features/terminal/status";
+import { receiptTitle } from "@/features/oculpm/receiptModel";
+import { kindsLabel } from "@/features/oculpm/ReceiptFacts";
 import { CLAUDE_PLUGIN_UPDATE } from "@/lib/agentCommands";
+import { formatBytes } from "@/lib/format";
 import { whenLabel } from "@/lib/whenLabel";
 import { countedExceptions, osLabel, weakenedTotals, type ExceptionKind, type TodayException } from "./todayModel";
 
@@ -27,15 +30,19 @@ export const PILL: Record<ChipKind, { key: I18nKey; tone: string }> = {
   waiting: { key: "today.check.kind.waiting", tone: "warn" },
   hookWaiting: { key: "today.check.kind.waiting", tone: "warn" },
   verdict: { key: "today.check.kind.verdict", tone: "danger" },
+  // 계획 판정의 실패와 같은 낱말 · 같은 색 — 둘 다 확인 명령이 실패를 돌려준 것이다(영수증 규칙 4).
+  redEnd: { key: "today.check.kind.verdict", tone: "danger" },
   // 검증을 약하게 만든 변경 — 실패가 아니라 사람이 볼 것이라 호박색이다(영수증 규칙 1).
   weakened: { key: "today.check.kind.weakened", tone: "warn" },
   stale: { key: "today.check.kind.stale", tone: "warn" },
   elsewhere: { key: "today.check.kind.elsewhere", tone: "warn" },
   autoBlocked: { key: "today.check.kind.autoBlocked", tone: "warn" },
   actions: { key: "today.check.kind.actions", tone: "warn" },
+  unreadable: { key: "today.check.kind.unreadable", tone: "warn" },
   unrecorded: { key: "today.chip.noJournal", tone: "warn" },
   silent: { key: "today.chip.noJournal", tone: "warn" },
   blocked: { key: "today.check.kind.blocked", tone: "danger" },
+  rules: { key: "today.check.kind.rules", tone: "" },
   plugin: { key: "today.check.kind.plugin", tone: "" },
 };
 
@@ -166,6 +173,20 @@ export function metaText(parts: Array<string | null | false | undefined>): strin
   return parts.filter(Boolean).join(" · ");
 }
 
+/** 규칙 점검의 제목 — 까닭이 여럿이면 가장 손에 잡히는 것 하나(없는 파일 → 크기 → 새 모델). */
+function rulesTitle(t: ReturnType<typeof useT>["t"], h: RulesHealth): string {
+  const size = formatBytes(h.total);
+  if (h.reasons.includes("missing")) return t("today.rules.missing", { n: rulesMissing(h).length });
+  if (h.reasons.includes("heavy")) return t("today.rules.heavy", { size });
+  if (h.reasons.includes("grew")) return t("today.rules.grew", { before: formatBytes(h.reviewed_total), size });
+  return t("today.rules.newModel", { model: h.model ?? "Claude" });
+}
+
+/** 규칙이 가리키는데 지금 없는 경로 — 파일을 가리지 않고 한 번씩. */
+export function rulesMissing(h: RulesHealth): string[] {
+  return [...new Set(h.files.flatMap((f) => f.missing))];
+}
+
 export function useRowText(ex: TodayException): RowText {
   const { t } = useT();
   switch (ex.kind) {
@@ -197,6 +218,31 @@ export function useRowText(ex: TodayException): RowText {
     }
     case "verdict":
       return { title: t("today.check.verdictTitle", { plan: ex.plan.title }), meta: null };
+    case "redEnd": {
+      // 무엇이 실패했는지는 종류의 이름으로, 어느 대화인지는 그 제목으로. 명령은 편 볼 것의 판과 툴팁에.
+      const { receipt, checks } = ex.end;
+      const when = whenLabel(receipt.ended_at);
+      const name = receiptTitle(receipt, t("receipt.untitled"));
+      return {
+        title: t("today.check.redEndTitle", { what: kindsLabel(t, [...new Set(checks.flatMap((c) => c.kinds))]) }),
+        meta: metaLine([name, mono(when)]),
+        metaTitle: [metaText([name, when]), ...checks.map((c) => c.command)].join("\n"),
+      };
+    }
+    case "unreadable":
+      return { title: t("today.check.unreadableTitle"), meta: t("today.check.unreadableMeta"), metaTitle: t("today.check.unreadableMeta") };
+    case "rules": {
+      const h = ex.health;
+      const files = h.files.map((f) => `${f.path} ${formatBytes(f.bytes)}`);
+      const [first] = h.files;
+      const shown = h.files.length > 1 ? t("today.check.moreFiles", { first: files[0], n: h.files.length - 1 }) : (files[0] ?? "");
+      const why = t("today.rules.meta");
+      return {
+        title: rulesTitle(t, h),
+        meta: metaLine([why, first ? monoPart(shown, first.path) : null]),
+        metaTitle: [why, ...files].join("\n"),
+      };
+    }
     case "weakened": {
       // 무엇이 약해졌는지는 수로(영수증 규칙 5), 파일은 하나만 고정폭으로 — 나머지는 「외 N」 과 툴팁.
       const what = weakenedTotals(ex.files).map((s) => t(WEAKENED_KEY[s.kind], { n: s.count }));

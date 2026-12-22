@@ -22,7 +22,8 @@ import { blocked } from "@/lib/blocked";
 import { whenLabel } from "@/lib/whenLabel";
 import type { TodayException } from "./todayModel";
 import { QuestionAnswer } from "./TodayQuestion";
-import { PILL, WEAKENED_KEY, rowProps, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
+import { formatBytes } from "@/lib/format";
+import { PILL, WEAKENED_KEY, rowProps, rulesMissing, useRowText, type ChipKind, type RowAction, type RowNav } from "./todayRowText";
 
 /** 판에 세우는 줄 수 — 넘으면 「외 N」 한 줄(영수증 규칙 5). */
 const PANEL_MAX = 4;
@@ -48,6 +49,10 @@ function usePanelLines(ex: TodayException): PanelLine[] {
       const at = f.hits.find((h) => h.line != null)?.line;
       return { text: at != null ? `${f.path}:${at}` : f.path, note: f.hits.map((h) => t(WEAKENED_KEY[h.kind], { n: h.count })).join(" · ") };
     });
+  } else if (ex.kind === "redEnd") lines = ex.end.checks.map((c) => ({ text: `$ ${c.command}` }));
+  else if (ex.kind === "rules") {
+    const missing = ex.health.reasons.includes("missing") ? rulesMissing(ex.health) : [];
+    lines = missing.length > 0 ? missing.map((text) => ({ text })) : ex.health.files.map((f) => ({ text: f.path, note: formatBytes(f.bytes) }));
   } else if (ex.kind === "unrecorded") lines = ex.files.map((text) => ({ text }));
   // 도구 이름은 본문 서체, 그 도구가 하려던 것만 고정폭이다 — 하려던 것을 모르는 도구(MCP)는 이름이 곧 기계 글씨다.
   else if (ex.kind === "autoBlocked") lines = ex.items.map((b) => (b.what ? { text: b.what, note: b.tool } : { text: b.tool }));

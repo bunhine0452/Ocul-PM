@@ -2,8 +2,9 @@ import { memo, type ReactNode } from "react";
 import { CheckMark } from "@/components/Icons";
 import { agentLabel } from "@/features/today/agentColor";
 import { useT } from "@/i18n";
-import type { JournalEntrySummary } from "@/lib/bindings";
+import type { ConversationReceipt, JournalEntrySummary } from "@/lib/bindings";
 import { evidenceStateOf, saysUnchecked, type EvidenceState } from "./evidenceState";
+import { checksState } from "./receiptModel";
 import { TRIGGER_META } from "./triggerMeta";
 
 // 작업 일지 목록의 한 줄 (4.0 → 11-15 → 12-13 시안 2판) — 원장 한 줄 「시각 · 제목 · 예외 낱말」. 시각은 왼쪽 고정 칸
@@ -89,6 +90,8 @@ interface JournalRowProps {
   onSelect: (entry: JournalEntrySummary) => void;
   /** 목록에 에이전트가 둘 이상인가 — 하나면 툴팁에도 이름을 쓰지 않는다 (화면 검사 {#journal-list}). */
   showAgent?: boolean;
+  /** 일지가 아니라 자동 영수증의 줄이면 그 영수증 — 오른쪽 낱말이 「자동」 이 된다. */
+  receipt?: ConversationReceipt;
   /** 검색 발췌 — 있으면 제목 아래 한 줄이 「왜 걸렸는가」 를 말한다. */
   excerpt?: string;
   /** 발췌에서 굵게 할 검색어. */
@@ -115,11 +118,18 @@ function exceptionWords(entry: JournalEntrySummary, t: ReturnType<typeof useT>["
   return out;
 }
 
+/** 영수증 줄의 낱말 — 실패한 채 끝난 확인(호박) · 이 줄이 일지가 아니라는 「자동」(회색). */
+function receiptWords(receipt: ConversationReceipt, t: ReturnType<typeof useT>["t"]): Array<{ text: string; warn: boolean; title?: string }> {
+  const auto = { text: t("receipt.auto"), warn: false, title: t("receipt.autoTitle") };
+  return checksState(receipt) === "fail" ? [{ text: t("receipt.fail"), warn: true }, auto] : [auto];
+}
+
 export const JournalRow = memo(function JournalRow({
   entry,
   selected,
   onSelect,
   showAgent = true,
+  receipt,
   excerpt,
   query,
   withDate = false,
@@ -132,11 +142,11 @@ export const JournalRow = memo(function JournalRow({
   // 종류보다 먼저 무엇인지 말한다).
   const tip = [
     title,
-    [t(kind.labelKey), showAgent ? agentLabel(entry.agent_id) : "", entry.files_count > 0 ? t("journal.row.files", { n: entry.files_count }) : ""]
+    [receipt ? t("receipt.autoTitle") : t(kind.labelKey), showAgent ? agentLabel(entry.agent_id) : "", entry.files_count > 0 ? t("journal.row.files", { n: entry.files_count }) : ""]
       .filter(Boolean)
       .join(" · "),
   ].join("\n");
-  const words = exceptionWords(entry, t);
+  const words = receipt ? receiptWords(receipt, t) : exceptionWords(entry, t);
   return (
     <div
       role="option"

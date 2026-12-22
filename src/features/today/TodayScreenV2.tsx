@@ -36,6 +36,7 @@ import { hooksApi } from "@/api/claudeSurface";
 import { toAppError } from "@/api/invoke";
 import { oculpmApi } from "@/api/oculpm";
 import { planApi } from "@/api/plan";
+import { receiptsApi } from "@/api/receipts";
 import { KeyHints } from "@/components/KeyHints";
 import { ErrorCard } from "@/components/ErrorCard";
 import { Toolbar } from "@/components/Toolbar";
@@ -60,6 +61,7 @@ import { useIsGitRepo } from "@/features/diff/useIsGitRepo";
 import { TodayExceptions, TodayUnread, type RowAction, type RowNav } from "./TodayExceptions";
 import { FirstSteps } from "./FirstSteps";
 import { InitReceipt } from "./InitReceipt";
+import { redEndActions, rulesActions, todayWork } from "./todayTrail";
 import { TodaySync, liveTerm, quietSessions } from "./TodaySide";
 import { TodayHero } from "./TodayHero";
 import { TodayWork } from "./TodayWork";
@@ -130,7 +132,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
   const { t } = useT();
   const ws = useOptionalWorkspace();
   const today = useTodayExceptions(projectId, workday, oculpmReady);
-  const { data, exceptions, error, staleSince, refresh, recheckPlugin, reloadEntries, markVerified } = today;
+  const { data, exceptions, error, staleSince, refresh, recheckPlugin, recheckTrail, reloadEntries, markVerified } = today;
   const split = useMemo(() => (exceptions ? splitExceptions(exceptions) : null), [exceptions]);
   const { sessions } = useLiveSessions(projectId, workday, oculpmReady);
   const now = useMinuteTick(oculpmReady);
@@ -189,8 +191,12 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
   /** 앱 안 터미널의 새 세션에서 `claude "<프롬프트>"` — 못 열면 한 문장으로 말한다. */
   const runInTerminal = useCallback(
     (prompt: string) =>
-      runPromptInTerminal(projectId, prompt).catch((e: unknown) =>
-        toast.destructive(t("terminal.openFailed", { error: tError(toAppError(e)) })),
+      runPromptInTerminal(projectId, prompt).then(
+        () => true,
+        (e: unknown) => {
+          toast.destructive(t("terminal.openFailed", { error: tError(toAppError(e)) }));
+          return false;
+        },
       ),
     [projectId, t],
   );
@@ -307,6 +313,24 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     [busy, t],
   );
 
+  const checkUpdate = () => {
+    onNavigate("settings");
+    openSettings("data");
+  };
+
+  // 「이대로 둘게요」 — 지금 규칙을 기준으로 적는다. Claude 에게 맡긴 뒤에도 같다: 이 까닭으로는 다시 말하지 않는다.
+  const keepRules = useCallback(
+    async (model: string | null) => {
+      try {
+        await receiptsApi.rulesReviewed(projectId, model);
+        recheckTrail();
+      } catch (e) {
+        toast.destructive(t("today.rules.keepFailed", { error: tError(toAppError(e)) }));
+      }
+    },
+    [projectId, recheckTrail, t],
+  );
+
   /** 확인 명령을 이 기기 · 지금 코드에서 다시 돌려 달라는 프롬프트 — 앱이 대신 ✓ 를 적지 않는다. */
   const recheckPrompt = useCallback(
     (ex: Extract<TodayException, { kind: "verdict" | "stale" | "elsewhere" }>) => {
@@ -327,6 +351,12 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
       case "question":
       case "evidence":
         return [];
+      case "redEnd":
+        return redEndActions(ex, { busy, run: runInTerminal, open: openEntry, t });
+      case "unreadable":
+        return [{ id: "update", label: t("today.pluginDrift.checkUpdate"), run: checkUpdate }];
+      case "rules":
+        return rulesActions(ex, { busy, run: runInTerminal, keep: keepRules, t });
       case "waiting":
         return [
           {
@@ -435,16 +465,7 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
       case "plugin":
         // 플러그인이 앱보다 새 판이면 올릴 것은 앱이다 — 설정의 업데이트 칸으로.
         if (ex.ahead) {
-          return [
-            {
-              id: "update",
-              label: t("today.pluginDrift.checkUpdate"),
-              run: () => {
-                onNavigate("settings");
-                openSettings("data");
-              },
-            },
-          ];
+          return [{ id: "update", label: t("today.pluginDrift.checkUpdate"), run: checkUpdate }];
         }
         return [{ id: "copy", label: t("today.pluginDrift.copy"), busy: busy.has("copyPlugin"), run: copyPluginUpdate }];
     }
@@ -459,6 +480,8 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
     onNavigate("journal");
   };
   const entries = data.entries ?? [];
+  // 「오늘 한 일」 에는 일지를 남기지 않은 대화도 선다 (12-22) — 앱이 대화 기록에서 읽은 영수증이다.
+  const work = useMemo(() => todayWork(data.entries ?? [], data.receipts, workday, t("receipt.untitled")), [data.entries, data.receipts, workday, t]);
   // 오래 조용한 작업 세션(12-13) — 「지금 일하는 중」 묶음을 걷고 볼 것 목록 끝의 한 줄로 옮겼다.
   const quiet = sessions ? quietSessions(liveSessionsOf(sessions, entries), now) : [];
   const term = liveTerm(data.terms);
@@ -737,8 +760,8 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, dat
                 <div className="tdy-cols">
                   <div className="tdy-main">{main}</div>
                   <div className="tdy-side">
-                    {entries.length > 0 && data.digest ? (
-                      <TodayWork entries={entries} digest={data.digest} onOpenEntry={openEntry} />
+                    {work.entries.length > 0 && data.digest ? (
+                      <TodayWork {...work} digest={data.digest} onOpenEntry={openEntry} />
                     ) : null}
                     {data.digest && !firstRun ? (
                       <TodayPlans plans={data.digest.plans} mine={split?.mine} onOpenPlan={openPlan} onOpenAll={() => onNavigate("planner")} />

@@ -102,6 +102,11 @@ export function buildPlan({ fx, outDir, base, only }) {
     add("73-today-bytime-dark", "theme=dark", undefined, { dark: true, steps: [clickText("시간순", true), { wait: 800 }] });
   }
 
+  // 일지 없이 끝난 대화의 자동 영수증 (12-22) — 픽스처는 receipts.ts. 통과로 끝난 것과 실패한 채 끝난 것.
+  const receipt = (n) => [view("journal"), { wait: 900 }, entity("journal", `receipt:11111111-2222-4333-8444-55555555550${n}`), { wait: 1200 }];
+  add("74-journal-receipt-light", "theme=light", undefined, { steps: receipt(1) });
+  add("74-journal-receipt-dark", "theme=dark", undefined, { dark: true, steps: receipt(2) });
+
   if (only) {
     const parts = only.split(",").filter(Boolean);
     shots = shots.filter((x) => parts.some((o) => x.name.includes(o)));

@@ -2,7 +2,7 @@ import { memo, type ReactNode, type Ref, type UIEvent } from "react";
 import { Disclosure } from "@/components/Disclosure";
 import { useT, type Lang } from "@/i18n";
 import { dayWord, workdayDate } from "@/lib/workdayLabel";
-import type { JournalEntrySummary } from "@/lib/bindings";
+import type { ConversationReceipt, JournalEntrySummary } from "@/lib/bindings";
 import { JournalRow } from "./JournalRow";
 import type { DayView } from "./journalOrder";
 
@@ -33,6 +33,8 @@ interface JournalListProps {
   listRef: Ref<HTMLDivElement>;
   onScroll?: (e: UIEvent<HTMLDivElement>) => void;
   showAgent: boolean;
+  /** 자동 영수증 (경로 → 영수증) — 일지를 남기지 않은 대화의 줄. */
+  receipts?: ReadonlyMap<string, ConversationReceipt>;
   /** 검색 발췌 (경로 → 한 줄). */
   excerpts?: ReadonlyMap<string, string>;
   query?: string;
@@ -60,6 +62,7 @@ export const JournalList = memo(function JournalList({
   listRef,
   onScroll,
   showAgent,
+  receipts,
   excerpts,
   query,
   footer,
@@ -79,6 +82,7 @@ export const JournalList = memo(function JournalList({
       tabbable={e.relative_path === tabPath}
       onSelect={onSelect}
       showAgent={showAgent}
+      receipt={receipts?.get(e.relative_path)}
       excerpt={excerpts?.get(e.relative_path)}
       query={query}
       withDate={ranked}

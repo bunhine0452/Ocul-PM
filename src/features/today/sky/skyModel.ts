@@ -18,7 +18,7 @@ export interface SkyState {
 }
 
 /** 비로 세는 행 — 탭의 수를 빨강으로 만드는 것과 같은 행이다. */
-const RAIN_KINDS = new Set(["verdict", "blocked"]);
+const RAIN_KINDS = new Set(["verdict", "redEnd", "blocked"]);
 
 /** 아침 6시부터 저녁 6시 전까지가 낮이다. */
 export function isNight(hour: number): boolean {
