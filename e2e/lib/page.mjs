@@ -111,8 +111,8 @@ const LABEL_OF = `
   const labelOf = (el) => norm(el.querySelector('.topnav-label') ? el.querySelector('.topnav-label').textContent : '');`;
 
 /**
- * 윗줄의 화면 탭 — 4.0 은 탭 넷(`.topnav`)과 끝의 설정 톱니 하나다. 사이드바는 걷었다
- * (그 옆에 목록 칸이 또 서서 왼쪽이 두 겹이었다).
+ * 윗줄의 화면 탭 — 지도 · 계획 · 터미널(`.topnav`)과 끝의 설정 톱니 하나다. 작업 일지와 변경은 지도 탭 안의
+ * 판이라 `.map-tab` 으로 고른다.
  */
 const ROWS = "header.topbar .topnav .topnav-item";
 
@@ -129,8 +129,15 @@ export async function sidebarLabels(wd) {
     return [...document.querySelectorAll('${ROWS}')].map(labelOf);`);
 }
 
-/** 화면 하나로 간다 — 도착 판정은 그 행의 `aria-current="page"`. */
+/** 화면 하나로 간다 — 도착 판정은 그 탭(판이면 그 판의 탭)의 `aria-current="page"`. */
 export async function navigateTo(wd, dest, t) {
+  if (dest.pane) {
+    await navigateTo(wd, { id: "today", labelKey: "nav.map" }, t);
+    const tab = `.map-tab[data-pane="${dest.id}"]`;
+    await clickCss(wd, tab, 0);
+    await waitFor(wd, "return !!document.querySelector(arguments[0]);", [`${tab}[aria-current="page"]`], { desc: `지도의 판 "${t(dest.labelKey)}" 활성` });
+    return;
+  }
   const label = t(dest.labelKey);
   const row = await waitFor(wd, FIND_NAV, [label], { desc: `윗줄 탭 "${label}"` });
   await wd.click(elementId(row));

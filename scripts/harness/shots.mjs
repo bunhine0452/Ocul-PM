@@ -4,9 +4,10 @@
  * 그려 화면 × 밝게/어둡게 × 1280/760 × 빈 상태 · 영어 · 예외 · ⌘K 를 PNG 로 찍고, 찍은 직후 DOM 을 재서
  * (audit.js — 잘림 · 가로 넘침 · 작은 표적 · 채운 단추 · 대비) `_report.json` 에 남긴다.
  *
- * 사용: node scripts/harness/shots.mjs [--out <폴더>] [--only 05-diff,70-] [--port 1434] [--strict]
+ * 사용: node scripts/harness/shots.mjs [--out <폴더>] [--only 05-diff,70-] [--port 1434] [--keep] [--strict]
  *   --out     PNG · _report.json 을 쓸 폴더 (기본 scripts/harness/generated/shots)
  *   --only    이름 조각으로 일부만 (쉼표)
+ *   --keep    픽스처를 새로 뽑지 않고 앞에 뽑은 것을 쓴다 — 여러 개를 나란히 돌릴 때
  *   --strict  예외 · 핸들러 없는 명령 · 못 찾은 단추가 하나라도 있으면 끝 코드 1
  *
  * 하는 일: ① 픽스처를 새로 뽑는다 ② dev 서버(포트 1434)가 없으면 띄운다 ③ 시스템 Chrome 하나를 headless 로 띄워
@@ -55,7 +56,7 @@ function findChrome() {
 }
 
 // ① 픽스처 — 지금의 저장소로 새로 뽑는다(커밋되는 픽스처는 없다).
-execFileSync(process.execPath, [path.join(here, "fixtures.mjs")], { stdio: "inherit" });
+if (!flag("keep")) execFileSync(process.execPath, [path.join(here, "fixtures.mjs")], { stdio: "inherit" });
 const fx = JSON.parse(fs.readFileSync(path.join(here, "generated", "fixtures.json"), "utf8"));
 
 // ② dev 서버 — 이미 떠 있으면(`pnpm harness`) 그대로 쓴다.
@@ -167,6 +168,17 @@ try {
           await c.send("Input.dispatchKeyEvent", { type, key: st.key, code: st.code ?? st.key, windowsVirtualKeyCode: st.vk ?? 0, modifiers: st.mod ?? 0 });
         }
         await sleep(250);
+        continue;
+      }
+      // 지도는 캔버스라 단추처럼 부를 수 없다 — 화면 좌표를 짚는다. 지도의 건물은 핀의 끝 바로 아래에 있다.
+      if (typeof st === "object" && (st.click || st.move)) {
+        const at = st.click ?? st.move;
+        const [x, y] = typeof at === "string" ? ((await evaluate(c, at)) ?? [0, 0]) : at;
+        await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+        if (st.click) {
+          for (const type of ["mousePressed", "mouseReleased"]) await c.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+        }
+        await sleep(400);
         continue;
       }
       out.steps.push(await evaluate(c, st));

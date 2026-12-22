@@ -114,7 +114,7 @@ export async function runScenario(ctx) {
     await waitScreenReady(wd, 60_000);
     await sleep(1500);
     const state = await screenState(wd, crashTitles);
-    await report.shot(wd, { phase: "01 기동", key: "boot", screen: "project-opened", caption: "프로젝트를 연 직후 (오늘)", state, ok: state.crashes.length === 0 && state.csp.length === 0 });
+    await report.shot(wd, { phase: "01 기동", key: "boot", screen: "project-opened", caption: "프로젝트를 연 직후 (지도)", state, ok: state.crashes.length === 0 && state.csp.length === 0 });
     // 웹뷰 CSP 위반은 화면이 조용히 비는 것으로만 보인다 — 여기서 이름을 붙여 떨어뜨린다.
     if (state.csp.length) throw new Error(`CSP 위반: ${state.csp.join(" | ")}`);
   }, { critical: true });
@@ -125,10 +125,17 @@ export async function runScenario(ctx) {
     if (name !== "e2e-fixture") throw new Error(`프로젝트 이름이 ${JSON.stringify(name)} — 폴더 이름(e2e-fixture)이 아니다`);
   });
 
-  await report.step("navRegistry 대조 — 윗줄 탭 수", async (rec) => {
+  await report.step("navRegistry 대조 — 윗줄 탭 수 · 지도가 섰다", async (rec) => {
     const labels = await sidebarLabels(wd);
     rec.notes.push(`윗줄 탭 ${labels.length}개: ${labels.join(" · ")}`, `navRegistry 행 ${nav.rows.length} · 화면 ${nav.destinations.length}`);
     if (labels.length !== nav.rows.length) throw new Error(`윗줄 탭 ${labels.length}개 ≠ navRegistry ${nav.rows.length}행`);
+    // 지도 — 캔버스가 제 크기를 갖고, 앱에 든 동네의 이름이 구석에 선다(빌드에 지도 자료가 실렸다는 뜻이다).
+    await waitFor(
+      wd,
+      "const c = document.querySelector('.map-ground canvas'); return !!c && c.width > 0 && !!document.querySelector('.map-place .map-chip b')?.textContent;",
+      [],
+      { timeout: 30_000, desc: "지도와 동네 이름" },
+    );
   });
 
   /**
@@ -157,7 +164,7 @@ export async function runScenario(ctx) {
 
   // 시작 창에는 언어 고르기가 없다 — 러너 OS 의 로케일을 따르므로 한국어를 못박는다.
   await report.step("한국어로 (설정 → 앱 → 한국어)", async (rec) => {
-    await setLanguage(rec, 0, dict.ko("nav.journal"));
+    await setLanguage(rec, 0, dict.ko("nav.map"));
   });
 
   const tour = async (phase, key, t) => {
@@ -251,7 +258,7 @@ export async function runScenario(ctx) {
   });
 
   await report.step("영어 모드 전환 (설정 → 앱 → English)", async (rec) => {
-    await setLanguage(rec, 1, dict.en("nav.journal"));
+    await setLanguage(rec, 1, dict.en("nav.map"));
     await report.shot(wd, { phase: "05 영어", key: "en", screen: "settings-en", caption: "설정 — English 로 바꾼 직후" });
   });
 

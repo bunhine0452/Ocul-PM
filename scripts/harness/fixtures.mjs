@@ -336,6 +336,23 @@ const patches = Object.fromEntries(picked.map((c) => [scrub(c.path), c.patch]));
 const widePatches = Object.fromEntries(
   picked.map((c) => [scrub(c.path), scrub(git("show", "--format=", "--unified=100000", c.sha, "--", c.path)) || c.patch]),
 );
+// ---- 지도: git 이 아는 파일의 크기 · 최근 30일에 바뀐 횟수 · 최근 커밋 --------------------
+
+const commits = git("log", "--since=30.days", "--no-merges", "--name-only", "--format=%x01%h%x02%s%x02%aI")
+  .split("\x01")
+  .filter(Boolean)
+  .map((block) => {
+    const [head, ...names] = block.split("\n");
+    const [sha, subject, at] = head.split("\x02");
+    return { sha, subject: scrub(subject), at, files: names.filter(Boolean).map(scrub) };
+  });
+const heat = new Map();
+for (const c of commits) for (const p of c.files) heat.set(p, (heat.get(p) ?? 0) + 1);
+const files = [...new Set(git("-c", "core.quotepath=off", "ls-files").split("\n").filter(Boolean))].flatMap((p) => {
+  const st = fs.statSync(path.join(repo, p), { throwIfNoEntry: false });
+  return st?.isFile() && !p.startsWith(".oculpm/") ? [{ path: scrub(p), bytes: st.size, changes: heat.get(scrub(p)) ?? 0 }] : [];
+});
+
 const lastDay = workdays[workdays.length - 1] ?? "20260101";
 
 const fx = {
@@ -346,6 +363,8 @@ const fx = {
   changes,
   patches,
   widePatches,
+  files,
+  commits: commits.slice(0, 400),
   unrecorded: unrecordedC.map((c) => scrub(c.path)),
 };
 fs.mkdirSync(path.dirname(out), { recursive: true });

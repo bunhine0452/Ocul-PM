@@ -58,7 +58,8 @@ mockIPC(
     try {
       return await handle(cmd, (args ?? {}) as Record<string, unknown>);
     } catch (e) {
-      w.__ipcErrors.push(`${cmd}: ${String(e)}`);
+      // 핸들러가 일부러 던진 앱 오류(`{ code, detail }` — map=fail 등)는 찍으려는 화면이지 결함이 아니다.
+      if (e instanceof Error) w.__ipcErrors.push(`${cmd}: ${String(e)}`);
       throw e;
     }
   },

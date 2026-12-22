@@ -17,13 +17,10 @@ const view = (v) =>
 const entity = (kind, id) =>
   `window.dispatchEvent(new CustomEvent("oculpm:open-entity", {detail: {kind: ${JSON.stringify(kind)}, id: ${JSON.stringify(id)}}})); "ok"`;
 
-/**
- * 글자가 든 첫 단추를 누른다 — 못 찾으면 'no-button' 을 돌려 shots.mjs 가 보고서에 「단추 못 찾음」 으로 적는다.
- * `optional` 은 앱이 조건부로만 세우는 단추용(예: 「시간순」 은 그날 일한 곳이 둘 이상일 때만) — 없으면 'absent'.
- */
-const clickText = (t, optional = false) =>
+/** 글자가 든 첫 단추를 누른다 — 못 찾으면 'no-button' 을 돌려 shots.mjs 가 보고서에 「단추 못 찾음」 으로 적는다. */
+const clickText = (t) =>
   `(() => { const b = [...document.querySelectorAll('button,[role=button],summary')].find((x) => x.innerText.includes(${JSON.stringify(t)})); ` +
-  `if (!b) return ${JSON.stringify(optional ? "absent" : "no-button")}; b.click(); return 'clicked'; })()`;
+  `if (!b) return 'no-button'; b.click(); return 'clicked'; })()`;
 
 export function buildPlan({ fx, outDir, base, only }) {
   const latest = fx.workdays[fx.workdays.length - 1];
@@ -91,21 +88,33 @@ export function buildPlan({ fx, outDir, base, only }) {
   // ⌘K 팔레트
   add("60-palette-light", "theme=light", undefined, { steps: [{ key: "k", code: "KeyK", vk: 75, mod: 4 }, { wait: 800 }] });
 
-  // 증거 없는 일지 · 「검증 없는 것만」 · 시간순
-  // (「펼친 오늘」 `71-` 은 뺐다 — 오늘의 계획 제목을 누르면 이제 계획 화면으로 가서 `04-planner-light` 와 같은 장이었다.)
+  // 증거 없는 일지 · 「검증 없는 것만」
   add("70-journal-noevidence-light", "theme=light", undefined, {
     steps: [view("journal"), { wait: 900 }, ...(NOEVIDENCE ? [entity("journal", NOEVIDENCE), { wait: 1200 }] : [])],
   });
   add("72-journal-unverified-only-light", "theme=light", undefined, { steps: [view("journal"), { wait: 900 }, clickText("검증 없음만"), { wait: 1000 }] });
-  // 「시간순」 은 그날 일이 여럿일 때만 서는 단추다 — 마지막 날 일지가 하나뿐이면 누를 것이 없어 `02-today-dark` 와 같은 장이 된다.
-  if (fx.journals.filter((j) => j.workday === latest).length > 1) {
-    add("73-today-bytime-dark", "theme=dark", undefined, { dark: true, steps: [clickText("시간순", true), { wait: 800 }] });
-  }
-
   // 일지 없이 끝난 대화의 자동 영수증 (12-22) — 픽스처는 receipts.ts. 통과로 끝난 것과 실패한 채 끝난 것.
   const receipt = (n) => [view("journal"), { wait: 900 }, entity("journal", `receipt:11111111-2222-4333-8444-55555555550${n}`), { wait: 1200 }];
   add("74-journal-receipt-light", "theme=light", undefined, { steps: receipt(1) });
   add("74-journal-receipt-dark", "theme=dark", undefined, { dark: true, steps: receipt(2) });
+
+  // 지도 (12-22) — 파일 카드 · 동네 고르기 · 자주 고치는 곳 · 지난 작업 목록 · 줄을 가리킨 지도 · 파일이 적거나 없는 폴더.
+  const underPin = `(() => { const r = document.querySelector('.map-pin .pin').getBoundingClientRect(); return [r.x + r.width / 2, r.bottom + 3]; })()`;
+  const rowAt = (sel) => `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + 80, r.y + r.height / 2]; })()`;
+  const search = `(() => { const i = document.querySelector('.map-place-pop input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '해운대'); i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit(); return 'ok'; })()`;
+  for (const theme of ["light", "dark"]) {
+    const o = { dark: theme === "dark" };
+    add(`80-map-file-${theme}`, `theme=${theme}`, undefined, { ...o, steps: [{ click: underPin }, { wait: 900 }] });
+    add(`81-map-place-${theme}`, `theme=${theme}`, undefined, { ...o, steps: [`document.querySelector('.map-chip').click(); 'ok'`, { wait: 400 }, search, { wait: 600 }] });
+    add(`82-map-heat-${theme}`, `theme=${theme}`, undefined, { ...o, steps: [clickText("자주 고치는 곳"), { wait: 500 }] });
+    add(`83-journal-list-${theme}`, `theme=${theme}`, undefined, { ...o, steps: [view("journal"), { wait: 1200 }] });
+    add(`84-map-row-${theme}`, `theme=${theme}`, undefined, { ...o, steps: [{ move: rowAt(".tdy-ent") }, { wait: 500 }] });
+  }
+  add("85-map-small-light", "map=small&theme=light", "today");
+  add("85-map-empty-light", "map=empty&theme=light", "today");
+  add("85-map-fail-light", "map=fail&theme=light", "today");
+  add("86-map-stack-light", "theme=light", "today", { w: 560, h: 720 });
+  add("86-map-stack-dark", "theme=dark", "today", { w: 480, h: 640, dark: true });
 
   if (only) {
     const parts = only.split(",").filter(Boolean);
