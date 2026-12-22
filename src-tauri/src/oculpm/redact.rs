@@ -121,7 +121,10 @@ use crate::oculpm::spec::OculpmConfig;
 ///
 /// 17 → 18 (2026-12-12): `oculpm/verdict/command_ledger.rs` — 명령 원장이 대화 기록의 셸 명령을
 /// `.oculpm/index/commands/` 에 남기기 전에 가린다 (dev-bench `{#command-ledger}`).
-pub const CALL_SITE_FILES: usize = 18;
+///
+/// 18 → 20 (2026-12-22): `oculpm/verdict/facts.rs` · `oculpm/receipts.rs` — 자동 영수증이 대화 제목 · 확인 명령 ·
+/// 커밋 제목을 원장에 남기기 전에 가린다 (read-the-trail `{#ledger-v2}`).
+pub const CALL_SITE_FILES: usize = 20;
 
 /// One match recorded by [`redact_text`]. Byte offsets reference the
 /// **original** input string (pre-redaction); they are at char boundaries

@@ -27,7 +27,27 @@ fn lone_session_with_changes() -> VerdictInput {
         working_tree_readable: true,
         deleted: Vec::new(),
         own_edits: BTreeSet::new(),
+        receipt: false,
     }
+}
+
+/// 앱이 대화 기록을 읽었으면 일지를 재촉하지 않는다 — 무엇을 바꿨는지 이미 안다. 일지가 있으면 그것이 먼저다.
+#[test]
+fn a_conversation_the_app_could_read_is_not_asked_for_a_journal() {
+    let mut input = lone_session_with_changes();
+    input.receipt = true;
+    assert_eq!(
+        judge(&input),
+        Verdict::Clear(Clear::Recorded(RecordBasis::Receipt))
+    );
+    input.live_peers = vec!["conv-b".into()];
+    assert_eq!(judge(&input).ledger_word(), "recorded");
+    input.live_peers.clear();
+    input.journals = vec![journal(150)];
+    assert_eq!(
+        judge(&input),
+        Verdict::Clear(Clear::Recorded(RecordBasis::MarkerMtime))
+    );
 }
 
 // ─── 이의 ───────────────────────────────────────────────────────────────────

@@ -1,0 +1,41 @@
+---
+oculpm_plan: v1
+id: read-the-trail-20261222
+title: "에이전트는 일하고 Ocul 이 읽는다"
+status: active
+created: 2026-12-22
+updated: 2026-12-22
+owner: claude-code
+---
+
+기록을 에이전트에게 시키지 않고 앱이 대화 기록과 git 에서 뽑는다. 규칙은 줄이고, 새 모델이 오면 규칙을 다시 보게 한다. 근거(2026-12-22 실측): 이 저장소 30일 일지 쓰기 46 · 검색 0 · 읽기 0, CLAUDE.md 7.5KB → 27KB.
+
+**완료 조건:** 일지를 한 편도 안 쓴 대화도 오늘·작업 일지 화면에 제목·바뀐 파일·확인 명령 결과로 서고, 매 대화에 싣는 규칙이 절반 아래로 줄고, 새 모델로 바뀌면 앱이 규칙을 다시 보라고 말한다
+**확인 명령:** pnpm typecheck && pnpm test && pnpm lint && pnpm build && cd src-tauri && cargo test --locked
+
+## 규칙 덜어내기 {#rules}
+- [ ] CLAUDE.md 이력을 docs 로, 크기 상한 관문 {#claude-md}
+- [ ] 템플릿 v24 — 열 줄 남짓, 일지는 선택 {#template-v24}
+- [ ] MCP 안내문과 일지 규격을 같은 말로 {#mcp-instructions}
+
+## 자동 영수증 {#receipts}
+- [ ] 원장 v2 — 제목·파일·커밋·모델·결과 {#ledger-v2}
+- [ ] 영수증이 있으면 일지를 재촉하지 않는다 {#judge-receipt}
+- [ ] 앱이 대화 기록을 직접 읽어 채운다 {#backfill}
+- [ ] 오늘·작업 일지 화면에 영수증이 선다 {#receipt-ui}
+- [ ] 실패한 채 끝난 확인 명령을 짚는다 {#red-end}
+
+## 낡지 않게 {#fresh}
+- [ ] 규칙 점검 — 크기·없는 경로·새 모델 {#rule-health}
+- [ ] 기록 형식이 바뀌면 앱이 말한다 {#format-drift}
+- [ ] 고치기 직전에 결정과 막다른 길도 건넨다 {#push-memory}
+
+## 마무리 {#wrap}
+- [ ] 약속 문서·README 를 바뀐 대로 {#promise}
+- [ ] 안 쓰는 스킬 걷기 {#skills}
+- [ ] PR CI 초록 뒤 머지 {#merge}
+
+<!-- oculpm:plan-log begin v1 -->
+| 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
+|---|---|---|---|---|---|
+<!-- oculpm:plan-log end -->

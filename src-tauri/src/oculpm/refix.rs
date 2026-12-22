@@ -101,7 +101,7 @@ pub fn find(root: &Path, rel: &str, today: crate::clock::civil::Date, days: i64)
     hits
 }
 
-fn markdown_files(day: &Path) -> Vec<PathBuf> {
+pub(super) fn markdown_files(day: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for kind in std::fs::read_dir(day).into_iter().flatten().flatten() {
         let p = kind.path();
@@ -118,7 +118,7 @@ fn markdown_files(day: &Path) -> Vec<PathBuf> {
 }
 
 /// 본문 첫 줄 — `[x] 영역: 무엇을 했다` (체크박스 · `# ` 는 뗀다).
-fn title_of(body: &str) -> Option<String> {
+pub(super) fn title_of(body: &str) -> Option<String> {
     let line = body.lines().map(str::trim).find(|l| !l.is_empty())?;
     let t = ["[x] ", "[X] ", "[ ] ", "# "]
         .iter()
@@ -235,17 +235,26 @@ pub fn warning(root: &Path, file: &str, conversation: &str, days: i64) -> Option
     warning_text(root, file, conversation, days).map(|msg| hook_json(&msg))
 }
 
-/// 같은 판단의 전문만 — 훅이 겹침 경고(`overlap`)와 한 JSON 으로 묶어 낸다.
+/// 같은 판단의 전문만 — 훅이 겹침 경고(`overlap`)와 한 JSON 으로 묶어 낸다. 최근 버그 뒤에 그 파일에 관해 앞서
+/// 정한 것 · 안 된 것([`super::recall`])을 잇는다. 훑는 것은 대화마다 파일 하나에 한 번이다.
 pub fn warning_text(root: &Path, file: &str, conversation: &str, days: i64) -> Option<String> {
     if !root.join(".oculpm").is_dir() {
         return None;
     }
     let rel = project_rel(root, file)?;
-    let hits = find(root, &rel, crate::clock::local_today(), days);
-    if hits.is_empty() || !first_time(root, conversation.trim(), &rel) {
+    if !first_time(root, conversation.trim(), &rel) {
         return None;
     }
-    Some(message(&rel, &hits))
+    let today = crate::clock::local_today();
+    let hits = find(root, &rel, today, days);
+    let notes: Vec<String> = [
+        (!hits.is_empty()).then(|| message(&rel, &hits)),
+        super::recall::text(root, &rel, today),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    (!notes.is_empty()).then(|| notes.join("\n\n"))
 }
 
 #[cfg(test)]

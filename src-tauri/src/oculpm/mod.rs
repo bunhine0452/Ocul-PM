@@ -38,9 +38,12 @@ pub mod overlap;
 pub mod paths;
 pub mod planner;
 pub mod readme;
+pub mod recall; // 고치기 직전에 건네는 기억 — 그 파일에 관해 앞서 정한 것 · 안 된 것 (12-22)
+pub mod receipts; // 자동 영수증 — Claude Code 의 대화 기록에서 「이 대화가 무엇을 했나」 (12-22)
 pub mod redact;
 pub mod refix;
 pub mod related;
+pub mod rules_health; // 규칙 점검 — 매 대화에 실리는 글의 크기 · 없는 경로 · 처음 보는 모델 (12-22)
 pub mod session;
 pub mod session_id;
 pub mod shim;

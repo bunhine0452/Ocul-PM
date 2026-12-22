@@ -100,6 +100,7 @@ pub fn collect_with(
         changes: tree.as_ref().map(|t| t.changes.clone()).unwrap_or_default(),
         deleted: tree.map(|t| t.deleted).unwrap_or_default(),
         own_edits,
+        receipt: transcript.is_some_and(|t| t.calls > 0),
         journals: journals(root, since),
         workday_sessions: workday_sessions(root),
     }

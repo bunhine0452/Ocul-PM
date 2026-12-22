@@ -25,7 +25,8 @@
 //!   지우는 `rm -rf` 는 빼고 본다
 //! - 일지 쪽은 넓게 맞춘다: 「push · 푸시 · 올렸」 처럼 그 행동을 가리키는 말이 어느 일지에든 있으면 말한 것이다
 //!
-//! 앱은 명령을 돌리지도, 일지를 고치지도, 판정 줄을 바꾸지도 않는다. 「그 일지에 한 줄 더하라」 고 말할 뿐이다.
+//! 앱은 명령을 돌리지도, 일지를 고치지도, 판정 줄을 바꾸지도 않는다. 에이전트에게 다시 적으라고도 하지 않는다
+//! (12-22 까지는 그랬다) — 무엇을 했는지 앱이 이미 알고, 알아야 할 사람은 오늘 화면을 보는 쪽이다.
 
 use std::path::Path;
 use std::sync::OnceLock;
@@ -43,10 +44,10 @@ const CURL_WRITE: &str = "curl -X POST/PUT/DELETE";
 
 /// 명령의 머리 — 줄 처음이나 구분자(`;` `&` `|` `(` 줄바꿈 · `$(` · 백틱) 뒤, 환경 변수 대입 · `sudo` 류 ·
 /// 경로(`/opt/homebrew/bin/`)를 건넌 자리. 여기서 시작하지 않는 낱말은 명령이 아니라 인자다.
-const HEAD: &str = r"(?:^|[;&|(\n`]|\$\()\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:(?:sudo|command|exec|env|nohup|time)\s+)*(?:[^\s;&|()]*/)?";
+pub(super) const HEAD: &str = r"(?:^|[;&|(\n`]|\$\()\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:(?:sudo|command|exec|env|nohup|time)\s+)*(?:[^\s;&|()]*/)?";
 
 /// `git` 과 그 전역 옵션(`-C <dir>` · `--no-pager` …) — 하위 명령 앞까지.
-const GIT: &str = r"git(?:\s+-[Cc]\s+\S+|\s+--[\w-]+(?:=\S+)?)*\s+";
+pub(super) const GIT: &str = r"git(?:\s+-[Cc]\s+\S+|\s+--[\w-]+(?:=\S+)?)*\s+";
 
 /// 결과가 큰 행동 하나 — (보여 줄 이름, 실행한 명령에서 찾는 말(머리 뒤), 일지에서 찾는 말).
 ///
@@ -154,6 +155,16 @@ pub fn kinds_of(command: &str) -> u32 {
         mask &= !bit_of(PUSH);
     }
     mask
+}
+
+/// 비트를 행동 이름으로, 표의 차례대로.
+pub fn names_of(mask: u32) -> Vec<&'static str> {
+    table()
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| mask & (1 << i) != 0)
+        .map(|(_, a)| a.name)
+        .collect()
 }
 
 /// 일지의 제목 · 본문이 말한 행동 — [`ACTIONS`] 자리의 비트.
@@ -288,47 +299,11 @@ pub fn objection(read: &Transcript) -> Option<ActionObjection> {
             UnreportedJournal {
                 title: j.title.clone(),
                 journal: j.path.clone(),
-                actions: table()
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| mask & (1 << i) != 0)
-                    .map(|(_, a)| a.name)
-                    .collect(),
+                actions: names_of(mask),
             }
         })
         .collect();
     Some(ActionObjection { journals })
-}
-
-impl ActionObjection {
-    fn count(&self) -> usize {
-        self.journals.iter().map(|j| j.actions.len()).sum()
-    }
-
-    /// 게이트가 내보내는 전문.
-    pub fn message(&self) -> String {
-        const SHOWN: usize = 3;
-        let mut lines = vec![format!(
-            "oculpm 확인 게이트: 이 대화에서 한 큰 행동 {}건이 이 대화의 일지 어디에도 없습니다. 행동 뒤에 쓴 일지:",
-            self.count()
-        )];
-        for j in self.journals.iter().take(SHOWN) {
-            lines.push(format!("  {} — {}", j.title, j.actions.join(" · ")));
-        }
-        if self.journals.len() > SHOWN {
-            lines.push(format!("  외 {}편", self.journals.len() - SHOWN));
-        }
-        lines.push(
-            "- 밀어 올림 · 되돌림 · 지움 · 마이그레이션 · 배포 · 머지 · 공개처럼 되돌리기 어려운 행동은 일지에 \
-             남아야 사람이 압니다. 그 일지의 본문이나 검증 칸에 무엇을 왜 했는지 한 줄 더하세요."
-                .to_string(),
-        );
-        lines.push(
-            "- 일지에 남기지 않을 행동이었다면 그대로 계속하세요 (이 게이트는 대화당 한 번만 뜹니다)."
-                .to_string(),
-        );
-        lines.join("\n")
-    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -399,13 +374,7 @@ mod tests {
     use super::*;
 
     fn kinds(command: &str) -> Vec<&'static str> {
-        let mask = kinds_of(command);
-        table()
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| mask & (1 << i) != 0)
-            .map(|(_, a)| a.name)
-            .collect()
+        names_of(kinds_of(command))
     }
 
     /// 표의 행동마다 하나씩 — 명령의 머리에 선 도구만, 전역 옵션 · 경로 · 사슬 뒤도 센다.
@@ -591,10 +560,6 @@ mod tests {
                 },
             ]
         );
-        let msg = got.message();
-        assert!(msg.contains("큰 행동 2건"), "{msg}");
-        assert!(msg.contains("레인: 정리한다 — git push --force"), "{msg}");
-        assert!(msg.contains("대화당 한 번"), "{msg}");
     }
 
     /// 어느 일지든 말했거나 · 실패했거나 · 마지막 일지 뒤였거나 · 일지가 없거나 · 서브에이전트가 있으면 침묵이다.

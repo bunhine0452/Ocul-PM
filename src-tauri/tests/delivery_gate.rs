@@ -425,9 +425,9 @@ fn no_check_command_or_no_transcript_is_silent() {
     assert_eq!(out.status.code(), Some(0), "{out:?}");
 }
 
-/// 일지도 없고 판정도 없으면 **한 번에** 둘 다 말한다 — 두 번 막아 두 턴을 쓰지 않는다.
+/// 앱이 대화 기록을 읽었으면 일지는 묻지 않는다(12-22) — 무엇을 바꿨는지는 원장에 남았다. 판정만 묻는다.
 #[test]
-fn both_gates_speak_in_one_block() {
+fn a_readable_conversation_is_asked_only_for_its_verdict() {
     let dir = tracked_repo("c4");
     let root = dir.path();
     plan_with_check(root, "pnpm test");
@@ -437,17 +437,13 @@ fn both_gates_speak_in_one_block() {
     let out = run_gate(root, &payload_with_transcript("c4", &transcript));
     assert_eq!(out.status.code(), Some(2));
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(
-        stderr.contains("배달 게이트") && stderr.contains("src.rs"),
-        "{stderr}"
-    );
+    assert!(!stderr.contains("배달 게이트"), "{stderr}");
     assert!(
         stderr.contains("확인 게이트") && stderr.contains("pnpm test"),
         "{stderr}"
     );
-    for flag in [".delivery-gate-c4", ".check-gate-c4"] {
-        assert!(root.join(".oculpm/hooks").join(flag).exists(), "{flag}");
-    }
+    assert!(root.join(".oculpm/hooks/.check-gate-c4").exists());
+    assert!(!root.join(".oculpm/hooks/.delivery-gate-c4").exists());
     assert_eq!(
         run_gate(root, &payload_with_transcript("c4", &transcript))
             .status

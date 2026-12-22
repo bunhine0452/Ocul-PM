@@ -4,6 +4,7 @@
 //! 순수 파일 이동이며 동작·시그니처 변경은 없다.
 
 use super::*;
+use crate::oculpm::receipts;
 use crate::oculpm::spec::{SessionUnrecorded, WorkdayComparison};
 
 impl OculpmManager {
@@ -270,6 +271,7 @@ impl OculpmManager {
         let workday_paths = cache.files_for_workday(project_id, &workday).await?;
         let workday_journal_set: std::collections::BTreeSet<String> = workday_paths
             .into_iter()
+            .chain(receipts::files_on(&root, &workday))
             .filter(|p| !is_excluded(p))
             .collect();
         let unrecorded: Vec<String> = index_set
@@ -305,7 +307,8 @@ impl OculpmManager {
     /// 세션 전부에 대해 **한 번에** (완성도 라운드 Phase 3).
     ///
     /// ndjson 을 한 번 읽고 세션별로 가르며, 그날 일지가 적은 파일 집합도 한 번만
-    /// 뽑는다. 세션 정확도가 필요한 `matched`/`jaccard` 는 여기 없다 — Today
+    /// 뽑는다. 앱이 대화 기록에서 읽은 파일([`receipts::files_on`])도 적힌 것으로 센다 — 누가 언제 바꿨는지
+    /// 이미 아는 파일을 「안 적혔다」 고 하지 않는다. 세션 정확도가 필요한 `matched`/`jaccard` 는 여기 없다 — Today
     /// 정직성 감사는 그것을 읽지 않는다 (2026-08-20 도그푸딩).
     pub async fn compare_workday(
         &self,
@@ -346,6 +349,7 @@ impl OculpmManager {
             .files_for_workday(project_id, workday)
             .await?
             .into_iter()
+            .chain(receipts::files_on(&root, workday))
             .filter(|p| !is_excluded(p))
             .collect();
 

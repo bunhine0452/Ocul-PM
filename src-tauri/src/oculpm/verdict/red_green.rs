@@ -73,6 +73,24 @@ fn window_of<'a>(ledger: &'a Ledger, journal: &str) -> Option<&'a [Event]> {
 
 /// 확인 명령으로 볼 글 — 계획들의 `**확인 명령:**` 줄과 이 일지 검증 칸의 백틱 명령, 공백을 접어서.
 fn check_commands(root: &Path, body: &str) -> Vec<String> {
+    let mut out = plan_checks(root);
+    if let Some(section) = evidence::verification_section(body) {
+        out.extend(
+            section
+                .split('`')
+                .skip(1)
+                .step_by(2)
+                .filter(|s| s.trim().chars().count() >= MIN_SPAN_CHARS)
+                .map(fold),
+        );
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// 이 프로젝트의 계획들이 적은 확인 명령, 공백을 접어서.
+pub(super) fn plan_checks(root: &Path) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     if let Ok(rd) = std::fs::read_dir(paths::planner_dir(root)) {
         for path in rd.flatten().map(|e| e.path()) {
@@ -86,16 +104,6 @@ fn check_commands(root: &Path, body: &str) -> Vec<String> {
                 out.push(fold(&check));
             }
         }
-    }
-    if let Some(section) = evidence::verification_section(body) {
-        out.extend(
-            section
-                .split('`')
-                .skip(1)
-                .step_by(2)
-                .filter(|s| s.trim().chars().count() >= MIN_SPAN_CHARS)
-                .map(fold),
-        );
     }
     out.sort();
     out.dedup();
@@ -191,6 +199,7 @@ mod tests {
             v: 1,
             conversation: "c-1".into(),
             events,
+            facts: None,
         };
         let dir_l = root.join(command_ledger::LEDGER_DIR);
         std::fs::create_dir_all(&dir_l).unwrap();

@@ -10,6 +10,8 @@
 //!
 //! # 남기는 것 · 남기지 않는 것 (12-05 「대화 전체를 저장하지 않는다」)
 //!
+//! v2 (12-22) 부터 그 대화의 사실([`super::facts`] — 제목 · 바꾼 파일 · 확인 결과 · 커밋 · 모델)도 여기 산다.
+//!
 //! 남기는 것: 셸 명령 글(프로젝트의 마스킹 패턴으로 시크릿을 가린 뒤 [`CMD_MAX_CHARS`] 자에서 자른 것) ·
 //! 성공 여부 · 시각 · 도구 호출 id · 대화 id, 그리고 그 대화가 쓴 일지의 자리 · 시각(일지마다 명령의 창을
 //! 가르는 표지). 남기지 않는 것: 프롬프트 · 명령의 출력 · 대화 본문 · 일지 본문.
@@ -31,6 +33,8 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use super::claims;
+use super::facts::Facts;
+use super::red_green;
 use super::transcript::{clip, Transcript};
 use crate::oculpm::redact;
 
@@ -42,7 +46,7 @@ pub const CMD_MAX_CHARS: usize = 300;
 const FILE_MAX_BYTES: usize = 64 * 1024;
 /// 폴더의 최대 파일 수 (대화 수).
 const MAX_FILES: usize = 500;
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// 원장의 한 칸 — 명령 하나 또는 일지 표지 하나. 차례는 시각 순(같으면 대화 기록의 차례).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -88,6 +92,9 @@ pub struct Ledger {
     pub conversation: String,
     #[serde(default)]
     pub events: Vec<Event>,
+    /// 이 대화의 사실 — 제목 · 바꾼 파일 · 확인 결과 · 커밋 ([`super::facts`]). v1 원장에는 없다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facts: Option<Facts>,
 }
 
 /// 파일 이름이 될 수 있는 대화 id — 훅이 거르는 글자(`A-Za-z0-9._-`)와 같고, 점으로 시작하지 않는다.
@@ -113,14 +120,49 @@ pub fn load(root: &Path, conversation: &str) -> Option<Ledger> {
     serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }
 
+/// 이 프로젝트에 남은 원장 전부 (차례 없음). 폴더의 파일 수는 [`MAX_FILES`] 로 묶여 있다.
+pub fn all(root: &Path) -> Vec<Ledger> {
+    let dir = root.join(LEDGER_DIR);
+    if dir.is_symlink() {
+        return Vec::new();
+    }
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    rd.flatten()
+        .filter_map(|e| load(root, e.path().file_stem()?.to_str()?))
+        .collect()
+}
+
 /// 트랜스크립트에서 읽은 명령 · 일지를 원장에 합쳐 쓰고, 합친 원장을 돌려준다.
 ///
 /// 원장에만 있는 칸(지금 트랜스크립트에 없는 앞선 기록)은 그대로 두고, 같은 도구 호출은 두 번 적지 않는다.
 /// 바뀐 것이 없으면 쓰지 않는다. 대화 id 가 파일 이름이 될 수 없으면 `None` — 모든 실패는 무해하다.
+///
+/// 도구 호출을 하나도 못 알아본 기록(다른 에이전트의 형식 · 바뀐 형식)에서는 사실을 적지 않는다.
 pub fn record(root: &Path, conversation: &str, read: &Transcript) -> Option<Ledger> {
+    record_with(root, conversation, read, |facts| facts)
+}
+
+/// [`record`] 와 같되 사실을 쓰기 전에 `complete` 가 채운다 — 앱이 커밋의 제목과 기록의 지문을 얹는 자리.
+pub fn record_with(
+    root: &Path,
+    conversation: &str,
+    read: &Transcript,
+    complete: impl FnOnce(Facts) -> Facts,
+) -> Option<Ledger> {
     let path = path_for(root, conversation)?;
     let existing = load(root, conversation);
-    let fresh = events_of(read, &redact::patterns_for_project(root));
+    let patterns = redact::patterns_for_project(root);
+    let fresh = events_of(read, &patterns);
+    let known = existing.as_ref().and_then(|l| l.facts.as_ref());
+    let facts = if read.calls > 0 {
+        let plan_checks = red_green::plan_checks(root);
+        let facts = complete(Facts::of(root, read, &patterns, &plan_checks));
+        Some(facts.merged_with(known))
+    } else {
+        known.cloned()
+    };
     let mut events: Vec<Event> = {
         let fresh_ids: HashSet<&str> = fresh.iter().map(Event::id).collect();
         existing
@@ -133,11 +175,17 @@ pub fn record(root: &Path, conversation: &str, read: &Transcript) -> Option<Ledg
     events.extend(fresh);
     // 시각 순 — 원장에만 있는 앞선 기록이 앞에 선다. 같은 시각은 들어온 차례 그대로(안정 정렬).
     events.sort_by(|a, b| a.at().cmp(&b.at()));
-    fit(&mut events, FILE_MAX_BYTES);
+    // 사실은 상한이 따로 있고(파일 · 커밋 수) 먼저 자리를 갖는다 — 명령이 남은 자리를 쓴다.
+    let taken = facts
+        .as_ref()
+        .and_then(|f| serde_json::to_string(f).ok())
+        .map_or(0, |s| s.len());
+    fit(&mut events, FILE_MAX_BYTES.saturating_sub(taken));
     let ledger = Ledger {
         v: VERSION,
         conversation: conversation.to_string(),
         events,
+        facts,
     };
     if existing.as_ref() != Some(&ledger) {
         write(root, &path, &ledger, existing.is_none());
