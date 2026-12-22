@@ -214,6 +214,8 @@ export const ko = {
   "prefs.egress.links.detail": "누른 링크는 기본 브라우저가 열어요. 앱이 직접 보내지 않아요.",
   "prefs.egress.terminal": "터미널에서 돌린 것",
   "prefs.egress.terminal.detail": "터미널 탭은 내 셸이에요. 직접 치거나 단추를 눌러 넘긴 claude · 확인 명령이 하는 일은 그 프로그램 몫이에요.",
+  "prefs.egress.map": "지도의 동네 (고를 때만)",
+  "prefs.egress.map.detail": "동네를 찾으면 친 이름을 nominatim.openstreetmap.org 에, 고르면 그 둘레의 지도 번호를 tiles.openfreemap.org 에 보내요. 받은 지도는 기기에 담아 두고 다시 묻지 않아요.",
   "prefs.egress.weather": "바깥 날씨 (켰을 때만)",
   "prefs.egress.weather.detail": "설정에서 켜면 고른 곳의 위도 · 경도를 날씨 서버(open-meteo.com)에 보내 지금 날씨를 받아요. 꺼 두면 아무것도 나가지 않아요.",
   "prefs.weather.label": "바깥 날씨",

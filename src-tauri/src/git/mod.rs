@@ -26,6 +26,7 @@ mod blob;
 mod changes;
 mod diff;
 pub(crate) mod head; // HEAD 를 git 없이 읽는다 — 커밋 oid 를 열쇠로 한 캐시들 (11-11)
+pub mod heat; // 파일마다 바뀐 횟수 · 다녀간 커밋 — 프로젝트 지도 (12-22)
 mod history;
 pub mod local_only; // 이 기기에만 있는 것 — 커밋 안 한 변경 · 안 올린 커밋 (11-13)
 pub mod made_during; // 어느 동안에 만들어진 커밋 — 대화 기록의 커밋 시각과 이력을 맞춘다 (12-22)
@@ -60,6 +61,7 @@ pub use diff::{
     diff_at_nearest_commit, diff_patch, diff_patch_capped, diff_patches, diffs_at_nearest_commits,
     new_file_patch, render_unified_diff, render_unified_diff_capped, CappedPatch, PatchCut,
 };
+pub use heat::{changes_per_file, commits_of_file};
 pub use history::{commits_for_backfill, log, BackfillCommit, BackfillFileChange, GitCommit};
 pub use path_form::{plain, relative_to, slash, touched_path};
 pub(crate) use repo::EMPTY_TREE;
