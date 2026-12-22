@@ -17,6 +17,7 @@ pub mod cas;
 pub mod check_infer;
 pub mod claude_blocked;
 pub mod claude_hooks;
+pub mod claude_installs; // PATH 의 claude 설치본과 판 — 터미널의 「두 곳에 깔려 있고 판이 달라요」 (12-22)
 pub mod claude_waiting;
 pub mod config;
 pub mod content_lang;

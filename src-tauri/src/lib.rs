@@ -165,6 +165,8 @@ use crate::commands::{
     // 자동 모드가 막은 행동 (PermissionDenied 훅, 11-22 #auto-blocked)
     claude_blocked,
     claude_blocked_dismiss,
+    // PATH 의 claude 설치본과 판 — 터미널 (12-22)
+    claude_installs,
     // PR-CI0 — Claude Code 훅 브리지 (settings.local.json 설치/제거/상태)
     claude_plugin_status,
     claude_question_answer,
@@ -475,6 +477,7 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             // v3-record-integrity {#mcp-missing-visible} — 기록 도구 부착 결과
             // PR-CI0 — Claude Code 훅 브리지
             agent_link_health,
+            claude_installs,
             claude_waiting,
             claude_waiting_dismiss,
             claude_blocked,

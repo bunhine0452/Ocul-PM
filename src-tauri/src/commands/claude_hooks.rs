@@ -98,6 +98,23 @@ pub async fn agent_link_health(
     super::blocking(move || Ok(crate::oculpm::agent_link::health(root.as_deref()))).await
 }
 
+/// 셸의 PATH(터미널이 claude 를 띄우기 전에 셸이 찍어 준 글)에 claude 가 몇 벌이고 각각 무슨 판인가 (12-22).
+/// 파일만 본다 — 자식 프로세스도 네트워크도 없다. 첫 것이 셸이 띄우는 것이다.
+#[tauri::command]
+#[specta::specta]
+pub async fn claude_installs(
+    path: String,
+) -> Result<Vec<crate::oculpm::claude_installs::ClaudeInstall>, String> {
+    super::blocking(move || {
+        let home = crate::oculpm::paths::home_dir();
+        Ok(crate::oculpm::claude_installs::installs_in(
+            &path,
+            home.as_deref(),
+        ))
+    })
+    .await
+}
+
 /// 이 프로젝트에서 Claude 가 사람을 기다리는 세션들 (플러그인 Notification 훅, #notify-hook).
 /// [`waiting::WAITING_STALE_MINUTES`] 보다 오래된 것은 지우고 돌려준다.
 #[tauri::command]

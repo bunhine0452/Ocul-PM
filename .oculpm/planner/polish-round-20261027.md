@@ -104,13 +104,15 @@ owner: claude-code
 - [ ] [사용자] 그림 미리보기가 안 버벅이는지 눈 확인 (4.13.2) {#eyes-image-peek}
 - [x] [사용자 액션] 랜딩 배포 vercel --prod (4.13.2) {#landing-deploy-4132}
 
+
+## claude 설치본 알림 (12-22)
+- [ ] [사용자] 설치본에서 claude 두 벌 알림 눈 확인 {#eyes-installs-differ}
+- [ ] claude 설치본 알림 커밋 · PR CI 통과 {#installs-differ-ci}
+
 <!-- oculpm:plan-log begin v1 -->
-<!-- oculpm:plan-log archived: 38 rows → polish-round-20261027.log.md -->
+<!-- oculpm:plan-log archived: 41 rows → polish-round-20261027.log.md -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
 |---|---|---|---|---|---|
-| 2026-10-28T23:26:09+09:00 | #eyes-evidence-badge | claude-code | →☐ |  | ← record-quality-round-20261027 (플랜 18→4, simplify-round-20261028 #plans-4) |
-| 2026-10-28T23:26:12+09:00 | #eyes-carry-inbox | claude-code | →☐ |  | ← record-quality-round-20261027 (플랜 18→4, simplify-round-20261028 #plans-4) |
-| 2026-10-28T23:26:15+09:00 | #eyes-density | claude-code | →☐ |  | ← ui-density-round-20261028 (플랜 18→4, simplify-round-20261028 #plans-4) |
 | 2026-10-28T23:26:18+09:00 | #eyes-round3 | claude-code | →☐ |  | ← ui-density-round-3-20261028 (플랜 18→4, simplify-round-20261028 #plans-4) |
 | 2026-10-28T23:26:21+09:00 | #eyes-empty-project | claude-code | →☐ |  | ← any-project-best-results-20261028 (플랜 18→4, simplify-round-20261028 #plans-4) |
 | 2026-10-28T23:26:24+09:00 | #eyes-first-record | claude-code | →☐ |  | ← first-record-loop (플랜 18→4, simplify-round-20261028 #plans-4) |
@@ -148,5 +150,8 @@ owner: claude-code
 | 2026-11-28T20:27:07+09:00 | #eyes-image-peek | claude-code | →☐ |  | 추가 |
 | 2026-11-28T20:27:07+09:00 | #landing-deploy-4132 | claude-code | →☐ |  | 추가 |
 | 2026-11-28T20:30:01+09:00 | #landing-deploy-4132 | claude-code | ☐→x |  | 사용자가 vercel --prod 배포, oculpm.com softwareVersion 4.13.2 · changelog 앵커 v4-13-2 확인 |
-<!-- oculpm:plan-log archived: 38 rows → polish-round-20261027.log.md -->
+| 2026-12-22T16:23:11+09:00 | #eyes-installs-differ | claude-code | →☐ | .oculpm/journal/20261222/Features_to_add/1623_feature_claude-installs-differ-notice.md | 추가 |
+| 2026-12-22T16:23:11+09:00 | #installs-differ-ci | claude-code | →☐ |  | 추가 |
+| 2026-12-22T16:23:11+09:00 | — | claude-code |  |  | 터미널이 claude 를 띄울 때 설치본이 둘이고 버전이 다르면 알린다 — 구현 끝, 커밋 전. 부분 시험 11 · 프런트 2587 통과, 전체 cargo test · clippy 는 CI 몫 |
+<!-- oculpm:plan-log archived: 41 rows → polish-round-20261027.log.md -->
 <!-- oculpm:plan-log end -->

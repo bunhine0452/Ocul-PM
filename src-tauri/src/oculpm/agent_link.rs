@@ -23,7 +23,7 @@ pub struct AgentLinkHealth {
 }
 
 /// PATH 의 한 칸에서 찾는 이름 — Windows 는 네이티브판(`.exe`)과 npm 판(`.cmd` · `.ps1`).
-const CLAUDE_NAMES: &[&str] = &["claude", "claude.exe", "claude.cmd", "claude.ps1"];
+pub(super) const CLAUDE_NAMES: &[&str] = &["claude", "claude.exe", "claude.cmd", "claude.ps1"];
 
 /// [`AgentLinkHealth::claude_seen`] 의 판정 (순수 — 홈과 PATH 값을 받는다).
 pub fn claude_seen_in(home: Option<&Path>, path_env: Option<&OsStr>) -> bool {
