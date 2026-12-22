@@ -170,6 +170,7 @@ const TESTS = new Set([
   "__tests__/error_boundary.test.tsx",
   "__tests__/external_links.test.ts",
   "__tests__/file_size_ratchet.test.ts",
+  "__tests__/rules_budget.test.ts",
   "__tests__/journal_v2.test.tsx",
   // journal_v2 의 형제 — 검증 상자·「확인함」·인라인 diff 의 한국어 렌더를 검사한다 ({#reviewed-hash}).
   "__tests__/journal_verified.test.tsx",

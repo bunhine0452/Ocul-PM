@@ -17,12 +17,13 @@
     "lint:bindings": "node scripts/check-bindings-imports.mjs",
     "lint:design": "node scripts/check-design-discipline.mjs",
     "lint:filesize": "node scripts/check-file-sizes.mjs",
+    "lint:rules": "node scripts/check-rules-budget.mjs",
     "lint:js": "eslint . --max-warnings=0",
     "clean:target": "node scripts/clean-target.mjs",
     "harness": "node scripts/harness/fixtures.mjs && vite --port 1434 --strictPort --open /scripts/harness/harness.html",
     "harness:fixtures": "node scripts/harness/fixtures.mjs",
     "harness:shots": "node scripts/harness/shots.mjs",
-    "lint": "pnpm lint:storage && pnpm lint:i18n && pnpm lint:bindings && pnpm lint:design && pnpm lint:filesize && pnpm lint:js"
+    "lint": "pnpm lint:storage && pnpm lint:i18n && pnpm lint:bindings && pnpm lint:design && pnpm lint:filesize && pnpm lint:rules && pnpm lint:js"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",

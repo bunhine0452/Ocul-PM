@@ -115,7 +115,7 @@ pub fn tool_definitions() -> Value {
     json!([
         {
             "name": "journal_write",
-            "description": "ocul-pm 작업 일지 1건을 기록한다. 하나의 논리적 작업 단위(버그 수정/기능/리팩토링/에러 사이클/잡일)를 끝냈을 때 호출. 경로·파일명·frontmatter 규격은 서버가 보장하므로 파일을 직접 만들지 말 것. 응답의 `path` 는 커밋을 맡았을 때 커밋 문구 트레일러 `Ocul-Journal: <path>` 에 그대로 쓴다.",
+            "description": "대화 기록과 git 에 남지 않는 것을 일지 1건으로 남긴다 — 왜 그렇게 정했나, 해 봤지만 안 된 접근, 확인 못 한 것. 한 일의 요약은 적지 말 것(바뀐 파일 · 명령 결과는 앱이 직접 읽는다). 남길 것이 없으면 부르지 않는다. 경로·파일명·frontmatter 규격은 서버가 보장하므로 파일을 직접 만들지 말 것. 응답의 `path` 는 커밋을 맡았을 때 커밋 문구 트레일러 `Ocul-Journal: <path>` 에 그대로 쓴다.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -123,7 +123,7 @@ pub fn tool_definitions() -> Value {
                     "slug": { "type": "string", "description": "권장 — ASCII kebab-case, 40자 이내 (예: fix-cache-invalidation). 생략하면 서버가 건드린 첫 파일 이름으로 짓고 응답 received 로 알린다" },
                     "title": { "type": "string", "description": "**`영역: 무엇을 했다`** 한 문장, 영역 포함 **40자 안** (예: `터미널: Claude 상태를 안다`, `CI: 리눅스 스모크 창 이름 고침`). 줄표(— –)로 두 문장을 잇지 말 것 — 자세한 것은 본문에. 영역은 이 프로젝트가 이미 쓰는 말을 다시 쓴다. 규격에 안 맞으면 기록하지 않고 고칠 말을 돌려준다. 언어는 프로젝트 AGENTS.md 를 따른다" },
                     "area": { "type": "string", "description": "선택 — 제목 앞에 `영역: ` 을 쓰지 않았다면 여기에(1~12자). 둘 다 주면 같아야 한다. 영역은 태그로도 남는다" },
-                    "body_markdown": { "type": "string", "description": "본문. 타입별 권장 헤더 — bug/error: 발생 원인·해결 방법, feature: 추가 기능·동작 흐름, refactor: 동기·변경 요약. 마지막에 검증 섹션 1~3줄 필수 — 확인 못 한 것은 문장 속에 숨기지 말고 그 안의 `미확인: <확인 못 한 것>` 줄로(영어 프로젝트는 `Unverified:`). **정확한 헤더 이름과 언어는 프로젝트 AGENTS.md 를 따른다** (영어 프로젝트는 Root cause / Fix / Verification). 시크릿 금지." },
+                    "body_markdown": { "type": "string", "description": "본문. 짧게, 있는 것만 적는다 — `## 왜`(결정과 버린 대안) · `## 안 된 것`(실패한 접근과 까닭) · `## 검증`(확인 못 한 것은 한 줄에 하나씩 `미확인: <확인 못 한 것>`). 영어 프로젝트는 `## Why` · `## What failed` · `## Verification` · `Unverified:`. 돌리지 않은 명령을 돌렸다고 적지 말 것. 시크릿 금지." },
                     "status": { "type": "string", "enum": ["planned", "in_progress", "done", "abandoned"], "description": "기본 done" },
                     "difficulty": { "type": "string", "enum": ["verylow", "low", "medium", "high", "superhigh"] },
                     "files_touched": {
@@ -159,7 +159,7 @@ pub fn tool_definitions() -> Value {
         },
         {
             "name": "journal_search",
-            "description": "이 프로젝트의 과거 작업 일지를 검색한다. **작업을 시작하기 전에 부르라** — 같은 파일이나 같은 증상을 전에 건드린 기록이 있으면 그때의 원인·결정·실패한 접근을 그대로 물려받을 수 있고, 이미 해결된 문제를 다시 푸는 일을 막는다. 본문 전문이 아니라 압축된 히트 목록을 돌려주니, 읽을 것을 고른 뒤 journal_read 로 펼칠 것. 필터 중 file(이 경로를 건드린 일지)이 가장 정확하다. 결과의 files 칸은 그 일지가 건드린 파일 중 지금 남은 수다 — 0/N 이면 그 일지가 다룬 코드는 지금 없고, 그런 일지는 뒤에 실린다.",
+            "description": "이 프로젝트의 과거 일지를 검색한다 — 왜 이렇게 됐는지, 전에 무엇을 해 봤는지 코드가 말해 주지 않을 때. 본문 전문이 아니라 압축된 히트 목록을 돌려주니, 읽을 것을 고른 뒤 journal_read 로 펼칠 것. 필터 중 file(이 경로를 건드린 일지)이 가장 정확하다. 결과의 files 칸은 그 일지가 건드린 파일 중 지금 남은 수다 — 0/N 이면 그 일지가 다룬 코드는 지금 없고, 그런 일지는 뒤에 실린다.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
