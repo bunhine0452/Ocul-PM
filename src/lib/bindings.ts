@@ -218,8 +218,8 @@ export const commands = {
 	mapDay: (projectId: number, workday: string) => typedError<EntryFiles[], AppError>(__TAURI_INVOKE("map_day", { projectId, workday })),
 	/**  파일 하나에 다녀간 작업과 커밋. */
 	mapFile: (projectId: number, path: string) => typedError<FileStory, AppError>(__TAURI_INVOKE("map_file", { projectId, path })),
-	/**  이 프로젝트가 서 있는 동네. 네트워크를 만지지 않는다. */
-	mapRegion: (projectId: number) => typedError<Region, AppError>(__TAURI_INVOKE("map_region", { projectId })),
+	/**  이 프로젝트가 서 있는 동네 — 프로젝트가 없으면(시작 창의 바탕) 앱에 든 동네. 네트워크를 만지지 않는다. */
+	mapRegion: (projectId: number | null) => typedError<Region, AppError>(__TAURI_INVOKE("map_region", { projectId })),
 	/**  동네 이름으로 찾기 — 사용자가 「찾기」 를 누를 때만. 친 글자만 나간다. */
 	mapRegionFind: (query: string, lang: string) => typedError<PlaceHit[], AppError>(__TAURI_INVOKE("map_region_find", { query, lang })),
 	/**  고른 동네의 지도를 한 번 받아 담는다 — 사용자가 고를 때만. `seats` 는 파일이 들어갈 건물 수. */
@@ -2637,6 +2637,8 @@ export type RedGreen = {
 export type Region = {
 	/**  사용자가 고른 이름 — 지도 구석에 선다. */
 	place: string,
+	/**  사용자가 고른 곳인가 — 아니면 앱에 든 동네다. */
+	chosen?: boolean,
 	/**  가운데에서 어느 쪽으로든 자료가 있는 거리 (0.1m). */
 	reach: number,
 	/**  건물마다 바깥 고리 하나, 가운데에서 가까운 것부터. 첫 점과 그다음의 차이들 (0.1m, 아래가 +y). */

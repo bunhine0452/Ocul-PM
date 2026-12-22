@@ -10,8 +10,8 @@ export const mapApi = {
     call<EntryFiles[]>("map_day", commands.mapDay(projectId, workday)),
   file: (projectId: number, path: string): Promise<FileStory> =>
     call<FileStory>("map_file", commands.mapFile(projectId, path)),
-  /** 이 프로젝트가 서 있는 동네 — 네트워크를 만지지 않는다. */
-  region: (projectId: number): Promise<Region> =>
+  /** 이 프로젝트가 서 있는 동네(없으면 앱에 든 동네) — 네트워크를 만지지 않는다. */
+  region: (projectId: number | null): Promise<Region> =>
     call<Region>("map_region", commands.mapRegion(projectId)),
   /** 아래 둘만 바깥에 닿는다 — 사용자가 누를 때만 부른다. */
   findPlace: (query: string, lang: string): Promise<PlaceHit[]> =>
