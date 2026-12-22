@@ -10,7 +10,9 @@ const fx = vi.hoisted(() => ({ sessions: [] as unknown[], digest: null as unknow
 vi.mock("@/lib/bindings", () => {
   const ok = (data: unknown) => Promise.resolve({ status: "ok", data });
   return {
-    commands: new Proxy({}, { get: (_t, prop) => (prop === "todayDigest" ? () => ok(fx.digest) : () => ok(null)) }),
+    commands: new Proxy({}, {
+      get: (_t, prop) => () => ok(prop === "todayDigest" ? fx.digest : prop === "settingsGetAll" ? [] : null),
+    }),
     events: new Proxy({}, { get: () => ({ listen: () => Promise.resolve(() => {}) }) }),
   };
 });

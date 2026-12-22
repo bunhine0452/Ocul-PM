@@ -14,7 +14,7 @@ const fx = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/bindings", () => ({
-  commands: new Proxy({}, { get: () => () => Promise.resolve({ status: "ok", data: null }) }),
+  commands: new Proxy({}, { get: (_t, prop) => () => Promise.resolve({ status: "ok", data: prop === "settingsGetAll" ? [] : null }) }),
   events: new Proxy({}, { get: () => ({ listen: () => Promise.resolve(() => {}) }) }),
 }));
 vi.mock("@/api/oculpm", () => ({
