@@ -74,18 +74,19 @@ How to use a coding agent well is close to settled. [Anthropic's Claude Code gui
 
 What it doesn't give is written down too. Ambition itself is the human's job — Ocul doesn't write the done condition for you and doesn't decide pass or fail for you. It asks and points; it never blocks.
 
-## 🚀 v4.17 — Old journal entries no longer read as today's truth
+## 🚀 v4.18 — Says when claude is installed twice
 
-Journals are never deleted, so they pile up. They are not loaded into a session on their own, but there were three places where the pile could mislead an agent. This release closes them.
+When `claude` is installed in two places, `claude update` upgrades only one of them and the shell keeps running the older one that comes first on PATH. A new model stays blocked as "not supported in this version" and nothing told you why.
 
-- **Past journals stay out of code search** — Ocul writes a `.oculpm/.ignore` file. Searches built on ripgrep (an agent's search tool, VS Code's workspace search) skip the journals when they search the whole project, and still find them when you give the path (`rg word .oculpm/journal`). Plans are not hidden. Empty the file to turn it off.
-- **Reversed decisions are marked** — when a new entry lists an old one in `related` with `kind: supersedes`, `journal_write` leaves a `superseded_by` mark on the old entry. `journal_search` sends such entries to the back and says what reversed them, and `journal_read` says so before the body.
-- **One paragraph in the rules** — rules template v23: an entry is a record of that day, and where it disagrees with the code, the code is right.
+- **One notice when two installs differ** — when Ocul's terminal starts Claude, it names the path and version this terminal runs, and the path and version of the install that differs.
+- **Files only** — versions are read from each install's `package.json` or file name on the shell's PATH. Ocul does not run `claude --version` and uses no network, so it cannot tell you that a newer version exists.
+- **Where it stays quiet** — no notice under nushell, csh or PowerShell.
 
 ## Earlier releases at a glance
 
 The per-release narrative is in the [web changelog](https://oculpm.com/changelog) and [CHANGELOG](CHANGELOG.md). Below, one line per theme — many of these screens were removed on 2026-10-28 and in 4.0; the reasons are in [PROMISE.md](docs/PROMISE.md).
 
+- **Old journal entries no longer read as today's truth** (4.17) — `.oculpm/.ignore` keeps past journals out of code search (give the path and they are still found), an entry marked `supersedes` makes `journal_search` send the reversed entry to the back and `journal_read` say so before the body, rules template v23: where a journal and the code disagree, the code is right.
 - **Flags weakened checks, and a keyboard-first new look** (4.15 · 4.16) — a "Weakened" row for skipped tests and swallowed failures, unreported actions and a command ledger, the `Unverified:` line and the `Ocul-Journal:` commit trailer, ⌘E to the next thing to look at, a pre-merge line in Diff, "Continue this conversation" from a journal, and a new look with a 15px body, one ground and keycap hints. 4.16 fixed four small defects; 4.16.1 fixed 78 across the terminal, locks and agent tools.
 - **Words checked against deeds, and a new Today** (4.14) — written commands compared with what the conversation ran, a PR receipt GitHub Action, a heads-up when a sibling conversation touched the file, a Today that opens with the count · the last 7 days · a corner sky, outside weather (off by default), a cooler light theme.
 - **Something developers and AI users can love** (4.13) — "connected" only when this project has an enabled install, `plan_update` for items · decisions · check results, MCP registration for Cursor · Gemini CLI, "since I last looked", keep-awake, five screens that show exceptions first. 4.13.1 cleans up on ⌘Q; 4.13.2 stops the terminal image preview from stuttering.
