@@ -14,14 +14,14 @@ This file holds only what the code cannot tell you. It has a byte budget (`pnpm 
 
 ## Scope
 
-- Six surfaces: Today · Journal · Planner · Diff · Terminal · Settings, plus the start window. A new screen, external integration, long-lived process or listener needs the user's explicit go **and** a named surface it retires.
+- Surfaces: the project map with three sheets on it (Today · Journal · Diff; view ids `today` · `journal` · `diff`), Planner, Terminal, Settings, plus the start window. A new screen, external integration, long-lived process or listener needs the user's explicit go **and** a named surface it retires.
 - A replacement ends by deleting the old path. Before rebuilding anything that looks missing, check `docs/scope-history.md`: it was probably removed for a measured reason.
 - Every screen shows **only the exceptions**; work with evidence folds to one line. No density modes.
 - `docs/PROMISE.md` is what the app promises. Change behaviour and promise in the same PR.
 
 ## Hard limits (tests enforce these)
 
-- **The app calls no LLM and the webview reaches no outside host.** What leaves the machine: the update check, links the user opens, opt-in weather. A new outbound call or child process must be listed in `src-tauri/tests/egress_inventory.rs` or `src-tauri/tests/egress_spawn_ledger.rs`.
+- **The app calls no LLM and the webview reaches no outside host.** What leaves the machine: the update check, links the user opens, finding and picking the map's neighbourhood, opt-in weather. A new outbound call or child process must be listed in `src-tauri/tests/egress_inventory.rs` or `src-tauri/tests/egress_spawn_ledger.rs`.
 - Outside the project the app writes only `~/.claude/themes/ocul.json`. It reads `~/.claude/projects/` for this project's own transcripts and keeps no prompt, reply or command output from them.
 - The app puts a command into the user's shell only on a click, through an environment variable (`src/features/terminal/runPrompt.ts`).
 - The app never decides pass or fail. It shows what a command returned.

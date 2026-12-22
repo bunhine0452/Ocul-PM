@@ -266,7 +266,7 @@ The hero object: a 14px-radius Window Sheet frame with Window lift, a 46px top b
 
 # App UI — 영수증 (Receipt)
 
-Decided 2026-11-04 by the user. It covers every desktop-app surface: Today, Journal, Planner, Diff, Terminal, Settings, the start window, the ⌘K palette, the project list and the dialogs. Tokens live in `src/styles/tokens.css` (light and dark families), the shared pieces in `src/styles/primitives.css` and `src/components/VerdictLine.tsx`. Code comments cite these rules as 「영수증 규칙 N」, so keep the numbering.
+Decided 2026-11-04 by the user. It covers every desktop-app surface: the map and its three sheets (Today, Journal, Changes), Planner, Terminal, Settings, the start window, the ⌘K palette, the project list and the dialogs. Tokens live in `src/styles/tokens.css` (light and dark families), the shared pieces in `src/styles/primitives.css` and `src/components/VerdictLine.tsx`. Code comments cite these rules as 「영수증 규칙 N」, so keep the numbering.
 
 **North star: the app hands you a receipt, not a 「다 됐습니다」.** A receipt is plain, exact and printed by the machine that did the work. It does not celebrate. The one line that is wrong is the one you notice, because nothing else on the paper competes with it. The screen should feel the same: calm, aligned and quiet, with the exception standing out because nothing else is shouting. Quality shows as precision (alignment, weight steps, tabular numerals, consistent truncation), never as ornament.
 
@@ -276,28 +276,40 @@ Decided 2026-11-04 by the user. It covers every desktop-app surface: Today, Jour
 2. **기계 글씨는 고정폭 (Machine text is mono).** Command output, check commands, paths, hashes, versions and clock times are mono with tabular numerals and no ligatures. Anything a person or agent wrote (titles, notes, journal prose) is the sans. Mono is never a costume for "technical".
 3. **채운 단추는 화면에 하나 (One filled button per screen).** It is that screen's next action: 「터미널에서 실행」 on Today and Planner, 「일지 맡기기」 on Diff (only while changes no journal mentions exist), the empty state's one action on Journal (「터미널에서 첫 작업 맡기기」, the same first step Today shows). Verbs keep one meaning: 「맡기기」 is for work Claude turns into something (a journal, a push), and handing Claude a file or an entry to look at is always 「Claude 에게 보내기」. Everything else is a regular or quiet button. 「새 일지」 is a regular button, because agents write journals and writing one by hand is the exception.
 4. **같은 뜻은 같은 모양 (Same meaning, same shape).** There are four status chips: `danger`, `warn`, neutral, and `hairline` (a state name such as 열림 · 내 차례 · 일지에 있음), plus the grey `ok` ✓. No screen invents its own pill. The class was renamed from `outline` because Tailwind's `outline` utility drew a blue ring on it. A verdict looks the same everywhere (`VerdictLine`: mark · last output line · time, with an optional sub line). Rows that open with a status chip align on one chip column (subgrid), so titles start on the same line.
-5. **접힌 것은 숫자로 말한다 (Folded things speak in numbers).** Progress shows as `3/5` in tabular figures, not as bars. Collapsed groups show their count. The planner's progress bars are gone.
+5. **접힌 것은 숫자로 말한다 (Folded things speak in numbers).** Progress shows as `3/5` in tabular figures, not as bars. Collapsed groups show their count.
 6. **움직임은 응답일 때만 (Motion only as a response).** A screen fades in 4px when you switch to it, menus open with a short transition, and the project tint eases when it changes. Nothing loops, pulses or animates on its own, and every motion drops to zero under reduced motion. One-shot entrances must not start invisible while the window is unfocused (`data-app-inactive` exempts them).
+
+### 지도 (Map) — 2026-12-22
+
+Decided by the user on 2026-12-22 (「지도로 가자 지도 진짜 최고다」), then narrowed the same day: 「그냥 랜덤한 지도가 아니라 사용자가 원하는 지역의 위치로」. Plan `project-map-20261222`. It replaces Today's page layout, the journal's two columns, the 「바탕 하나」 ground and the sky. The six rules above stand and keep their numbers.
+
+**The idea.** A project is a neighbourhood you come to know by heart. The ground is a real place the person picked (streets, water, parks and buildings from OpenStreetMap); a folder is a district of it and a file is one real building. A file keeps its building while the project grows, because a map is only useful if you can remember it.
+
+- **땅과 종이 (Land and paper).** Two surfaces, everywhere but the terminal. `.on-land` is the map's own ground (`--map-land`); `.paper` is a white sheet lying on it (`--bg-card`, 12px radius, `--shadow-sheet`). Today, the journal and changes are one sheet over the live map. The planner is two sheets (list, document), settings one, the start window's list one over a still map of the last project's place. Inside a sheet there are no boxes: sections are a name on a hairline and hairline-ruled rows.
+- **칠은 뜻이 있을 때만 (Paint means something).** Rule 1 on the map. Unpainted buildings are quiet greys. Green is a file changed today, red one whose conversation ended on a failed check, amber one no journal or conversation mentions. The second view, 「자주 고치는 곳」, swaps those for three steps of one warm ramp. The map's colours never follow the project accent (`data-accent`); only the land takes the project tint.
+- **핀은 볼 것 (A pin is something to look at).** `Pin` is one shape in the sheet and on the map, so a row and its place read as the same thing. A pin stands on the map only when the row names files. Red, amber and plain carry a dot; a finished visit is green. A pin whose name would cover another keeps the pin and drops the name.
+- **이름표는 겹치지 않는다 (Labels never collide).** Folder names appear when their district is big enough to read and leave when it fills the view; file names come up close. Real place names are limited to rivers, main roads and parks, in their own inks, so they are never mistaken for folders.
+- **판이 넓어지면 지도가 비킨다.** Today's sheet is 400 wide, the journal 520, changes as wide as it can while 300 of map is left. When 300 does not fit, Today stacks under the map (36% above) and the other two cover it. The journal sheet is one column: the list, or the entry you opened, with a way back that names where you came from.
+- **지도는 응답으로만 움직인다.** Rule 6. The camera moves when you drag, zoom, pick a row or a file, or change the place, 420ms eased and instant under reduced motion. Nothing on the map moves by itself.
+- **출처 (Credit).** Wherever a map is drawn, `MapCredit` stands on it: © OpenMapTiles · OpenStreetMap contributors. It is a licence term, not decoration.
+- **Tokens.** `--map-*` in `src/styles/tokens.css`, one set for light and one for dark. Canvas code reads them through `paint.readPalette`; no colour is written in `features/map`.
 
 ### 원장 (Ledger) — 2026-12-05
 
-Decided by the user after a 44-screenshot critique (plan `trend-gap-20261205`, decision `ledger-not-cards`). The six rules stand; these say how they are drawn.
+Decided by the user after a 44-screenshot critique (plan `trend-gap-20261205`). What still stands:
 
-- **면은 예외에만 (Surface only for exceptions).** Rule 1, extended from colour to surface. On Today a section is a name on a strong hairline with hairline-ruled rows under it: no box, no fill, no shadow. Only a section that holds a row a person must look at (and the first-run steps) rises onto a sheet (`--bg-card`, radius, shadow). On a calm day the screen has no boxes at all. The sheet grows outward, so its text stays on the same vertical line as the flat sections.
-- **오늘 한 일 is a ledger.** Time · title · ✓ · file count in fixed columns, closed by a total line on a strong hairline (`proven/judged` and the file sum, tabular). Rule 5: the day speaks in numbers.
-- **The plan is an outline, not a board.** One column, top to bottom. A phase is its name and `n/m` on a strong hairline; items are hairline-ruled rows. The two-column grid of boxed phases with tinted header strips is gone.
+- **The plan is an outline, not a board.** One column, top to bottom. A phase is its name and `n/m`; items are hairline-ruled rows.
 - **A diff line is tinted lightly; the number column says the kind.** Line grounds are faint (`--diff-add-bg` · `--diff-del-bg`), the gutter carries the stronger step (`--diff-*-word`). A file that is wholly added or wholly removed gets no line ground at all: every line would say the same thing.
-- **One content anchor per screen, chrome unchanged.** The toolbar stays 44px and its title 14px. The first line of the content is one step larger (Today's date at `--fs-6`, bold); the journal and plan titles already were.
-- **Key hints are keys.** `components/KeyHints` draws the i18n hint line with each key as a `.kbd` and its meaning in grey, pinned to the bottom of the window on Today. Hit areas are at least 24px (segment items, text links, plan boxes) without changing how large they look.
+- **Key hints are keys.** `components/KeyHints` draws the i18n hint line with each key as a `.kbd` and its meaning in grey, on the bottom line of the sheet it belongs to. Hit areas are at least 24px (segment items, text links, plan boxes) without changing how large they look.
 
-### 예보 2판 — 숫자 말 · 키캡 · 바탕 하나 (2026-12-13)
+### 예보 2판 — 숫자 말 · 키캡 (2026-12-13)
 
-Decided by the user on 2026-12-13 (「시안 맘에들어 진행해」) after the developer-tool survey of plan `dev-bench-20261212`. Plan `sky-redesign-20261206`, decision `numbers-keycaps-one-ground`; mockup artifact `VRv6Uk6qVwLbUszbwA9ngQ`. The six rules above stand and keep their numbers. The 「예보」 structure (one current value, the last seven days, an alert line that stands only on a failure) becomes one kit for all five screens. The sky stays a decoration in Today's corner only.
+Decided by the user on 2026-12-13 (「시안 맘에들어 진행해」) after the developer-tool survey of plan `dev-bench-20261212`. Plan `sky-redesign-20261206`, decision `numbers-keycaps-one-ground`; mockup artifact `VRv6Uk6qVwLbUszbwA9ngQ`. The six rules above stand and keep their numbers. 지도 replaced its ground, its weekly forecast and the sky; the kit below stays.
 
-- **숫자 말 (Numbers, not weather words).** States are counted, not described: 「실패 1 · 질문 1 · 일지 없음 2」, never 「볼 것 · 구름」. The sky never names a state.
-- **바탕 하나 (One ground).** Every screen, the top bar, the list column, the document and the terminal header sit on one ground. A journal or plan document no longer flips to white paper. Paper rises only under what floats (the opened exception on Today, an exception sheet, dialogs, menus). The sunk surface is for search fields, machine panels, the selected row and neutral chips. Boxes are for exceptions only (원장 「면은 예외에만」).
-- **One section head.** `.sec-head`: 36px, name 15/700, count right after it in mono (`.sec-head-count`), an optional right-hand note (`.sec-head-end`), a hairline under it. The strong hairline is kept for the ledger's total line, which closes a list rather than opening one. This replaces 원장's 「a name on a strong hairline」 for section heads.
-- **키캡 (Keycaps).** `.kbd` is a cap: top face, 1px edge, a 2px skirt underneath, 4px radius, 20px tall, 12px mono, no gloss. One cap per key: ⌘E is two caps (`keyCaps` / `KeyCaps` in `components/KeyHints`). Inside the filled button a cap has no face of its own, only an edge and skirt in the button's text colour at 40%. The key-hint line (`KeyHints`) is a 40px bar at the bottom of the screen with a hairline above it. With `globals` its right end carries the two keys that work everywhere, 「⌘E 다음 볼 것 · ⌘K 모든 동작」.
+- **숫자 말 (Numbers, not mood words).** States are counted, not described: 「실패 1 · 질문 1 · 일지 없음 2」.
+- **The sunk surface** (`--bg-inset`) is for search fields, machine panels, the selected row and neutral chips.
+- **One section head.** `.sec-head`: 36px, name 15/700, count right after it in mono (`.sec-head-count`), an optional right-hand note (`.sec-head-end`), a hairline under it.
+- **키캡 (Keycaps).** `.kbd` is a cap: top face, 1px edge, a 2px skirt underneath, 4px radius, 20px tall, 12px mono, no gloss. One cap per key: ⌘E is two caps (`keyCaps` / `KeyCaps` in `components/KeyHints`). Inside the filled button a cap has no face of its own, only an edge and skirt in the button's text colour at 40%. The key-hint line (`KeyHints`) is a 40px bar at the bottom of its sheet with a hairline above it. With `globals` its right end carries the two keys that work everywhere, 「⌘E 다음 볼 것 · ⌘K 모든 동작」.
 - **Buttons.** One filled button per screen (rule 3), 32px. Everything else is a quiet button (`.btn.quiet`, 30px): no border, fill or shadow, body-colour text, a faint fill on hover, a stronger one while pressed, and the focus ring from the keyboard. Bordered toolbar buttons move into ⌘K actions.
 - **Machine text.** Latin is the bundled JetBrains Mono (`src/assets/fonts/JetBrainsMono-latin.woff2`, OFL 1.1, the face 'JetBrains Mono Latin'). Hangul inside it is Pretendard ('Pretendard Hangul', a `unicode-range` face), so a Korean phrase in a check line reads at the body's rhythm. Symbols outside the Latin subset (→ ✓ ⌘) fall to the OS mono. Both are app files, so the three OSes show one face. The terminal keeps Menlo + 'D2Coding Term' for its 2:1 grid.
 
@@ -305,8 +317,8 @@ Decided by the user on 2026-12-13 (「시안 맘에들어 진행해」) after th
 
 | Role | Token | Light | Dark |
 |---|---|---|---|
-| Ground (all five screens) | `--bg-content` = `--bg-window` = `--bg-sidebar` | `#f4f7f5` | `#141a18` |
-| Paper (what floats) | `--bg-card` | `#ffffff` | `#1c2421` |
+| Ground (top bar, terminal) | `--bg-content` = `--bg-window` = `--bg-sidebar` | `#f4f7f5` | `#141a18` |
+| Paper (sheets, dialogs, menus) | `--bg-card` | `#ffffff` | `#1c2421` |
 | Sunk | `--bg-inset` | `#e8eeea` | `#252e2a` |
 | Ink / secondary | `--text` / `--text-2` | `#0f1f19` / `#4f5e57` | `#e7ede9` / `#9daba4` |
 | Hairline / strong hairline | `--sep` / `--sep-strong` | `#dce4e0` / `#c3cec8` | `#2b3531` / `#3d4944` |
@@ -321,7 +333,7 @@ The waiting colours sit ΔE 0.01 from the mockup's `#835600` / `#efc060`. That k
 
 | | Values |
 |---|---|
-| Type in use | 13 machine text and secondary · 15 body (`--fs-body`) · 17 opened exception and document subheads · 22 document title (`--fs-8`, was 20) · Today's big number 84/200. 14 is the top bar's chrome only. |
+| Type in use | 13 machine text and secondary · 15 body (`--fs-body`) · 17 opened exception and document subheads · 22 document title (`--fs-8`, was 20). 14 is the top bar's chrome only. 12 is for the map's pin numbers and credit. |
 | Line height | 1.4 one line (`--lh-line`, the shell default) · 1.65 prose (`--lh-prose`) · 1.3 titles (`--lh-tight`) · 1.75 machine panels (`--lh-machine`) |
 | Spacing | 4 · 8 · 12 · 16 · 24 · 40 |
 | Radius | 12 paper (`--radius-l`) · 8 machine panel, menu (`--radius-m`) · 6 button, tab, chip (`--radius-s`) · 4 keycap (`--radius-xs`) |
@@ -331,7 +343,7 @@ The waiting colours sit ΔE 0.01 from the mockup's `#835600` / `#efc060`. That k
 
 - It stands only for a failure (the last check command of a live plan is ✗) or a block (a `[!]` item). Questions, waiting sessions and unverified journals never raise it. The tab counts carry those.
 - One 36px line: ✕ and the counts (failures per plan, blocks per item), then the lead case's place and result line in mono, then the time. On the right is 「그리로 가기」 with ⌘E keycaps. The button goes to that case by the same path as ⌘E, so the next ⌘E continues after it.
-- It does not stand on a screen that already says it. Today's head and opened exception say it, and Diff's 「합치기 전 점검」 line does too. The band appears on Journal, Planner, Terminal and Settings.
+- It does not stand over the map: the pins and the count on the 「오늘」 tab already say it. The band appears on Planner, Terminal and Settings.
 - No motion: it appears and disappears with the data (rule 6).
 
 **How it relates to 「색은 예외에만」 (rule 1).** The band is rule 1 applied to the window chrome. Red reaches the frame only because something failed or is blocked. A calm project has no band, and amber states never raise one. The band's tint is the exception's own surface, not decoration: it is the only coloured strip in the app, and only `--danger-*` may fill it. The accent still fills only the one filled button and focus. Passing stays grey.
