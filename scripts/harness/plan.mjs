@@ -83,6 +83,10 @@ export function buildPlan({ fx, outDir, base, only }) {
   // 예외가 있는 날(Claude 기다림 · 질문 · 판정 실패)
   add("50-exceptions-today-light", "wait=1&fail=1&theme=light", "today");
   add("50-exceptions-today-dark", "wait=1&fail=1&theme=dark", "today", { dark: true });
+  add("52-lag-today-light", "lag=1&theme=light", "today");
+  add("52-lag-settings-light", "lag=1&theme=light", "settings", { h: 1100 });
+  add("52-lag-settings-dark-en", "lag=1&lang=en&theme=dark", "settings", { dark: true, h: 1100 });
+  add("52-lag-start-settings-light", "start=1&lag=1&theme=light", undefined, { h: 1100, steps: [`document.querySelector('button[aria-label="설정"]')?.click(); "ok"`, { wait: 1200 }] });
   add("51-exceptions-planner-light", "wait=1&fail=1&theme=light", "planner");
 
   // ⌘K 팔레트

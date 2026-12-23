@@ -2,7 +2,7 @@
 //
 // 목록·폴더 고르기·등록·목록에서 빼기·최근 활동 집계, 그리고 이 프로젝트의 규칙
 // 파일(AGENTS.md 템플릿) 판 상태. 시작 창과 설정 「이 프로젝트」가 쓴다.
-import { commands, events, type HomeBrief, type Project, type VscodeColorOutcome } from "@/lib/bindings";
+import { commands, events, type CaughtUp, type HomeBrief, type Project, type ProjectLag, type VscodeColorOutcome } from "@/lib/bindings";
 import { call, subscribe } from "./invoke";
 
 /** 규칙 파일 판 차이 — `from` 이 디스크, `to` 가 앱이 든 판(또는 그 반대, 아래 참고). */
@@ -55,6 +55,12 @@ export const projectsApi = {
   /** 규칙 파일을 앱이 든 판으로 올리고 어댑터(AGENTS.md 등)를 다시 맞춘다. */
   applyTemplateUpgrade: (projectId: number): Promise<unknown> =>
     call("oculpm_agents_apply_master_upgrade", commands.oculpmAgentsApplyMasterUpgrade(projectId)),
+
+  /** 규칙이나 플러그인이 이 앱의 판보다 뒤처진 프로젝트들 — 추적하는 모든 프로젝트에서 (읽기만). */
+  behind: async (): Promise<ProjectLag[]> => (await call("projects_behind", commands.projectsBehind())) ?? [],
+
+  /** 뒤처진 규칙을 모두 올리고 앱이 흘린 임시 파일을 걷는다. 사람이 고친 규칙은 둔다. */
+  catchUp: (): Promise<CaughtUp[]> => call("projects_catch_up", commands.projectsCatchUp()),
 
   /** 일지가 새로 섰다 — 시작 창이 「첫 일지가 오면 그 프로젝트로 넘어간다」를 듣는다. */
   onJournalAdded: (cb: (projectId: number) => void): Promise<() => void> =>

@@ -16,6 +16,7 @@ import type {
   JournalEntrySummary,
   JournalMissingSignal,
   PlanVerdict,
+  ProjectLag,
   RulesHealth,
   ClaudeBlocked,
   ClaudeQuestion,
@@ -27,6 +28,7 @@ import type {
   WeakenedFile,
   WeakenedKind,
 } from "@/lib/bindings";
+import { canCatchUp } from "@/lib/catchUp";
 
 // 일지 하나의 검증 상태는 일지 화면과 한 정의다(`oculpm/evidenceState` — 영수증 규칙 4). 예전엔 여기에
 // 같은 판정의 두 번째 벌(`evidenceOf`)이 있어 오늘과 일지가 같은 일지를 다른 낱말로 불렀다.
@@ -55,8 +57,10 @@ export type TodayException =
   | { kind: "decision"; key: string; planId: string; planTitle: string; items: DigestItem[] }
   /** 매 대화에 실리는 규칙을 다시 볼 때 — 크다 · 없는 파일을 가리킨다 · 처음 보는 모델 (`rules_health.rs`). */
   | { kind: "rules"; key: string; health: RulesHealth }
-  /** 플러그인과 앱의 판이 어긋남 — `ahead` 면 플러그인이 앱보다 새 판이라 올릴 것은 앱이다. */
-  | { kind: "plugin"; key: string; installed: string; bundled: string; ahead: boolean };
+  /** 규칙이나 플러그인이 앱보다 옛 판인 프로젝트들(이 프로젝트 포함) — 한 번에 맞춘다 (`lib/catchUp.ts`). */
+  | { kind: "lag"; key: string; lags: ProjectLag[] }
+  /** 플러그인이 앱보다 새 판 — 올릴 것은 앱이다. */
+  | { kind: "plugin"; key: string; installed: string; bundled: string };
 
 export type ExceptionKind = TodayException["kind"];
 
@@ -79,6 +83,7 @@ export const EXCEPTION_ORDER: readonly ExceptionKind[] = [
   "blocked",
   "decision",
   "rules",
+  "lag",
   "plugin",
 ];
 
@@ -90,8 +95,10 @@ export interface ExceptionInput {
   unrecorded: readonly string[] | null;
   /** 오늘 일지 없이 끝난 대화 신호. `null` = 모름. */
   silent: readonly JournalMissingSignal[] | null;
-  /** 이 프로젝트의 플러그인이 앱의 판과 어긋날 때만 — 낮거나(`ahead: false`) 높거나(`ahead: true`). */
-  plugin: { installed: string; bundled: string; ahead?: boolean } | null;
+  /** 이 프로젝트의 플러그인이 앱보다 새 판일 때만. */
+  plugin: { installed: string; bundled: string } | null;
+  /** 앱보다 뒤처진 프로젝트들 — 맞출 수 있는 곳이 있을 때만 줄이 된다. */
+  lags?: readonly ProjectLag[];
   /** 방금 「확인함」을 눌러 응답을 기다리는 일지 — 다시 읽기 전에 목록에서 뺀다. */
   verifiedLocally?: ReadonlySet<string>;
   /** 이 창의 터미널 세션 — 안의 프로그램이 내 손을 기다리는 것만 줄이 된다(OSC 7501 blocked). */
@@ -216,9 +223,12 @@ export function buildExceptions(input: ExceptionInput): TodayException[] {
   if (input.rules && input.rules.reasons.length > 0) {
     out.push({ kind: "rules", key: "rules", health: input.rules });
   }
+  const lags = (input.lags ?? []).filter(canCatchUp);
+  if (lags.length > 0) {
+    out.push({ kind: "lag", key: "lag", lags });
+  }
   if (input.plugin) {
-    const { installed, bundled, ahead = false } = input.plugin;
-    out.push({ kind: "plugin", key: "plugin", installed, bundled, ahead });
+    out.push({ kind: "plugin", key: "plugin", ...input.plugin });
   }
   return out;
 }
@@ -273,8 +283,8 @@ export function splitExceptions(list: readonly TodayException[]): TodaySplit {
 /** 빨강으로 세는 행 — 확인 명령 실패(계획 · 대화) · 막힌 항목. 탭의 수와 하늘의 비가 같은 목록을 본다. */
 export const RED_KINDS: ReadonlySet<string> = new Set(["verdict", "redEnd", "blocked"]);
 
-/** 수에 넣지 않는 행 — 플러그인 새 판 · 규칙 다시 보기처럼 지금 손댈 일이 아닌 것. */
-const NEUTRAL_KINDS: ReadonlySet<string> = new Set(["plugin", "rules"]);
+/** 수에 넣지 않는 행 — 플러그인 새 판 · 규칙 다시 보기 · 뒤처진 프로젝트처럼 지금 손댈 일이 아닌 것. */
+const NEUTRAL_KINDS: ReadonlySet<string> = new Set(["plugin", "rules", "lag"]);
 
 /**
  * 「먼저 볼 것」 의 수가 세는 행 (11-23) — 오늘 카드 머리와 윗줄 탭 배지가 이 한 규칙으로 센다. 예전엔 머리는 플러그인

@@ -297,6 +297,8 @@ use crate::commands::{
     plan_reopen,
     project_attention,
     project_map,
+    projects_behind,
+    projects_catch_up,
     // Osaurus 라운드 Phase 4 — 테마 파일화 · 프로젝트 바인딩
     quick_look_file,
     read_project_file,
@@ -382,6 +384,8 @@ fn build_specta_builder() -> Builder<tauri::Wry> {
             rules_health,
             rules_reviewed,
             project_map,
+            projects_behind,
+            projects_catch_up,
             map_day,
             map_file,
             map_region,

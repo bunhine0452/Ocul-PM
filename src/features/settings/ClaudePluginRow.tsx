@@ -4,8 +4,8 @@
  * 11-23 (#plugin-detect-false-positive): 예전엔 마켓플레이스만 더했거나 다른 프로젝트에만 깔았어도 「연결됨」 이었다.
  * 이제 상태는 오늘의 첫 걸음 · 계획 빈 화면과 같은 판정(`pluginConnection`)이고, 상태마다 붙여 넣을 명령이
  * 다르다(마켓만 더한 사람에게 마켓 줄을 다시 주지 않는다). 연결됐어도 판이 어긋나면 말한다 — 플러그인이 옛
- * 판이면 올릴 명령을, 앱이 옛 판이면(#plugin-ahead-of-app) 업데이트 칸으로 가는 단추를. 다른 프로젝트의 옛 판
- * 수는 이 프로젝트의 고칠 것이 아니라 흐린 한 줄이다(#plugin-skew-visible-to-agent).
+ * 판이면 올릴 명령을, 앱이 옛 판이면(#plugin-ahead-of-app) 업데이트 칸으로 가는 단추를. 다른 프로젝트의 옛 판은
+ * 바로 아래 「모든 프로젝트」 줄이 이름으로 보이고 한 번에 맞춘다(`CatchUpRow`, 12-23).
  */
 import { useEffect, useState } from "react";
 
@@ -120,11 +120,9 @@ export function ClaudePluginRow({ tick }: { tick: number }) {
       </>
     );
 
-  const others = v && v.other_behind > 0 ? t("prefs.agents.otherBehind", { n: v.other_behind }) : null;
   return (
     <PrefsRow label={label} meta={t("prefs.agents.claudeMeta")} actions={actions}>
       {body}
-      {others ? <span className="prefs-dim">{others}</span> : null}
     </PrefsRow>
   );
 }

@@ -34,7 +34,6 @@ function status(over: Partial<ClaudePluginStatus> = {}): ClaudePluginStatus {
     bundled_version: "4.12.1",
     behind: false,
     ahead: false,
-    other_behind: 0,
     app_reachable: true,
     ...over,
   };
@@ -81,12 +80,11 @@ describe("pluginConnection — one verdict for Today, Settings and the empty pla
     expect(versionBelow("0120fb83", "4.12.0")).toBe(false);
   });
 
-  it("the plugin row says which side to update", () => {
+  it("the plugin row is only for an app older than the plugin", () => {
     const base = { entries: [], digest: { plans: [], needs_user: [], blocked: [], journal_plan: [] }, unrecorded: [], silent: [] };
-    expect(buildExceptions({ ...base, plugin: { installed: "4.12.0", bundled: "4.11.0", ahead: true } })).toEqual([
-      { kind: "plugin", key: "plugin", installed: "4.12.0", bundled: "4.11.0", ahead: true },
+    expect(buildExceptions({ ...base, plugin: { installed: "4.12.0", bundled: "4.11.0" } })).toEqual([
+      { kind: "plugin", key: "plugin", installed: "4.12.0", bundled: "4.11.0" },
     ]);
-    expect(buildExceptions({ ...base, plugin: { installed: "4.3.0", bundled: "4.12.1" } })[0]).toMatchObject({ ahead: false });
   });
 });
 
@@ -182,23 +180,11 @@ describe("first steps — connected means connected here", () => {
 });
 
 describe("the drift row", () => {
-  it("an old plugin copies the same shell command as Settings and says to restart Claude", async () => {
-    const writeText = vi.fn(async () => {});
-    Object.assign(navigator, { clipboard: { writeText } });
-    fx.plugin = status({ installed_version: "4.3.0", behind: true });
-    renderToday();
-    const copy = await screen.findByRole("button", { name: t("today.pluginDrift.copy") });
-    expect(screen.getAllByText(CLAUDE_PLUGIN_UPDATE[0]).length).toBeGreaterThan(0);
-    fireEvent.click(copy);
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(CLAUDE_PLUGIN_UPDATE.join("\n")));
-  });
-
   it("a plugin newer than the app sends you to the app update, not a plugin command", async () => {
     fx.plugin = status({ installed_version: "4.13.0", ahead: true });
     const { onNavigate } = renderToday();
     // 판 번호는 기계 글씨라 제목이 조각으로 나뉜다 — 줄의 이름으로 찾는다.
     await screen.findByRole("listitem", { name: new RegExp(t("today.pluginDrift.aheadTitle", { installed: "4.13.0", bundled: "4.12.1" }).replace(/[().]/g, "\\$&")) });
-    expect(screen.queryByRole("button", { name: t("today.pluginDrift.copy") })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: t("today.pluginDrift.checkUpdate") }));
     expect(onNavigate).toHaveBeenCalledWith("settings");
   });

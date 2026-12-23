@@ -325,6 +325,33 @@ async fn master_upgrade_detected_and_applied() {
     assert!(!root.join(".oculpm/agents/discussion-spec.md").exists());
 }
 
+/// 원본을 올릴 때는 백업하지 않는다 — 앞서 사람이 고쳐 둔 `.bak` 이 살아남는다.
+#[tokio::test]
+async fn upgrading_an_original_keeps_the_older_edited_backup() {
+    let dir = setup();
+    let root = dir.path();
+    let bak = root.join(".oculpm/agents/_template.md.bak");
+    std::fs::write(&bak, "사람이 고쳤던 판").unwrap();
+    std::fs::write(master_path(root), include_str!("fixtures/master_ko_v20.md")).unwrap();
+
+    upgrade_master(root).expect("upgrade");
+    assert!(master_upgrade_available(root).is_none());
+    assert_eq!(std::fs::read_to_string(&bak).unwrap(), "사람이 고쳤던 판");
+}
+
+/// 규칙 판을 올리면 지문 표에 새 원본을 더한다 — 빠뜨리면 다음 판에서 모든 프로젝트가 「직접 고친 규칙」 이 된다.
+#[test]
+fn shipped_masters_lists_the_embedded_ones() {
+    for (lang, text) in [("ko", MASTER_KO), ("en", MASTER_EN)] {
+        assert!(
+            is_shipped_master(text),
+            "templates/shipped_masters.txt 에 이 줄을 더하세요: {} v{} {lang}",
+            blake3::hash(text.replace("\r\n", "\n").as_bytes()).to_hex(),
+            template_version(text)
+        );
+    }
+}
+
 // ─── sync_active — six matrix cases per PR2 §3 ─────────────────────────
 
 /// (PR2 §3 #1) active = ["cursor", "claude-code"] → overwrite file +

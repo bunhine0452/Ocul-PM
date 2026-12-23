@@ -251,7 +251,7 @@ beforeEach(() => {
   fx.unrecorded = [];
   fx.compareFails = false;
   fx.missing = [];
-  fx.plugin = { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: false, installed_version: "4.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" } satisfies ClaudePluginStatus;
+  fx.plugin = { state: "connected", ahead: false, app_reachable: true, installed: true, behind: false, installed_version: "4.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" } satisfies ClaudePluginStatus;
   fx.sessions = [];
   fx.terms = [];
   fx.hookWaiting = [];
@@ -348,7 +348,7 @@ describe("확인할 것 — 종류와 순서", () => {
     });
     fx.unrecorded = ["src/a.ts", "src/b.ts"];
     fx.missing = [{ ts: new Date().toISOString(), session_id: "conv-1234567890", segments: 1 } satisfies JournalMissingSignal];
-    fx.plugin = { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: true, installed_version: "3.3.0", bundled_version: "4.0.0", path: "/p", scope: "project" } satisfies ClaudePluginStatus;
+    fx.plugin = { state: "connected", ahead: true, app_reachable: true, installed: true, behind: false, installed_version: "4.1.0", bundled_version: "4.0.0", path: "/p", scope: "project" } satisfies ClaudePluginStatus;
     renderToday();
 
     // 모든 행이 핀에서 시작하고, 아래 글이 상태 이름으로 시작한다(12-22).
@@ -373,7 +373,7 @@ describe("확인할 것 — 종류와 순서", () => {
     // 판정 실패 행은 결과 끝 줄(에이전트의 말이 아니라)을 보여 준다.
     expect(within(card).getByText(/2 failed, 418 passed/)).toBeInTheDocument();
     expect(within(card).getByText(t("today.check.unrecordedTitle", { n: 2 }))).toBeInTheDocument();
-    expect(within(card).getByTitle(/3\.3\.0 → 4\.0\.0/).querySelectorAll(".mono")).toHaveLength(2); // 판 번호 둘은 기계 글씨
+    expect(within(card).getByTitle(/4\.0\.0 → 4\.1\.0/).querySelectorAll(".mono")).toHaveLength(2); // 판 번호 둘은 기계 글씨
   });
 
   it("앱 안 터미널의 Claude 가 내 손을 기다리면 맨 위 한 줄 — 누르면 그 세션의 터미널로", async () => {

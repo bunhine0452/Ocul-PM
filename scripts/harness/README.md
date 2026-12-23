@@ -38,7 +38,7 @@ Chrome 은 시스템 것을 쓴다(`CHROME_PATH` 로 지정). 한 바퀴 약 4�
 
 ## URL 인자 (`harness.html?…`)
 
-`theme=dark|light` · `lang=en|ko` · `start=1`(시작 창) · `empty=1`(새 프로젝트) · `wait=1`(Claude 기다림 + 질문) · `fail=1`(맨 위 계획 판정 ✗) · `pc=blue…`(프로젝트 색) · `map=small|empty|fail`(파일 40개 · 없음 · 동네를 못 읽음) · `find=offline`(동네 찾기가 막힘) · `accent=` · `now=<ISO>` · `keep=1`.
+`theme=dark|light` · `lang=en|ko` · `start=1`(시작 창) · `empty=1`(새 프로젝트) · `wait=1`(Claude 기다림 + 질문) · `fail=1`(맨 위 계획 판정 ✗) · `lag=1`(옛 규칙 · 플러그인을 쓰는 프로젝트들) · `pc=blue…`(프로젝트 색) · `map=small|empty|fail`(파일 40개 · 없음 · 동네를 못 읽음) · `find=offline`(동네 찾기가 막힘) · `accent=` · `now=<ISO>` · `keep=1`.
 화면 이동: `window.dispatchEvent(new CustomEvent("oculpm:set-view", {detail: "diff"}))`, 항목 열기: `oculpm:open-entity` `{kind:"journal"|"plan", id}`.
 
 ## 새 명령이 생기면

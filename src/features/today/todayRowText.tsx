@@ -13,7 +13,7 @@ import { stripUserTag } from "@/features/planner/planMeta";
 import { sessionWord } from "@/features/terminal/status";
 import { receiptTitle } from "@/features/oculpm/receiptModel";
 import { kindsLabel } from "@/features/oculpm/ReceiptFacts";
-import { CLAUDE_PLUGIN_UPDATE } from "@/lib/agentCommands";
+import { lagLine } from "@/lib/catchUpText";
 import { formatBytes } from "@/lib/format";
 import { whenLabel } from "@/lib/whenLabel";
 import { Pin } from "@/features/map/Pin";
@@ -45,6 +45,7 @@ export const PILL: Record<ChipKind, { key: I18nKey; tone: string }> = {
   silent: { key: "today.chip.noJournal", tone: "warn" },
   blocked: { key: "today.check.kind.blocked", tone: "danger" },
   rules: { key: "today.check.kind.rules", tone: "" },
+  lag: { key: "today.check.kind.lag", tone: "" },
   plugin: { key: "today.check.kind.plugin", tone: "" },
 };
 
@@ -309,23 +310,22 @@ export function useRowText(ex: TodayException): RowText {
         metaTitle: ex.items.map((it) => `#${it.item_id}`).join(" "),
       };
     }
+    case "lag": {
+      const [first, ...rest] = ex.lags;
+      const names = rest.length > 0 ? t("today.check.moreFiles", { first: first.name, n: rest.length }) : first.name;
+      return {
+        title: t("lag.title", { n: ex.lags.length }),
+        meta: metaLine([names, t("lag.meta")]),
+        metaTitle: ex.lags.map((l) => `${l.name} — ${lagLine(t, l)}`).join("\n"),
+      };
+    }
     case "plugin": {
       // 판 번호는 기계 글씨다(영수증 규칙 2) — 문장은 본문 서체, 두 번호만 고정폭.
       // 플러그인이 앱보다 새 판이면(11-23 #plugin-ahead-of-app) 올릴 것은 앱이다 — 새 스킬 · 훅이 옛 앱의 기록
       // 도구를 부르고, 옛 도구는 모르는 칸을 조용히 버린다. 붙여 넣는 명령은 터미널에 넣는 셸 명령 한 모양이다.
-      if (ex.ahead) {
-        const title = t("today.pluginDrift.aheadTitle", { installed: ex.installed, bundled: ex.bundled });
-        const meta = t("today.pluginDrift.aheadMeta");
-        return { title, titleNode: monoPart(title, ex.bundled, ex.installed), meta, metaTitle: meta };
-      }
-      const title = t("today.pluginDrift.title", { installed: ex.installed, bundled: ex.bundled });
-      const why = t("today.pluginDrift.behindMeta");
-      return {
-        title,
-        titleNode: monoPart(title, ex.installed, ex.bundled),
-        meta: metaLine([why, mono(CLAUDE_PLUGIN_UPDATE[0])]),
-        metaTitle: `${why}\n${CLAUDE_PLUGIN_UPDATE[0]}`,
-      };
+      const title = t("today.pluginDrift.aheadTitle", { installed: ex.installed, bundled: ex.bundled });
+      const meta = t("today.pluginDrift.aheadMeta");
+      return { title, titleNode: monoPart(title, ex.bundled, ex.installed), meta, metaTitle: meta };
     }
   }
 }

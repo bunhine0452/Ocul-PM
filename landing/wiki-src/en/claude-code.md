@@ -25,7 +25,7 @@ Two lines inside the terminal `claude`:
 ```
 
 :::tip
-The same commands sit in the app under **Settings → Agents** with copy buttons. When the installed version is older than the app, that spot and Today hand you the update command.
+The same commands sit in the app under **Settings → Agents** with copy buttons. When projects are on an older version than the app, "Update all" there and in Today brings their rules and plugin up to date in one click; the plugin command runs in the in-app terminal.
 :::
 
 Once installed:

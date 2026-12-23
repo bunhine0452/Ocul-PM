@@ -34,6 +34,7 @@ import { claudeInstallApi, hooksApi } from "@/api/claudeSurface";
 import { toAppError } from "@/api/invoke";
 import { oculpmApi } from "@/api/oculpm";
 import { planApi } from "@/api/plan";
+import { projectsApi } from "@/api/projects";
 import { receiptsApi } from "@/api/receipts";
 import type { TermInfo } from "@/api/terminal";
 import { redEnds } from "@/features/oculpm/receiptModel";
@@ -53,6 +54,7 @@ import type {
   JournalEntrySummary,
   JournalMissingSignal,
   LocalOnly,
+  ProjectLag,
   ConversationReceipt,
   ConversationReceipts,
   RulesHealth,
@@ -78,6 +80,8 @@ interface Values {
   local: LocalOnly | null;
   arrived: Arrived | null;
   plugin: ClaudePluginStatus | null;
+  /** 앱보다 뒤처진 프로젝트들 — 이 프로젝트만이 아니라 추적하는 전부 (12-23). */
+  lags: ProjectLag[];
   waiting: ClaudeWaiting[];
   questions: ClaudeQuestion[];
   /** 자동 모드가 막은 행동 (11-22). */
@@ -114,22 +118,22 @@ type TodayState = { [K in Key]: Slot<Values[K]> } & {
   verified: ReadonlyMap<string, number>;
 };
 
-const ALL_KEYS: readonly Key[] = ["brief", "digest", "unrecorded", "silent", "team", "local", "arrived", "plugin", "waiting", "questions", "blocked", "unseen", "weakened", "actions", "trail"];
+const ALL_KEYS: readonly Key[] = ["brief", "digest", "unrecorded", "silent", "team", "local", "arrived", "plugin", "lags", "waiting", "questions", "blocked", "unseen", "weakened", "actions", "trail"];
 /** 날이 바뀌면 비우고 다시 읽는 것. */
 const DAY_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "arrived", "weakened"];
 const JOURNAL_KEYS: readonly Key[] = ["brief", "unrecorded", "silent", "team", "local", "arrived", "unseen", "weakened", "actions", "trail"];
 const PLAN_KEYS: readonly Key[] = ["digest", "local"];
 /** 「다시 시도」 — 다 다시 읽는다(플러그인도: 설치하고 와서 누르는 단추다). */
 const REFRESH_KEYS: readonly Key[] = ALL_KEYS;
-const PLUGIN_KEYS: readonly Key[] = ["plugin"];
+const PLUGIN_KEYS: readonly Key[] = ["plugin", "lags"];
 /** 창으로 돌아올 때 — 바깥 터미널에서 일하는 동안 앱이 못 들은 것. */
-const WAKE_KEYS: readonly Key[] = ["plugin", "trail"];
+const WAKE_KEYS: readonly Key[] = ["plugin", "lags", "trail"];
 
 const EMPTY_SLOT: Slot<never> = { value: undefined, settled: false, error: null, okAt: null };
 
 function emptyState(): TodayState {
   const e = EMPTY_SLOT;
-  return { brief: e, digest: e, unrecorded: e, silent: e, team: e, local: e, arrived: e, plugin: e, waiting: e, questions: e, blocked: e, unseen: e, weakened: e, actions: e, trail: e, verified: new Map() };
+  return { brief: e, digest: e, unrecorded: e, silent: e, team: e, local: e, arrived: e, plugin: e, lags: e, waiting: e, questions: e, blocked: e, unseen: e, weakened: e, actions: e, trail: e, verified: new Map() };
 }
 
 type Loader<T> = (projectId: number, workday: string | null) => (() => Promise<T>) | null;
@@ -181,6 +185,8 @@ const LOADERS: { [K in Key]: Loader<Values[K]> } = {
     if (s == null && ENTRIES.get(pid)?.store.get().plugin.value) throw new Error("plugin status unavailable");
     return s;
   },
+  // 다른 프로젝트의 폴더도 읽는다 — 못 읽거나 늦어도 이 줄만 안 선다(오늘 화면은 이 답을 기다리지 않는다).
+  lags: () => () => projectsApi.behind().catch(() => []),
   unseen: (pid) => () => hooksApi.claimsUnseen(pid, 2),
   actions: (pid) => () => hooksApi.actionsUnreported(pid, 2),
   // 규칙 점검이 실패하면 그 줄만 안 선다. 영수증을 못 읽으면 앞 값을 둔다(`settle`).
@@ -350,11 +356,10 @@ export function __resetTodayStoreForTests(): void {
   ENTRIES.clear();
 }
 
-/** 플러그인과 앱의 판이 어긋남. `ahead` 면 플러그인이 앱보다 새 판이다(앱을 올린다). */
+/** 플러그인이 앱보다 새 판이다 — 앱을 올린다. 옛 판이면 `lags` 가 말한다. */
 export interface PluginDrift {
   installed: string;
   bundled: string;
-  ahead: boolean;
 }
 
 export interface TodayData {
@@ -366,7 +371,7 @@ export interface TodayData {
   /** 일지 없는 파일. `null` = 모름. */
   unrecorded: string[] | null;
   silent: JournalMissingSignal[] | null;
-  /** 이 프로젝트의 플러그인 판이 앱과 어긋났다 — 플러그인이 옛 판이거나(`ahead: false`) 앱이 옛 판이다. */
+  /** 이 프로젝트의 플러그인이 앱보다 새 판이다. */
   pluginDrift: PluginDrift | null;
   /** 이 프로젝트의 Claude Code 플러그인 상태 — 첫 기록 전의 「에이전트 연결」 걸음 · 계획 빈 화면. 모르면 `null`. */
   plugin: ClaudePluginStatus | null;
@@ -457,9 +462,7 @@ export function useTodayExceptions(
   const p = s.plugin.value;
   const pluginDrift = useMemo(
     () =>
-      (p?.behind || p?.ahead) && p.installed_version
-        ? { installed: p.installed_version, bundled: p.bundled_version, ahead: p.ahead === true && !p.behind }
-        : null,
+      p?.ahead && !p.behind && p.installed_version ? { installed: p.installed_version, bundled: p.bundled_version } : null,
     [p],
   );
   const verifiedLocally = useMemo(() => new Set(s.verified.keys()), [s.verified]);
@@ -480,6 +483,7 @@ export function useTodayExceptions(
       unrecorded: s.unrecorded.value ?? null,
       silent: s.silent.value ?? null,
       plugin: pluginDrift,
+      lags: s.lags.value ?? [],
       verifiedLocally,
       terms,
       hookWaiting: s.waiting.value ?? [],
@@ -492,7 +496,7 @@ export function useTodayExceptions(
       trailUnreadable: trail?.receipts.reading === "unreadable",
       rules: trail?.rules ?? null,
     });
-  }, [enabled, brief, digest, sideSettled, s.unrecorded.value, s.silent.value, pluginDrift, verifiedLocally, terms, s.waiting.value, s.questions.value, s.blocked.value, s.unseen.value, s.weakened.value, s.actions.value, trail, workday, now]);
+  }, [enabled, brief, digest, sideSettled, s.unrecorded.value, s.silent.value, pluginDrift, s.lags.value, verifiedLocally, terms, s.waiting.value, s.questions.value, s.blocked.value, s.unseen.value, s.weakened.value, s.actions.value, trail, workday, now]);
 
   const on = enabled;
   const data: TodayData = {

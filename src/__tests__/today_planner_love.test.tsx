@@ -75,7 +75,7 @@ describe("an empty card still has one next action", () => {
 describe("one count, one name", () => {
   it("counts the card head and the tab badge by the same rule, so a plugin row moves neither", async () => {
     fx.digest = digest({ plans: [plan("f", { last_verdict: failed })] });
-    fx.plugin = { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: true, installed_version: "3.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" };
+    fx.plugin = { state: "connected", ahead: true, app_reachable: true, installed: true, behind: false, installed_version: "4.1.0", bundled_version: "4.0.0", path: "/p", scope: "user" };
     const { container } = renderToday();
     await waitFor(() => expect(container.querySelectorAll(".tdy-rows .tdy-row")).toHaveLength(2));
     // 머리의 큰 수(12-13 — 묶음 머리의 수였다)와 탭의 수가 같은 규칙이다.

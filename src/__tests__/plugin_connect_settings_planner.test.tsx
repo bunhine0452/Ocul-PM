@@ -1,7 +1,7 @@
 // 플러그인 연결 판정 · 설정의 플러그인 행 · 계획 빈 화면 (11-23 love-round #l3-plugin-connect).
 //
 // 설정은 「설치 안 됨 · 마켓플레이스만 · 다른 프로젝트에만 · 꺼짐 · 앱을 못 찾음」 을 가르고, 상태마다 붙여 넣을
-// 명령이 다르다. 다른 프로젝트의 옛 판 수는 흐린 한 줄이다. 계획 빈 화면은 플러그인이 없으면 `/oculpm:inception`
+// 명령이 다르다. 계획 빈 화면은 플러그인이 없으면 `/oculpm:inception`
 // 대신 설치 명령과 쉬운 말 프롬프트를 준다 — Claude 가 모르는 슬래시 명령으로는 계획이 생기지 않는다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -40,7 +40,6 @@ function status(over: Partial<ClaudePluginStatus> = {}): ClaudePluginStatus {
     bundled_version: "4.12.1",
     behind: false,
     ahead: false,
-    other_behind: 0,
     app_reachable: true,
     ...over,
   };
@@ -92,13 +91,6 @@ describe("settings · Claude plugin row", () => {
     expect(await screen.findByText(t("prefs.agents.ahead"))).toBeInTheDocument();
     expect(screen.getByText("4.12.1 → 4.13.0")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("prefs.agents.seeUpdate") })).toBeInTheDocument();
-  });
-
-  it("connected here, with the other projects' old versions as one quiet line", async () => {
-    pluginFx.value = status({ other_behind: 13 });
-    wrap(<ClaudePluginRow tick={0} />);
-    expect(await screen.findByText(t("prefs.agents.connected"))).toBeInTheDocument();
-    expect(screen.getByText(t("prefs.agents.otherBehind", { n: 13 }))).toBeInTheDocument();
   });
 });
 

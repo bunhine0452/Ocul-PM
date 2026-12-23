@@ -17,8 +17,8 @@ import { MachineText } from "@/components/MachineText";
 import { SubText } from "@/components/VerdictLine";
 import { verdictSub } from "@/features/planner/verdictState";
 import { useT } from "@/i18n";
-import { CLAUDE_PLUGIN_UPDATE } from "@/lib/agentCommands";
 import { blocked } from "@/lib/blocked";
+import { lagLine } from "@/lib/catchUpText";
 import { whenLabel } from "@/lib/whenLabel";
 import type { TodayException } from "./todayModel";
 import { QuestionAnswer } from "./TodayQuestion";
@@ -56,7 +56,7 @@ function usePanelLines(ex: TodayException): PanelLine[] {
   } else if (ex.kind === "unrecorded") lines = ex.files.map((text) => ({ text }));
   // 도구 이름은 본문 서체, 그 도구가 하려던 것만 고정폭이다 — 하려던 것을 모르는 도구(MCP)는 이름이 곧 기계 글씨다.
   else if (ex.kind === "autoBlocked") lines = ex.items.map((b) => (b.what ? { text: b.what, note: b.tool } : { text: b.tool }));
-  else if (ex.kind === "plugin" && !ex.ahead) lines = CLAUDE_PLUGIN_UPDATE.map((text) => ({ text }));
+  else if (ex.kind === "lag") lines = ex.lags.map((l) => ({ text: l.name, note: lagLine(t, l) }));
   if (lines.length <= PANEL_MAX + 1) return lines;
   return [...lines.slice(0, PANEL_MAX), { text: "", note: t("today.focus.more", { n: lines.length - PANEL_MAX }) }];
 }

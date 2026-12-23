@@ -14,6 +14,7 @@ pub mod agents;
 pub mod atomic_io;
 pub mod cache;
 pub mod cas;
+pub mod catch_up; // 새 앱의 변경이 안 간 프로젝트를 한 번에 맞춘다 (12-23)
 pub mod check_infer;
 pub mod claude_blocked;
 pub mod claude_hooks;
