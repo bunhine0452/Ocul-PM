@@ -48,7 +48,7 @@
   "operatingSystem": "macOS, Windows, Linux",
   "url": "https://oculpm.com/en",
   "image": "https://oculpm.com/og-en.png",
-  "softwareVersion": "4.19.0",
+  "softwareVersion": "4.20.0",
   "inLanguage": "en",
   "description": "Not “all done” — a receipt. Every time a coding agent (Claude Code, Codex, Cursor, Gemini CLI) finishes, what it changed and the command that checked it are kept in your project folder as a Markdown receipt. Ocul unfolds only what isn't proven — failed check commands, entries without command evidence, changes no entry mentions. With Claude Code, turn recording on in the desktop app and add two plugin lines. The app calls no LLM, and there is no account, server or telemetry.",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -67,7 +67,7 @@
     "The map — your project stands on a real neighbourhood you pick. Folders are districts and a file is one building; today's changed buildings light up and anything to check stands as a pin. \"Changed often\" colours the last 30 days, and clicking a building shows the work and commits that touched it. Until you pick, it sits in Seongsu-dong, Seoul, which ships with the app",
     "Automatic receipts — even when an agent writes no entry, the app reads the title, changed files, checks with the results that came back, and commits from this machine's Claude Code conversation record and git, and gives the conversation its line. One that ended while failing comes first, and a result it can't read is never counted as a pass. Prompts, replies and command output are not copied",
     "Three tabs — Map · Plan · Terminal. Today, Journal and Diff are three panels on the map, plus Settings and a start window when no project is open. One principle, show only the exceptions: the screen grows with what a person must see, not with how much the agent did, so 3 entries a day or 60 use the same screen with no modes",
-    "The Today panel on the map — what to check comes first: Claude's questions · waiting · failed check commands · conversations that ended while failing · changed after pass · changes no entry mentions · blocked items · rules due for a second look · a plugin update, ending with the next item. The numbers at the top count your turn · entries from other machines · what isn't on other machines yet (a zero isn't shown); entries finished without verification and today's route (work that ended today, in time order) sit below. Point at a row and its files light up on the map",
+    "The Today panel on the map — what to check comes first: Claude's questions · waiting · failed check commands · conversations that ended while failing · changed after pass · changes no entry mentions · blocked items · rules due for a second look · projects on older rules or an older plugin (updated in one click), ending with the next item. The numbers at the top count your turn · entries from other machines · what isn't on other machines yet (a zero isn't shown); entries finished without verification and today's route (work that ended today, in time order) sit below. Point at a row and its files light up on the map",
     "Last result — log a check command's result as one line, \"verdict ✓|✗ <last line>\", and the plugin's start hook and the Plan screen read it by the same rule. The Plan screen shows done condition · check command · last result right under the title; all items closed is not done until the check command passes",
     "Resume — the Claude Code plugin's SessionStart hook carries the recent plans' done condition · check command · last result · open items and the last three entries into the starting context, and [Run in terminal] on Today and Plan has claude pick up the next item in a new session of the in-app terminal, and [To the end (/goal)] hands the done condition and check command to Claude Code's /goal",
     "Journal — pick an entry in the list and its detail opens in the same panel, while a dotted line on the map joins the files that work touched (verification box · inline diff per recorded file · related entries). With no command evidence it calls the entry a claim, and journal search (/) covers titles · files · tags · body",
@@ -124,7 +124,7 @@
     {
       "@type": "Question",
       "name": "With 60 entries a day, doesn't Today overflow?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. The 4.0 principle is \"show only the exceptions\". The Today panel puts what a person must see first — failed check commands · conversations that ended while failing · entries without command evidence · changes no entry mentions · blocked items · decisions that are yours · a plugin update — and keeps work whose evidence is complete to one line each. Someone with 3 entries a day and someone with 60 use the same screen, with no modes; that is why the 3.x simple/pro density toggle is gone." }
+      "acceptedAnswer": { "@type": "Answer", "text": "No. The 4.0 principle is \"show only the exceptions\". The Today panel puts what a person must see first — failed check commands · conversations that ended while failing · entries without command evidence · changes no entry mentions · blocked items · decisions that are yours · older rules or an older plugin — and keeps work whose evidence is complete to one line each. Someone with 3 entries a day and someone with 60 use the same screen, with no modes; that is why the 3.x simple/pro density toggle is gone." }
     },
     {
       "@type": "Question",
@@ -246,7 +246,7 @@
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="/en"><img src="/icon.svg" alt="" width="24" height="24" />Ocul</a>
-    <span class="nav-ver" data-version>v4.19.0</span>
+    <span class="nav-ver" data-version>v4.20.0</span>
     <nav class="nav-links" aria-label="Site">
       <a href="#screens">Screens</a>
       <a href="/wiki/en">Wiki</a>
@@ -269,7 +269,7 @@
       <button class="cmd two is-primary" type="button" data-copy="/plugin marketplace add bunhine0452/Ocul-PM&#10;/plugin install oculpm@oculpm" aria-label="Copy the two Claude Code plugin install lines"><code><span>/plugin marketplace add bunhine0452/Ocul-PM</span><span>/plugin install oculpm@oculpm</span></code><span class="copy">Copy both</span></button>
       <a class="btn" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-        <span class="lg">Get v4.19.0</span><span class="sub">macOS · free</span>
+        <span class="lg">Get v4.20.0</span><span class="sub">macOS · free</span>
       </a>
     </div>
     <div class="subrow">
@@ -278,7 +278,7 @@
         <a data-asset="_amd64.AppImage" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">Linux AppImage</a>
         <a data-asset="_amd64.deb" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">Linux .deb</a>
       </p>
-      <a class="whatsnew" href="#updates"><span class="ap-new">New</span>&nbsp; v4.19.0 — Your project becomes a map of a real neighbourhood</a>
+      <a class="whatsnew" href="#updates"><span class="ap-new">New</span>&nbsp; v4.20.0 — Bring every project up to the new rules in one click</a>
     </div>
 
     <div class="stage" id="screens" data-app>
@@ -447,12 +447,12 @@ AGENTS.md     <span class="dim">the one rules file agents read</span></pre>
 <section class="sec" id="updates" aria-labelledby="updates-h">
   <div class="wrap">
     <h2 id="updates-h">This app is built with this app.</h2>
-    <p class="intro">This repository's <b>1,119 entries, 101 plans and 162 releases</b> were recorded with Ocul. The history below comes from those entries.</p>
+    <p class="intro">This repository's <b>1,121 entries, 101 plans and 163 releases</b> were recorded with Ocul. The history below comes from those entries.</p>
     <ul class="releases">
+      <li class="rel"><span class="ver">v4.20.0</span><div><h3>Bring every project up to the new rules in one click</h3><p>Updating the app never changed the rules or the plugin in your other projects. Now, when a project falls behind, Today shows one row, and a single "Update all" brings everything up to date. The app replaces the rules, and <code>claude plugin update</code> runs for each project in the in-app terminal. Rules you edited are never overwritten, and the app says so.</p></div></li>
       <li class="rel"><span class="ver">v4.19.0</span><div><h3>Your project becomes a map of a real neighbourhood</h3><p>Open a window and the neighbourhood you picked appears. Folders are districts and a file is one building; what changed today lights up, and anything to check stands as a pin. The tabs are down to three (Map · Plan · Terminal), with Today, Journal and Diff as panels on the map. Even when an agent writes no entry, the app reads what it did from the conversation record and git, and the rules file is much shorter.</p></div></li>
       <li class="rel"><span class="ver">v4.18.0</span><div><h3>Says when claude is installed twice</h3><p>When <code>claude</code> is installed in two places, <code>claude update</code> upgrades only one and the shell keeps running the older one. Now, when Ocul's terminal starts Claude and finds two or more installs with different versions, it says so once — the path and version this terminal runs, and the install that differs. It reads files only: no command is run and no network is used.</p></div></li>
       <li class="rel"><span class="ver">v4.17.0</span><div><h3>Old journal entries no longer read as today's truth</h3><p>Three places where a pile of journals could mislead an agent are closed. Ocul writes a <code>.oculpm/.ignore</code> so code search stops mixing past journals in with the code (give the path and it still finds them), and when a new entry says it reversed an old decision, <code>journal_search</code> sends the old entry to the back and says what reversed it. The rules file gains one paragraph: an entry is a record of that day, and where it disagrees with the code, the code is right.</p></div></li>
-      <li class="rel"><span class="ver">v4.16.1</span><div><h3>78 fixes across the terminal, locks and agent tools</h3><p>No new features — defects confirmed by re-reading the code area by area. "Run in terminal" now reaches Claude under nushell and csh, and a working session is closed only after asking. A broken lock file no longer keeps a project from opening, and links inside a journal no longer navigate the app away. Diff says so when only a file's permissions changed, and the agent's <code>journal_search</code> and <code>plan_status</code> get dates and paging right.</p></div></li>
     </ul>
     <p class="more"><a href="/changelog">Full changelog</a><a href="https://github.com/bunhine0452/Ocul-PM/releases" target="_blank" rel="noreferrer">GitHub releases</a></p>
   </div>
@@ -471,7 +471,7 @@ AGENTS.md     <span class="dim">the one rules file agents read</span></pre>
     <details><summary>Does it run on Windows or Linux?</summary><p>Yes, as a beta. Windows gets an x64 installer (<code>.exe</code>) for Windows 10 2004 (build 19041) or later and Windows 11; Linux gets an x64 AppImage and a deb. Linux needs glibc 2.35 or later (Ubuntu 22.04 · Debian 12 onward) plus libEGL and libGLESv2, and the AppImage needs FUSE 2. The Windows build is not code-signed, so on first launch SmartScreen shows "Windows protected your PC" — click "More info → Run anyway". The Windows install and the AppImage auto-update in-app; the deb updates with the next <code>.deb</code>. Each release only ships the OS builds that passed an install test and a real-app E2E run on CI runners — a version that did not pass has no file for that OS. The beta label comes off once reports from real PCs accumulate.</p></details>
     <details><summary>Are Ocul-PM and Ocul the same app?</summary><p>Yes. Since 4.1 the name you see in the app is <b>Ocul</b>. The installed app (<code>Ocul-PM.app</code>), the download files, the data folder, the <code>oculpm</code> plugin and your projects' <code>.oculpm/</code> keep their names, so updates land in the same place and your records carry on.</p></details>
     <details class="faq-more"><summary>18 more questions</summary>
-    <details><summary>With 60 entries a day, doesn't Today overflow?</summary><p>No. The 4.0 principle is <b>"show only the exceptions"</b>. The Today panel puts what a person must see first — failed check commands · conversations that ended while failing · entries without command evidence · changes no entry mentions · blocked items · decisions that are yours · a plugin update — and <b>keeps work whose evidence is complete to one line</b> each. Someone with 3 entries a day and someone with 60 use the same screen, with no modes; that is why the 3.x simple/pro density toggle is gone.</p></details>
+    <details><summary>With 60 entries a day, doesn't Today overflow?</summary><p>No. The 4.0 principle is <b>"show only the exceptions"</b>. The Today panel puts what a person must see first — failed check commands · conversations that ended while failing · entries without command evidence · changes no entry mentions · blocked items · decisions that are yours · older rules or an older plugin — and <b>keeps work whose evidence is complete to one line</b> each. Someone with 3 entries a day and someone with 60 use the same screen, with no modes; that is why the 3.x simple/pro density toggle is gone.</p></details>
     <details><summary>Will macOS warn me when I install it?</summary><p>Not since v2.45.0. Builds are signed with an Apple Developer ID and notarized, so you open the <code>.dmg</code>, drag it into Applications and launch it. Earlier versions were unsigned, so macOS refused them with "is damaged and can't be opened" — not real damage, just the quarantine flag macOS puts on downloaded files — and you had to run <code>xattr -dr com.apple.quarantine</code> yourself.</p></details>
     <details><summary>Can I give the same task to several agents and pick the best?</summary><p>Yes. Put a prompt and a count (2–4) into the in-app terminal's <b>Run side by side</b>, and the app makes that many worktrees from the current commit, each running claude. A strip above the terminal folds to one line such as "3 side by side · 1 waiting · Pick: run 2" and, opened, shows one line per run with its state, change size and check; among runs that ran a command, the one with the fewest changed lines is marked <b>Pick</b>. Bring these changes brings that run's change into your folder as uncommitted changes, and Clear all removes the worktrees and branches. Worktrees live in the app's data folder, not in your project.</p></details>
     <details><summary>Can I answer Claude from the app when it needs a decision?</summary><p>Yes. The Claude Code plugin's MCP tool <code>ask_user</code> puts the question on the <b>Today</b> screen and returns the answer you pick or type straight to Claude (within 25 minutes). When Claude waits for you in a terminal — the in-app one or an outside one — a <b>"Waiting"</b> row appears under "To check" on Today, plus an OS notification if the window is in the background.</p></details>
@@ -502,7 +502,7 @@ AGENTS.md     <span class="dim">the one rules file agents read</span></pre>
       <button class="cmd two is-primary" type="button" data-copy="/plugin marketplace add bunhine0452/Ocul-PM&#10;/plugin install oculpm@oculpm" aria-label="Copy the two Claude Code plugin install lines"><code><span>/plugin marketplace add bunhine0452/Ocul-PM</span><span>/plugin install oculpm@oculpm</span></code><span class="copy">Copy both</span></button>
       <a class="btn" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-        <span class="lg">Get v4.19.0</span><span class="sub">free · auto-updates</span>
+        <span class="lg">Get v4.20.0</span><span class="sub">free · auto-updates</span>
       </a>
       <a class="btn" href="mailto:bunhine0452@gmail.com?subject=%5BOcul-PM%5D%20Enterprise%20%2F%20Partnership">Teams &amp; partnerships</a>
     </div>
@@ -511,7 +511,7 @@ AGENTS.md     <span class="dim">the one rules file agents read</span></pre>
       <a data-asset="_amd64.AppImage" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">Linux AppImage</a>
       <a data-asset="_amd64.deb" href="https://github.com/bunhine0452/Ocul-PM/releases/latest" target="_blank" rel="noreferrer">Linux .deb</a>
     </p>
-    <p class="cta-ver">v4.19.0 — macOS · Windows · Linux (beta)</p>
+    <p class="cta-ver">v4.20.0 — macOS · Windows · Linux (beta)</p>
   </div>
 </section>
 </main>

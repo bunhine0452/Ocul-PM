@@ -74,7 +74,14 @@ How to use a coding agent well is close to settled. [Anthropic's Claude Code gui
 
 What it doesn't give is written down too. Ambition itself is the human's job — Ocul doesn't write the done condition for you and doesn't decide pass or fail for you. It asks and points; it never blocks.
 
-## 🚀 v4.19 — Your project becomes a map of a real neighbourhood
+## 🚀 v4.20 — Bring every project up to the new rules in one click
+
+Updating the app never changed the rules (`AGENTS.md`) or the plugin in your other projects: each kept its older copy. Now, when a project falls behind, Today shows one row, and a single **[Update all]** brings the rules and the plugin up to date everywhere.
+
+- **It runs where you can see it** — the app replaces the rules itself, and `claude plugin update` runs for each project in the in-app terminal. The "All projects" row in Settings names what is behind and where.
+- **Rules you edited are never overwritten** — if they differ from what we shipped, they stay, and the app says so.
+
+## v4.19 — Your project becomes a map of a real neighbourhood
 
 Open a window and a real neighbourhood appears. A folder is a district and a file is one real building. Buildings your agent changed today light up, and whatever needs your eyes stands there as a pin.
 
