@@ -57,8 +57,6 @@ pub struct ClaudePluginStatus {
     /// 깔린 판이 앱의 판보다 높다 — 앱을 올릴 때. 새 스킬 · 훅이 옛 앱의 MCP 를 부르고, 옛 MCP 는
     /// 모르는 인자를 조용히 버린다 (#plugin-ahead-of-app).
     pub ahead: bool,
-    /// 다른 프로젝트에 깔린 판 중 앱보다 낮은 것의 수. 프로젝트 스코프는 스스로 올라가지 않는다.
-    pub other_behind: u32,
     /// 플러그인 셔틀이 찾는 자리 중 하나에 앱의 `oculpm-mcp` 가 있다. 없으면 플러그인이 깔려도 MCP ·
     /// 훅이 앱에 닿지 않는다 (응용 프로그램 폴더 밖에서 연 앱).
     pub app_reachable: bool,
@@ -123,7 +121,6 @@ pub fn status_in(
         bundled_version,
         behind: false,
         ahead: false,
-        other_behind: 0,
         app_reachable,
     };
     let Some(home) = claude_home else {
@@ -147,11 +144,6 @@ pub fn status_in(
     let registry = read_json("installed_plugins.json");
     let entries = registry::oculpm_entries(&registry);
     let picked = registry::pick(&entries, project_root);
-    out.other_behind = registry::others_behind(
-        &entries,
-        picked.as_ref().map(|p| p.index),
-        &out.bundled_version,
-    );
 
     let Some(p) = picked else {
         out.state = if !entries.is_empty() {
@@ -180,6 +172,49 @@ pub fn status_in(
     out.installed_version = Some(p.version);
     out.scope = Some(p.scope);
     out
+}
+
+/// 프로젝트 하나에 적용되는 옛 판 플러그인 — 프로젝트마다 깐 것은 스스로 올라가지 않는다.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+pub struct PluginLag {
+    pub installed: String,
+    pub bundled: String,
+    /// `project` · `local` · `user` — 올리는 명령의 `--scope`.
+    pub scope: String,
+    /// 그 명령을 돌릴 폴더. `user` 면 `None`(어디서 돌려도 같다).
+    pub at: Option<String>,
+}
+
+/// 여러 프로젝트의 플러그인을 한 번에 — `roots` 와 같은 순서. 꺼 둔 설치는 조르지 않는다.
+pub fn plugin_lags(
+    claude_home: Option<&Path>,
+    roots: &[std::path::PathBuf],
+    bundled: &str,
+) -> Vec<Option<PluginLag>> {
+    let registry = claude_home
+        .and_then(|h| std::fs::read_to_string(h.join("plugins/installed_plugins.json")).ok())
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .unwrap_or(serde_json::Value::Null);
+    let entries = registry::oculpm_entries(&registry);
+    roots
+        .iter()
+        .map(|root| {
+            let p = registry::pick(&entries, Some(root))?;
+            let at = p.project_path.as_deref().map(Path::new);
+            let dirs: Vec<&Path> = std::iter::once(root.as_path())
+                .chain(at.filter(|d| *d != root.as_path()))
+                .collect();
+            if !version_behind(&p.version, bundled) || registry::disabled(claude_home?, &dirs) {
+                return None;
+            }
+            Some(PluginLag {
+                installed: p.version,
+                bundled: bundled.to_string(),
+                scope: p.scope,
+                at: p.project_path,
+            })
+        })
+        .collect()
 }
 
 /// `~/.claude/plugins/**` 를 얕게 훑어 oculpm 플러그인 폴더를 찾는다(깊이 6 · 항목 2,000개 상한).

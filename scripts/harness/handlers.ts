@@ -21,6 +21,7 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
   const EMPTY = qs.get("empty") === "1";
   const START = qs.get("start") === "1";
   const WAIT = qs.get("wait") === "1";
+  const LAG = qs.get("lag") === "1";
   const FAIL = qs.get("fail") === "1";
   const TODAY = fx.workdays[fx.workdays.length - 1];
 
@@ -384,6 +385,16 @@ export function createHandle(fx: Fixtures, qs: URLSearchParams): Harness {
     conversation_receipts: () => receiptsOnMap(fx, EMPTY),
     rules_health: () => RULES_HEALTH,
     rules_reviewed: () => null,
+    projects_behind: () =>
+      LAG
+        ? [
+            { project_id: 1, name: "ocul", rules: { from_version: 20, to_version: 24, edited: false }, plugin: null },
+            { project_id: 2, name: "shop-web", rules: { from_version: 23, to_version: 24, edited: false }, plugin: { installed: "4.9.0", bundled: VERSION, scope: "project", at: "/Users/dev/work/shop-web" } },
+            { project_id: 3, name: "주문 서버", rules: { from_version: 14, to_version: 24, edited: true }, plugin: { installed: "4.3.0", bundled: VERSION, scope: "project", at: "/Users/dev/work/order-api" } },
+            { project_id: 4, name: "notes", rules: null, plugin: { installed: "4.13.0", bundled: VERSION, scope: "project", at: "/Users/dev/work/notes" } },
+          ]
+        : [],
+    projects_catch_up: () => [{ project_id: 1, name: "ocul", rules: true, swept: 0, error: null }],
 
     // ---- 지도
     ...mapCommands(fx, qs, EMPTY),

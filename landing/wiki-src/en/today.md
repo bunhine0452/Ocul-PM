@@ -38,7 +38,8 @@ Most urgent first, each row with its state in a word. When it is empty, one calm
 | **Unreported** | A big action the conversation took (a push, say) is in none of its entries | Open entry |
 | **Rules** | The rule files loaded into every conversation are heavy, have grown, name missing files, or a model you haven't used here before starts working | Have Claude trim them · Keep as is |
 | **Unreadable** | Claude Code's conversation record changed format and the app can't read it — until it catches up, Claude is asked for entries | Check for updates |
-| **Plugin** | The plugin installed for the project is older than the app | Copy update command |
+| **Older** | Some projects, this one or others, are on older rules or an older plugin than the app | Update all |
+| **Plugin** | This project's plugin is newer than the app | Check for app update |
 | **Next** | The last row — the plan's next item | Run in terminal |
 
 "Check again" has Claude, in a new session of the in-app terminal, rerun that plan's check command on this machine against the current code and log the result to the plan — the app never writes the ✓ itself.

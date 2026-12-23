@@ -8,7 +8,7 @@
  * 픽스처 글자는 영어다 — 시험 파일의 한글 리터럴은 lint:i18n 의 허용 목록을 늘려야 한다. 화면 문장은
  * 시험이 `t()` 로 사전에서 읽는다.
  */
-import type { ClaudePluginStatus, ConversationReceipts, DigestPlan, JournalEntrySummary, RulesHealth, TodayDigest, WeakenedFile } from "@/lib/bindings";
+import type { CaughtUp, ClaudePluginStatus, ConversationReceipts, DigestPlan, JournalEntrySummary, ProjectLag, RulesHealth, TodayDigest, WeakenedFile } from "@/lib/bindings";
 
 export const WORKDAY = (() => {
   const d = new Date();
@@ -24,7 +24,10 @@ function defaults() {
     digest: { plans: [], needs_user: [], blocked: [], journal_plan: [] } as TodayDigest,
     unrecorded: [] as string[],
     missing: [] as unknown[],
-    plugin: { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: false, installed_version: "4.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" } as ClaudePluginStatus | null,
+    plugin: { state: "connected", ahead: false, app_reachable: true, installed: true, behind: false, installed_version: "4.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" } as ClaudePluginStatus | null,
+    /** 앱보다 뒤처진 프로젝트들 (`projects_behind`) 과 맞춘 결과 (`projects_catch_up`). */
+    lags: [] as ProjectLag[],
+    caughtUp: [] as CaughtUp[],
     sessions: [] as unknown[],
     terms: [] as unknown[],
     hookWaiting: [] as unknown[],
@@ -194,6 +197,10 @@ export function bindingsMock() {
             return () => respond(name, () => fx.missing);
           case "claudePluginStatus":
             return () => respond(name, () => fx.plugin);
+          case "projectsBehind":
+            return () => respond(name, () => fx.lags);
+          case "projectsCatchUp":
+            return () => respond(name, () => fx.caughtUp);
           case "oculpmListSessions":
             return () => respond(name, () => fx.sessions);
           case "oculpmSetJournalVerified":

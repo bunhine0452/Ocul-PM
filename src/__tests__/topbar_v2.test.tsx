@@ -5,7 +5,7 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 
 const fx = vi.hoisted(() => ({
   settings: new Map<string, string>(),
-  upgradeChecks: 0,
+  aheadChecks: 0,
 }));
 
 vi.mock("@/lib/bindings", () => {
@@ -13,10 +13,9 @@ vi.mock("@/lib/bindings", () => {
   const commands: Record<string, (...args: unknown[]) => unknown> = {
     oculpmInit: () => ok({ created_dirs: [], wrote_config: false, wrote_gitignore: false, agent_files: [] }),
     oculpmGetStatus: () => ok({ initialized: true, current_workday: "20261115" }),
-    oculpmAgentsCheckMasterAhead: () => ok(null),
-    oculpmAgentsCheckMasterUpgrade: () => {
-      fx.upgradeChecks += 1;
-      return ok({ from_version: 18, to_version: 19 });
+    oculpmAgentsCheckMasterAhead: () => {
+      fx.aheadChecks += 1;
+      return ok({ from_version: 19, to_version: 18 });
     },
     settingsGetAll: () => ok([...fx.settings.entries()]),
     settingsSet: (key: unknown, value: unknown) => {
@@ -121,7 +120,7 @@ function renderBar(badges: NavBadges = {}, slot?: (el: HTMLDivElement | null) =>
 
 beforeEach(() => {
   fx.settings = new Map();
-  fx.upgradeChecks = 0;
+  fx.aheadChecks = 0;
 });
 afterEach(() => {
   cleanup();
@@ -218,9 +217,8 @@ describe("template warning — once per version", () => {
     await waitFor(() => expect(fx.settings.size).toBe(1));
     first.unmount();
     mount();
-    await waitFor(() => expect(fx.upgradeChecks).toBe(2));
+    await waitFor(() => expect(fx.aheadChecks).toBe(2));
     await act(async () => {});
-    const upgrades = warn.mock.calls.filter(([message]) => message === t("agents.upgrade.title"));
-    expect(upgrades).toHaveLength(1);
+    expect(warn.mock.calls.filter(([message]) => message === t("agents.ahead.title"))).toHaveLength(1);
   });
 });

@@ -214,6 +214,10 @@ export const commands = {
 	rulesReviewed: (projectId: number, model: string | null) => typedError<null, string>(__TAURI_INVOKE("rules_reviewed", { projectId, model })),
 	/**  지도에 놓을 파일과 최근 30일의 바뀐 횟수. 파일은 이름과 크기만 본다 — 내용은 읽지 않는다. */
 	projectMap: (projectId: number) => typedError<ProjectMap, AppError>(__TAURI_INVOKE("project_map", { projectId })),
+	/**  이 앱의 판보다 뒤처진 프로젝트들 (**읽기만** · 네트워크 0). */
+	projectsBehind: () => typedError<ProjectLag[], AppError>(__TAURI_INVOKE("projects_behind")),
+	/**  뒤처진 규칙을 모두 올리고 흘린 임시 파일을 걷는다. 사람이 고친 규칙은 두고, 한 곳이 실패해도 나머지는 마저 한다. */
+	projectsCatchUp: () => typedError<CaughtUp[], AppError>(__TAURI_INVOKE("projects_catch_up")),
 	/**  그날의 일지마다 적힌 파일 — 지나간 길을 지도에 그린다. */
 	mapDay: (projectId: number, workday: string) => typedError<EntryFiles[], AppError>(__TAURI_INVOKE("map_day", { projectId, workday })),
 	/**  파일 하나에 다녀간 작업과 커밋. */
@@ -1183,6 +1187,18 @@ export type BulkVerifySkip = {
 	reason: string,
 };
 
+/**  맞춘 결과 하나. */
+export type CaughtUp = {
+	project_id: number,
+	name: string,
+	/**  규칙을 새 판으로 올렸다. */
+	rules: boolean,
+	/**  걷은 임시 파일 수. */
+	swept: number,
+	/**  못 맞춘 까닭. */
+	error: string | null,
+};
+
 /**
  *  A group of changed files attributed to one journal entry (Dogfooding #3).
  *  `entry_path == None` is the trailing "미기록 변경" bucket for files no
@@ -1283,8 +1299,6 @@ export type ClaudePluginStatus = {
 	 *  모르는 인자를 조용히 버린다 (#plugin-ahead-of-app).
 	 */
 	ahead: boolean,
-	/**  다른 프로젝트에 깔린 판 중 앱보다 낮은 것의 수. 프로젝트 스코프는 스스로 올라가지 않는다. */
-	other_behind: number,
 	/**
 	 *  플러그인 셔틀이 찾는 자리 중 하나에 앱의 `oculpm-mcp` 가 있다. 없으면 플러그인이 깔려도 MCP ·
 	 *  훅이 앱에 닿지 않는다 (응용 프로그램 폴더 밖에서 연 앱).
@@ -2533,6 +2547,16 @@ export type PlanVerdict = {
 	passed_here_at?: string | null,
 };
 
+/**  프로젝트 하나에 적용되는 옛 판 플러그인 — 프로젝트마다 깐 것은 스스로 올라가지 않는다. */
+export type PluginLag = {
+	installed: string,
+	bundled: string,
+	/**  `project` · `local` · `user` — 올리는 명령의 `--scope`. */
+	scope: string,
+	/**  그 명령을 돌릴 폴더. `user` 면 `None`(어디서 돌려도 같다). */
+	at: string | null,
+};
+
 export type Project = {
 	id: number,
 	name: string,
@@ -2555,6 +2579,14 @@ export type ProjectAttention = {
 
 /**  주의 신호가 바뀌었을 수 있다 — ⌘O 목록이 다시 읽는다. */
 export type ProjectAttentionChanged = Record<string, never>;
+
+/**  이 앱의 판보다 뒤처진 프로젝트 하나 — 규칙이든 플러그인이든 하나는 있다. */
+export type ProjectLag = {
+	project_id: number,
+	name: string,
+	rules: RulesLag | null,
+	plugin: PluginLag | null,
+};
 
 export type ProjectMap = {
 	files: MapFile[],
@@ -2729,6 +2761,14 @@ export type RulesHealth = {
 	model: string | null,
 	/**  마지막으로 본 때의 크기. */
 	reviewed_total: number | null,
+};
+
+/**  앱보다 낮은 규칙. */
+export type RulesLag = {
+	from_version: number,
+	to_version: number,
+	/**  우리가 배포한 원본이 아니다 — 사람이 고쳤으니 한꺼번에 맞출 때는 두고, 그 프로젝트의 설정에서 하나씩 올린다. */
+	edited: boolean,
 };
 
 /**  다시 볼 까닭. */

@@ -224,7 +224,7 @@ export default function ProjectWindow({
 
       // 반대 방향 — 디스크의 템플릿이 이 앱보다 **새롭다**. 고칠 길은 앱
       // 업데이트뿐이라 여태 조용히 지나갔다. 이제는 말한다
-      // (Phase 6 #not-honored-notice). 업그레이드 제안과 배타적이다.
+      // (Phase 6 #not-honored-notice). 앱보다 옛 규칙은 오늘의 「모두 맞추기」 줄이 말한다.
       const aheadRes = await commands.oculpmAgentsCheckMasterAhead(projectId);
       if (cancelled) return;
       const ahead = aheadRes.status === "ok" ? aheadRes.data : null;
@@ -240,38 +240,6 @@ export default function ProjectWindow({
           durationMs: 20000,
         });
         markTemplateWarned(projectId, aheadMark);
-      }
-
-      // Offer a master-template upgrade for projects initialized before a
-      // template bump (their on-disk AGENTS.md is stale vs the shipped rules).
-      const upRes = await commands.oculpmAgentsCheckMasterUpgrade(projectId);
-      if (cancelled) return;
-      const up = upRes.status === "ok" ? upRes.data : null;
-      const upMark = up ? `upgrade:${up.from_version}>${up.to_version}` : "";
-      if (up && !(await templateWarned(projectId, upMark))) {
-        if (cancelled) return;
-        const { from_version, to_version } = up;
-        toast.warning(t("agents.upgrade.title"), {
-          title: t("agents.upgrade.version", { from: from_version, to: to_version }),
-          dedupKey: `master-upgrade-${projectId}`,
-          durationMs: 20000,
-          actions: [
-            {
-              label: t("agents.upgrade.action"),
-              onClick: () => {
-                void (async () => {
-                  const r = await commands.oculpmAgentsApplyMasterUpgrade(projectId);
-                  if (r.status === "ok") {
-                    toast.info(t("agents.upgrade.done"));
-                  } else {
-                    toast.destructive(t("agents.upgrade.failed", { error: tError(r.error) }));
-                  }
-                })();
-              },
-            },
-          ],
-        });
-        markTemplateWarned(projectId, upMark);
       }
     })();
     return () => {

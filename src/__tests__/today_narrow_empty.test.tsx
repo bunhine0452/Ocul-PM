@@ -78,9 +78,10 @@ describe("state names are short", () => {
     });
     fx.unrecorded = ["src/x.ts"];
     fx.missing = [{ ts: since, session_id: "conv-1", segments: 1 }];
-    fx.plugin = { state: "connected", ahead: false, other_behind: 0, app_reachable: true, installed: true, behind: true, installed_version: "3.0.0", bundled_version: "4.0.0", path: "/p", scope: "user" };
+    fx.plugin = { state: "connected", ahead: true, app_reachable: true, installed: true, behind: false, installed_version: "4.1.0", bundled_version: "4.0.0", path: "/p", scope: "user" };
+    fx.lags = [{ project_id: 1, name: "one", rules: { from_version: 1, to_version: 2, edited: false }, plugin: null }];
     const { container } = renderToday();
-    await waitFor(() => expect(container.querySelectorAll(".tdy-rows .tdy-kind")).toHaveLength(9));
+    await waitFor(() => expect(container.querySelectorAll(".tdy-rows .tdy-kind")).toHaveLength(10));
     const names = [...container.querySelectorAll(".tdy-rows .tdy-kind")].map((c) => c.textContent ?? "");
     expect(names.filter((c) => c.replace(/\s/g, "").length > 4)).toEqual([]);
   });

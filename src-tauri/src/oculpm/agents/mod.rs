@@ -40,6 +40,8 @@ pub const MASTER_EN: &str = include_str!("templates/master_en.md.tpl");
 /// (`discussion-spec.md`)은 v20(2026-10-28)에서 논의 화면과 함께 동기를 멈췄다 — 이미 있는 파일은 둔다.
 const JOURNAL_SPEC_KO: &str = include_str!("templates/journal_spec_ko.md.tpl");
 const JOURNAL_SPEC_EN: &str = include_str!("templates/journal_spec_en.md.tpl");
+/// 역대 원본의 지문 — [`is_shipped_master`].
+const SHIPPED_MASTERS: &str = include_str!("templates/shipped_masters.txt");
 const CURSOR_TPL: &str = include_str!("templates/cursor.mdc.tpl");
 const CLAUDE_CODE_TPL: &str = include_str!("templates/claude_code.md.tpl");
 const ANTIGRAVITY_TPL: &str = include_str!("templates/antigravity.md.tpl");
@@ -543,12 +545,24 @@ pub fn embedded_template_version() -> u32 {
     template_version(MASTER_KO)
 }
 
+/// 이 프로젝트의 마스터 규칙 파일.
+pub fn master_path(root: &Path) -> std::path::PathBuf {
+    root.join(".oculpm").join("agents").join("_template.md")
+}
+
+/// 우리가 배포한 적 있는 원본인가 — 아니면 사람이 고친 것이다. 줄 끝은 가리지 않는다(Windows 의 git 이 바꾼다).
+pub fn is_shipped_master(master: &str) -> bool {
+    let hash = blake3::hash(master.replace("\r\n", "\n").as_bytes()).to_hex();
+    SHIPPED_MASTERS
+        .lines()
+        .any(|l| l.split_whitespace().next() == Some(hash.as_str()))
+}
+
 /// `Some((on_disk, embedded))` when the project's on-disk master is older than
 /// the embedded one. `None` when up-to-date, or when no master exists on disk
 /// (init seeds the latest, so there's nothing to upgrade).
 pub fn master_upgrade_available(root: &Path) -> Option<MasterUpgrade> {
-    let path = root.join(".oculpm").join("agents").join("_template.md");
-    let on_disk = std::fs::read_to_string(&path).ok()?;
+    let on_disk = std::fs::read_to_string(master_path(root)).ok()?;
     let from = template_version(&on_disk);
     let to = embedded_template_version();
     (from < to).then_some(MasterUpgrade {
@@ -583,13 +597,17 @@ pub fn master_ahead_of_app(root: &Path) -> Option<MasterUpgrade> {
         .or_else(|| ahead(journal_spec_path(root), embedded_journal_spec_version()))
 }
 
-/// Replace the on-disk master with the embedded one, backing up the previous
-/// master to `_template.md.bak` first (user customizations stay recoverable).
+/// Replace the on-disk master with the embedded one, backing up a master the
+/// user edited to `_template.md.bak` first. 우리가 배포한 원본은 되살릴 것이 없어 백업하지 않는다 —
+/// 백업하면 앞서 사람이 고쳐 둔 판이 담긴 `.bak` 을 원본으로 덮는다(실측 2026-12-23).
 /// The caller re-syncs adapters afterward so AGENTS.md etc. re-render.
 pub fn upgrade_master(root: &Path) -> Result<(), OculpmError> {
     let dir = root.join(".oculpm").join("agents");
-    let path = dir.join("_template.md");
-    if let Ok(old) = std::fs::read_to_string(&path) {
+    let path = master_path(root);
+    if let Some(old) = std::fs::read_to_string(&path)
+        .ok()
+        .filter(|old| !is_shipped_master(old))
+    {
         let _ = write_atomic(&dir.join("_template.md.bak"), old.as_bytes());
     }
     let lang_cfg = OculpmConfig::load(&root.join(".oculpm").join("config.toml"))

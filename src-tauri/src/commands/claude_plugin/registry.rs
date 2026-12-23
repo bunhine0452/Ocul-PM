@@ -26,7 +26,6 @@ pub fn oculpm_entries(registry: &Value) -> Vec<&Value> {
 /// 이 프로젝트에 적용되는 항목 하나.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Picked {
-    pub index: usize,
     pub version: String,
     /// `project` · `local` · `user`.
     pub scope: String,
@@ -72,7 +71,7 @@ pub fn pick(entries: &[&Value], project_root: Option<&Path>) -> Option<Picked> {
         let root_real = real(&root);
         // 가장 깊은 조상이 이긴다 (하위 폴더 설치가 상위를 덮는다).
         let mut best: Option<(usize, Picked)> = None;
-        for (index, e) in entries.iter().enumerate() {
+        for e in entries {
             let Some(pp) = project_path_of(e).map(norm) else {
                 continue;
             };
@@ -92,7 +91,6 @@ pub fn pick(entries: &[&Value], project_root: Option<&Path>) -> Option<Picked> {
                 best = Some((
                     pp.len(),
                     Picked {
-                        index,
                         version,
                         scope: scope.to_string(),
                         project_path: Some(pp),
@@ -104,30 +102,16 @@ pub fn pick(entries: &[&Value], project_root: Option<&Path>) -> Option<Picked> {
             return Some(p);
         }
     }
-    entries.iter().enumerate().find_map(|(index, e)| {
+    entries.iter().find_map(|e| {
         let user =
             project_path_of(e).is_none() || e.get("scope").and_then(Value::as_str) == Some("user");
         let version = version_of(e).filter(|_| user)?;
         Some(Picked {
-            index,
             version,
             scope: "user".to_string(),
             project_path: None,
         })
     })
-}
-
-/// 고르지 않은 항목 중 앱의 판보다 낮은 것의 수 — 폴더가 없어진 프로젝트는 세지 않는다(지운 곳을
-/// 두고 「옛 판」 이라고 조르지 않는다).
-pub fn others_behind(entries: &[&Value], picked: Option<usize>, bundled: &str) -> u32 {
-    let n = entries
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| Some(*i) != picked)
-        .filter(|(_, e)| project_path_of(e).is_none_or(|p| Path::new(p).is_dir()))
-        .filter(|(_, e)| version_of(e).is_some_and(|v| version_behind(&v, bundled)))
-        .count();
-    u32::try_from(n).unwrap_or(u32::MAX)
 }
 
 /// 설정 파일 하나의 `enabledPlugins["oculpm@…"]` — 없거나 못 읽으면 `None`(모름은 꺼짐이 아니다).

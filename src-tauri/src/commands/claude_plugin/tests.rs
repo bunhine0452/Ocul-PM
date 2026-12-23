@@ -153,7 +153,6 @@ fn an_install_for_another_project_is_not_connected_here() {
     assert_eq!(s.state, ClaudePluginState::OtherProject);
     assert!(!s.installed);
     assert_eq!(s.installed_version, None);
-    assert_eq!(s.other_behind, 1, "그 프로젝트의 옛 판은 센다");
 }
 
 #[test]
@@ -228,28 +227,55 @@ fn ahead_is_the_mirror_of_behind() {
     assert!(!s.ahead && s.behind);
 }
 
-/// 다른 프로젝트의 옛 판 수 — 지운 폴더는 세지 않는다.
+/// 한꺼번에 맞추기 — 프로젝트마다 그곳에 적용되는 판을 보고, 올릴 폴더와 스코프를 함께 준다.
 #[test]
-fn other_behind_counts_only_projects_that_still_exist() {
+fn plugin_lags_says_where_and_at_which_scope_to_update() {
     let f = fake();
     let parent = f.root.parent().unwrap();
-    let a = parent.join("a");
-    let b = parent.join("b");
-    std::fs::create_dir_all(&a).unwrap();
-    std::fs::create_dir_all(&b).unwrap();
-    let reg = json!({"version": 2, "plugins": {"oculpm@oculpm": [
-        {"scope": "project", "projectPath": f.root.to_string_lossy(), "version": "4.12.1"},
-        {"scope": "project", "projectPath": a.to_string_lossy(), "version": "4.3.0"},
-        {"scope": "project", "projectPath": b.to_string_lossy(), "version": "4.12.1"},
-        {"scope": "project", "projectPath": parent.join("gone").to_string_lossy(), "version": "2.42.0"}
-    ]}});
+    let [old, fresh, none, off] = ["old", "fresh", "none", "off"].map(|n| parent.join(n));
+    for d in [&old, &fresh, &none, &off] {
+        std::fs::create_dir_all(d).unwrap();
+    }
     write(
-        &f.home.join("plugins/installed_plugins.json"),
-        &reg.to_string(),
+        &off.join(".claude/settings.json"),
+        r#"{"enabledPlugins": {"oculpm@oculpm": false}}"#,
     );
-    let s = status(&f, "4.12.1");
-    assert_eq!(s.state, ClaudePluginState::Connected);
-    assert_eq!(s.other_behind, 1);
+    let at = |p: &Path, v: &str| json!({"scope": "project", "projectPath": p.to_string_lossy(), "version": v});
+    let reg = |user: &str| {
+        json!({"version": 2, "plugins": {"oculpm@oculpm": [
+            at(&old, "4.3.0"), at(&fresh, "4.19.0"), at(&off, "4.3.0"),
+            {"scope": "user", "version": user}
+        ]}})
+        .to_string()
+    };
+    let file = f.home.join("plugins/installed_plugins.json");
+    let roots = [old.clone(), fresh.clone(), none, off.clone()];
+    let lags = || plugin_lags(Some(&f.home), &roots, "4.19.0");
+
+    write(&file, &reg("4.19.0"));
+    let got = lags();
+    assert_eq!(
+        got[0],
+        Some(PluginLag {
+            installed: "4.3.0".into(),
+            bundled: "4.19.0".into(),
+            scope: "project".into(),
+            at: Some(old.to_string_lossy().into_owned()),
+        })
+    );
+    assert_eq!(
+        got[1..],
+        [None, None, None],
+        "새 판 · 사용자 스코프 새 판 · 꺼 둔 설치"
+    );
+
+    write(&file, &reg("4.17.0"));
+    let user = lags()[2].clone().expect("사용자 스코프가 옛 판이다");
+    assert_eq!((user.scope.as_str(), user.at), ("user", None));
+    assert_eq!(
+        plugin_lags(None, &roots, "4.19.0"),
+        [None, None, None, None]
+    );
 }
 
 // ─── 셔틀이 앱에 닿는가 ──────────────────────────────────────────────────────

@@ -73,7 +73,7 @@ export function exceptionPaths(ex: TodayException): readonly string[] {
 
 export function exceptionPin(ex: TodayException): PinTone {
   if (RED_KINDS.has(ex.kind)) return "bad";
-  return ex.kind === "plugin" || ex.kind === "rules" ? "plain" : "ask";
+  return ex.kind === "plugin" || ex.kind === "rules" || ex.kind === "lag" ? "plain" : "ask";
 }
 
 /** 오늘 손댄 파일의 색 — 실패한 채 끝난 대화가 가장 세고, 어느 대화에도 없는 것이 그다음이다. */

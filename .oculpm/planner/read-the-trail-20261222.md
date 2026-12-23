@@ -40,6 +40,8 @@ owner: claude-code
 - [ ] 설치본에서 끝난 대화가 몇 초 안에 서는지 본다 {#eyes-receipt-live}
 - [ ] Windows 에서 대화 기록 폴더를 찾는지 본다 {#eyes-receipt-windows}
 - [ ] 한 달 뒤 재수정률을 다시 잰다 (55% → 30%) {#measure-refix}
+- [x] 옛 프로젝트의 규칙과 플러그인을 한 번에 맞춘다 {#catch-up-all}
+- [ ] [사용자] 새 판에서 「모두 맞추기」 를 눌러 본다 {#eyes-catch-up}
 
 <!-- oculpm:plan-log begin v1 -->
 | 시각 | 항목 | 에이전트 | 변화 | 일지 | 메모 |
@@ -62,4 +64,7 @@ owner: claude-code
 | 2026-12-22T18:24:16+09:00 | #eyes-receipt-live | claude-code | →☐ |  | 추가 |
 | 2026-12-22T18:24:16+09:00 | #eyes-receipt-windows | claude-code | →☐ |  | 추가 |
 | 2026-12-22T18:24:16+09:00 | #measure-refix | claude-code | →☐ |  | 추가 |
+| 2026-12-23T19:37:51+09:00 | #catch-up-all | claude-code | →☐ |  | 추가 |
+| 2026-12-23T19:37:51+09:00 | #eyes-catch-up | claude-code | →☐ |  | 추가 |
+| 2026-12-23T19:37:55+09:00 | #catch-up-all | claude-code | ☐→x | journal/20261223/Features_to_add/1937_feature_catch-up-all-projects.md | pnpm 게이트 넷 · clippy exit 0, test 2635 passed. cargo test 전체는 PR CI |
 <!-- oculpm:plan-log end -->

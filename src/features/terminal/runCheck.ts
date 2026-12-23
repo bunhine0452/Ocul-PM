@@ -120,10 +120,10 @@ export function revealHidden(text: string): string {
  * Windows PowerShell 5.1(pwsh 없음)에 `&&` · `||` 로 이은 줄은 백엔드가 셸을 띄우기 전에 거절한다
  * (`terminal_env::ps51_chain`) — 「열지 못했어요」 토스트에 묻지 않고 그 까닭과 고칠 길만 한 장으로 말하고 `null`.
  */
-export async function runCheckInTerminal(projectId: number, line: string): Promise<number | null> {
+export async function runCheckInTerminal(projectId: number, line: string, label = t("plan.check.session")): Promise<number | null> {
   const { openTerm } = await import("./termStore");
   try {
-    const id = await openTerm(projectId, null, null, false, { line, label: t("plan.check.session") });
+    const id = await openTerm(projectId, null, null, false, { line, label });
     requestTermFocus(id);
     return id;
   } catch (e) {

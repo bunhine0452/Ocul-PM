@@ -46,8 +46,7 @@ import { type UiV2View, useOptionalWorkspace } from "@/contexts/WorkspaceContext
 import { useMinuteTick } from "@/hooks/useSecondTick";
 import { useT } from "@/i18n";
 import { tError } from "@/i18n/errors";
-import { CLAUDE_PLUGIN_UPDATE } from "@/lib/agentCommands";
-import type { JournalEntrySummary } from "@/lib/bindings";
+import type { JournalEntrySummary, ProjectLag } from "@/lib/bindings";
 import { readChord } from "@/lib/kbd";
 import { getPlatform } from "@/lib/platform";
 import { pluginConnection } from "@/lib/pluginConnection";
@@ -57,6 +56,7 @@ import { toast } from "@/lib/toast";
 import { clockOf } from "@/lib/whenLabel";
 import { runPromptInTerminal } from "@/features/terminal/runPrompt";
 import { requestTermFocus } from "@/features/terminal/focusRequest";
+import { catchUpAll } from "@/features/shell/catchUpAll";
 import { requestOnlyMissing } from "@/features/oculpm/onlyMissing";
 import { BranchReceiptButton } from "@/features/diff/ReceiptButton";
 import { useIsGitRepo } from "@/features/diff/useIsGitRepo";
@@ -292,21 +292,16 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, onO
     [busy, next, projectId, t],
   );
 
-  // 복사가 거절되면(클립보드 권한 · 포커스 없음) 한 문장으로 말한다 — 조용히 삼키면 붙여 넣을 것이 없다. 명령은 설정 ·
-  // 첫 실행 안내와 같은 셸 명령 한 모양이다(11-23 #plugin-command-forms — 예전엔 여기만 Claude 안의 `/plugin` 형이었다).
-  const copyPluginUpdate = useCallback(
-    () =>
-      void busy.run("copyPlugin", async () => {
-        try {
-          if (!navigator.clipboard) throw new Error("clipboard unavailable");
-          await navigator.clipboard.writeText(CLAUDE_PLUGIN_UPDATE.join("\n"));
-          toast.info(t("today.pluginDrift.copiedShell"));
-        } catch {
-          toast.destructive(t("op.copyFailed"));
-        }
-      }),
-    [busy, t],
-  );
+  // 뒤처진 프로젝트를 한 번에 (12-23) — 규칙은 앱이, 플러그인은 여기서 여는 셸 세션이 올린다.
+  const catchUp = (lags: readonly ProjectLag[]) =>
+    void busy.run("catchUp", async () => {
+      try {
+        await catchUpAll(projectId, lags);
+      } catch (e) {
+        toast.destructive(t("lag.runFailed", { error: tError(toAppError(e)) }));
+      }
+      recheckPlugin();
+    });
 
   const checkUpdate = () => {
     onNavigate("settings");
@@ -457,12 +452,11 @@ export function TodayScreenV2({ projectId, workday, oculpmReady, onNavigate, onO
       case "blocked":
       case "decision":
         return [{ id: "plan", label: t("today.check.openPlan"), run: () => openPlan(ex.planId) }];
+      case "lag":
+        return [{ id: "catchUp", label: t("lag.action"), busy: busy.has("catchUp"), busyLabel: t("lag.busy"), run: () => catchUp(ex.lags) }];
       case "plugin":
-        // 플러그인이 앱보다 새 판이면 올릴 것은 앱이다 — 설정의 업데이트 칸으로.
-        if (ex.ahead) {
-          return [{ id: "update", label: t("today.pluginDrift.checkUpdate"), run: checkUpdate }];
-        }
-        return [{ id: "copy", label: t("today.pluginDrift.copy"), busy: busy.has("copyPlugin"), run: copyPluginUpdate }];
+        // 플러그인이 앱보다 새 판이다 — 올릴 것은 앱이라 설정의 업데이트 칸으로.
+        return [{ id: "update", label: t("today.pluginDrift.checkUpdate"), run: checkUpdate }];
     }
   };
 

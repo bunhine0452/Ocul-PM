@@ -1,3 +1,4 @@
+pub mod catch_up;
 pub mod claude_hooks;
 pub mod claude_plugin;
 pub mod config;
@@ -34,6 +35,7 @@ pub mod update_gate;
 pub mod velocity;
 pub mod window;
 
+pub use catch_up::*;
 pub use claude_hooks::*;
 pub use claude_plugin::*;
 pub use config::*;
