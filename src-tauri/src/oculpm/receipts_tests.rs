@@ -33,12 +33,21 @@ impl World {
         // 형식을 가늠할 만큼 크게 — 실제 기록에는 긴 첨부 줄이 있다.
         let pad = format!(r#"{{"type":"attachment","x":"{}"}}"#, "x".repeat(21 * 1024));
         let text = format!("{pad}\n{}\n", lines.join("\n"));
-        std::fs::write(dir.join(format!("{conversation}.jsonl")), text).unwrap();
+        let file = dir.join(format!("{conversation}.jsonl"));
+        std::fs::write(&file, text).unwrap();
+        written_at(&file, now());
     }
 
     fn recent(&self) -> ConversationReceipts {
         recent(&self.root(), Some(&self.home()), 7, now())
     }
+}
+
+/// 파일의 날짜도 [`NOW`] 의 것으로 — 진짜 오늘로 두면 `NOW` 하루 뒤부터 「미래의 기록」 이라 가늠에서 빠진다.
+fn written_at(file: &Path, at: i64) {
+    let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(at as u64);
+    let f = std::fs::File::options().write(true).open(file).unwrap();
+    f.set_modified(at).unwrap();
 }
 
 fn edit(at: &str, path: &Path) -> Vec<String> {
@@ -82,22 +91,12 @@ fn an_unknown_format_is_said_out_loud() {
         &edit("2026-12-21T01:00:00.000Z", &w.root().join("a.rs")),
     );
     let old = transcripts_dir(&w.home(), &w.root()).join("old.jsonl");
-    let day_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(86_400);
-    std::fs::File::options()
-        .write(true)
-        .open(old)
-        .unwrap()
-        .set_modified(day_ago)
-        .unwrap();
+    written_at(&old, now() - DAY_SECS);
     w.transcript(
         "new",
         &[json!({"kind":"turn","calls":[{"tool":"Edit"}]}).to_string()],
     );
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64;
-    let got = recent(&w.root(), Some(&w.home()), 3650, now);
+    let got = w.recent();
     assert_eq!(got.reading, TrailReading::Unreadable);
     assert_eq!(got.rows.len(), 1, "옛 기록의 영수증은 그대로 선다");
 }
