@@ -125,6 +125,8 @@ archive_logs() { # label
 access_hits() { # path → 200 줄 수
   grep -F "\"path\":\"$1\"" "$ACCESS" 2>/dev/null | grep -cF '"status":200' || true
 }
+# 서버는 응답이 **닫힌 뒤에** 줄을 적는다 — 앱이 받자마자 끝내면 그 줄보다 앱 로그가 먼저 선다.
+access_has() { [ "$(access_hits "$1")" -ge 1 ]; }
 access_bytes() { # path → 마지막 200 응답의 바이트
   grep -F "\"path\":\"$1\"" "$ACCESS" 2>/dev/null | grep -F '"status":200' | tail -1 | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p'
 }
@@ -255,6 +257,7 @@ rejected() {
 
 downloaded() {
   local q p b want
+  wait_until 10 access_has "/$(basename "$PAYLOAD")"
   q=$(access_hits /latest.json)
   p=$(access_hits "/$(basename "$PAYLOAD")")
   b=$(access_bytes "/$(basename "$PAYLOAD")")

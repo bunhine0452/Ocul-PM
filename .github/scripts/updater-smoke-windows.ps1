@@ -171,6 +171,10 @@ function Get-Access([string] $Path) {
     return @(Get-Content -LiteralPath $Access | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json } |
         Where-Object { $_.path -eq $Path -and $_.status -eq 200 })
 }
+# 서버는 응답이 **닫힌 뒤에** 줄을 적는다 — 앱이 받자마자 끝내면 그 줄보다 앱 로그가 먼저 선다.
+function Wait-Access([string] $Path) {
+    $null = Wait-Until -TimeoutSec 10 -StepMs 200 -Condition { @(Get-Access $Path).Count -ge 1 }
+}
 function Clear-Access { Set-Content -LiteralPath $Access -Value $null -NoNewline }
 
 # 키·자산 이름은 릴리스의 표(release/latest-json.mjs NONMAC.windows)에서 — windows-x86_64 ·
@@ -286,6 +290,7 @@ function Invoke-NegativePhase([string] $Phase, [string] $Sig, [string] $Expect, 
         $line.Trim()
     }
     Test-Gate "$Phase — 새 판을 끝까지 받은 뒤 거절했다 (접근 로그)" {
+        Wait-Access "/$PayloadName"
         $q = @(Get-Access '/latest.json').Count
         $hits = @(Get-Access "/$PayloadName")
         $want = (Get-Item -LiteralPath $Payload).Length
@@ -348,6 +353,7 @@ Test-Gate "$Phase — 서명 검증 통과 → NSIS 가 새 판을 깔았다 (Di
 }
 
 Test-Gate "$Phase — 받은 것은 새 판 전부 (접근 로그) · 앱 로그 install -> start · 오류 없음" {
+    Wait-Access "/$PayloadName"
     $hits = @(Get-Access "/$PayloadName")
     $want = (Get-Item -LiteralPath $Payload).Length
     $got = if ($hits.Count) { [long]$hits[-1].bytes } else { 0 }
