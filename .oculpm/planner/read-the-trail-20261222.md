@@ -67,4 +67,5 @@ owner: claude-code
 | 2026-12-23T19:37:51+09:00 | #catch-up-all | claude-code | →☐ |  | 추가 |
 | 2026-12-23T19:37:51+09:00 | #eyes-catch-up | claude-code | →☐ |  | 추가 |
 | 2026-12-23T19:37:55+09:00 | #catch-up-all | claude-code | ☐→x | journal/20261223/Features_to_add/1937_feature_catch-up-all-projects.md | pnpm 게이트 넷 · clippy exit 0, test 2635 passed. cargo test 전체는 PR CI |
+| 2026-12-23T21:21:18+09:00 | #eyes-catch-up | claude-code |  | journal/20261223/Bugs/2121_bug_two-time-bound-tests.md | v4.20.0 공개(12-23) — 이 판을 깔면 볼 수 있다 |
 <!-- oculpm:plan-log end -->
