@@ -78,7 +78,8 @@ describe("the winget manifests follow what release.yml ships", () => {
     const v = field(wingetInstaller, "PackageVersion");
     expect(read(".github/scripts/release/latest-json.mjs")).toContain("Ocul-PM_${version}_x64-setup.exe");
     expect(wingetInstaller).toContain(`https://github.com/bunhine0452/Ocul-PM/releases/download/v${v}/Ocul-PM_${v}_x64-setup.exe`);
-    expect(field(wingetInstaller, "InstallerType")).toBe("nsis");
+    // winget 1.28 schema calls NSIS "nullsoft"; "nsis" fails their manifest validation.
+    expect(field(wingetInstaller, "InstallerType")).toBe("nullsoft");
     expect(wingetInstaller).toMatch(/Architecture: x64/);
     expect(field(wingetInstaller, "Scope")).toBe("user");
     expect(tauriWindows.bundle.targets).toEqual(["nsis"]);
@@ -131,7 +132,7 @@ describe("update-manifests.mjs", () => {
     expect(out).toContain("releases/download/v9.9.9/Ocul-PM_9.9.9_x64-setup.exe");
     expect(out).toContain(`InstallerSha256: ${sha.toUpperCase()}`);
     expect(changedLines(wingetInstaller, out)).toBeLessThanOrEqual(4);
-    expect(out).toContain("InstallerType: nsis");
+    expect(out).toContain("InstallerType: nullsoft");
     expect(() => updateWingetInstaller(wingetInstaller, { version: "9.9.9", sha256: sha, date: "12/01" })).toThrow();
     expect(updateWingetVersion(wingetVersion, { version: "9.9.9" })).toContain("PackageVersion: 9.9.9");
     expect(updateWingetLocale(wingetLocale, { version: "9.9.9" })).toContain("releases/tag/v9.9.9");

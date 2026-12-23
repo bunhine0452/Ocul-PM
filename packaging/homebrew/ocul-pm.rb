@@ -12,8 +12,8 @@
 #     이름이 아니다 — v4.13.0 dmg 를 열어 확인).
 #   - 서명 · 공증된 빌드라 Gatekeeper 가 막지 않는다(release.yml 이 spctl · codesign 으로 단언).
 cask "ocul-pm" do
-  version "4.13.0"
-  sha256 "173ece4a0911b867628efc7d4df554880463aad78541b37c73b4fbe9b1cf6311"
+  version "4.20.0"
+  sha256 "49b2a41b2059537c9d4b47c1e7c57b35d0d21b24dbacaf4cfbb575d4bc6094ca"
 
   url "https://github.com/bunhine0452/Ocul-PM/releases/download/v#{version}/Ocul-PM_#{version}_aarch64.dmg",
       verified: "github.com/bunhine0452/Ocul-PM/"
